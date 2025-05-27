@@ -1,8 +1,16 @@
-fastapi==0.104.0
-uvicorn==0.23.2
-pydantic==2.4.2
+fastapi==0.95.1
+uvicorn==0.22.0
+sqlalchemy==2.0.15
+pydantic==1.10.8
+pydantic[email]
+python-jose==3.3.0
+passlib==1.7.4
+bcrypt==4.0.1
+python-multipart==0.0.6
 python-dotenv==1.0.0
-httpx==0.25.0
-sqlalchemy==2.0.22
-geoalchemy2==0.14.1
-psycopg2-binary==2.9.9 
+email-validator==2.0.0
+geojson==3.0.1
+alembic==1.11.1
+psycopg2-binary==2.9.6  # For PostgreSQL support
+aiofiles==23.1.0  # For serving static files
+requests==2.31.0  # For making HTTP requests to external APIs 

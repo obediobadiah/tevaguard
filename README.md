@@ -1,163 +1,106 @@
-# 🌿 TevaGuard
+# TevaGuard - Environmental Monitoring Platform
 
-**Defending Nature Through Open Data**
+TevaGuard is an ecosystem monitoring platform designed to detect, track, and respond to environmental threats such as deforestation, fires, pollution, and poaching. The platform combines satellite data, community reports, and field observations to provide real-time alerts and insights for conservation efforts.
 
-TevaGuard is an open-source ecosystem monitoring and protection platform. Its core goal is to visualize, track, and protect ecosystems through open environmental data, real-time alerts, and community reporting — all powered by free technologies and data sources.
+## Backend Setup
 
-## Features
-
-- Interactive ecosystem maps (displaying forests, water bodies, protected zones)
-- Real-time alerts for environmental threats (e.g., fires, deforestation, droughts)
-- A mechanism for users to report environmental threats
-- Educational content and insights on biodiversity and ecosystem health
-- Exclusive use of open data and open-source tools
-
-## Tech Stack
-
-- **Frontend:** React with Leaflet for interactive maps
-- **Backend:** FastAPI (Python) with PostgreSQL/PostGIS for spatial data
-- **Data Sources:** Integration with open data sources like NASA, Global Forest Watch, OpenStreetMap, GBIF, and UNEP
-- **Hosting Strategy:** Designed for free hosting services such as Vercel, Render, or Supabase
-- **User Authentication:** Firebase Auth (free tier) or simple JWT
-
-## Project Structure
-
-```
-tevaguard/
-│   ├── main.py                      # FastAPI app serving static frontend
-│   ├── requirements.txt             # Python dependencies
-│   └── static/                      # React build files (populated by frontend build)
-└── frontend/
-    ├── package.json                 # React app dependencies + build config
-    ├── public/                      # Static assets
-    └── src/
-        ├── index.js                 # React entry point
-        ├── App.jsx                  # Main React component with routing
-        ├── index.css                # Global CSS styles
-        ├── components/              # Reusable components
-        │   ├── AlertSummary.jsx     # Alert summary component
-        │   ├── RecentReports.jsx    # Recent reports component
-        │   ├── Sidebar.jsx          # Sidebar navigation component
-        │   ├── StatCard.jsx         # Statistics card component
-        │   └── Topbar.jsx           # Top navigation bar component
-        ├── contexts/                # React context providers
-        │   └── AuthContext.jsx      # Authentication context
-        ├── layouts/                 # Layout components
-        │   └── DashboardLayout.jsx  # Dashboard layout with sidebar and topbar
-        └── pages/                   # Page components
-            ├── Alerts.jsx           # Alerts page
-            ├── Dashboard.jsx        # Dashboard page
-            ├── Education.jsx        # Educational resources page
-            ├── LandingPage.jsx      # Landing/home page
-            ├── Map.jsx              # Interactive map page
-            ├── NotFound.jsx         # 404 page
-            ├── Reports.jsx          # Report threats page
-            ├── features.css         # CSS for feature pages
-            ├── landing.css          # CSS for landing page
-            └── pages.css            # CSS for other pages
-```
-
-## Setup Instructions
+The TevaGuard backend is built using FastAPI and SQLAlchemy with a PostgreSQL database.
 
 ### Prerequisites
 
 - Python 3.8+
-- Node.js 14+
-- npm or yarn
+- PostgreSQL (optional, SQLite is used by default for development)
+- Virtual environment (recommended)
 
-### Backend Setup
+### Installation
 
-1. Navigate to the project root directory:
+1. Clone the repository:
    ```
+   git clone https://github.com/yourusername/tevaguard.git
    cd tevaguard
    ```
 
-2. Create and activate a virtual environment (optional but recommended):
+2. Create a virtual environment and activate it:
    ```
    python -m venv venv
    source venv/bin/activate  # On Windows: venv\Scripts\activate
    ```
 
-3. Install Python dependencies:
+3. Install the required dependencies:
    ```
    pip install -r requirements.txt
    ```
 
-### Frontend Setup
+4. Create a `.env` file in the root directory with the following variables:
+   ```
+   DATABASE_URL=sqlite:///./tevaguard.db  # Change to PostgreSQL URL for production
+   SECRET_KEY=your_secret_key_here  # Generate a secure random key
+   ```
+
+### Running the Application
+
+1. Start the server:
+   ```
+   python main.py
+   ```
+
+2. The API will be available at http://localhost:8000
+3. API documentation is available at http://localhost:8000/docs
+
+### Building the Frontend
+
+The frontend is built using React and should be compiled to static files for production:
 
 1. Navigate to the frontend directory:
    ```
    cd frontend
    ```
 
-2. Install Node.js dependencies:
+2. Install dependencies:
    ```
    npm install
-   # or
-   yarn install
    ```
 
 3. Build the frontend:
    ```
    npm run build
-   # or
-   yarn build
-   ```
-   This will automatically copy the build files to the `../static` directory.
-
-### Running the Application
-
-1. From the project root directory, run:
-   ```
-   python main.py
    ```
 
-2. Access the application at `http://localhost:8000`
+4. The build output will be placed in the `static` directory of the backend, ready to be served.
 
-## Development Mode
+## API Endpoints
 
-To run the application in development mode:
+The TevaGuard API includes the following main endpoints:
 
-1. Start the backend server:
+- **Authentication**: `/api/auth/token` and `/api/auth/register`
+- **Alerts**: `/api/alerts` - CRUD operations for environmental alerts
+- **Protected Areas**: `/api/protected-areas` - Information about conservation areas
+
+For detailed API documentation, please visit the `/docs` endpoint when the server is running.
+
+## Database Migration
+
+We use Alembic for database migrations:
+
+1. Initialize migrations (first time only):
    ```
-   cd tevaguard
-   python main.py
+   alembic init migrations
    ```
 
-2. In a separate terminal, start the frontend development server:
+2. Create a new migration:
    ```
-   cd tevaguard/frontend
-   npm start
-   # or
-   yarn start
+   alembic revision --autogenerate -m "description of changes"
    ```
 
-3. The frontend will be available at `http://localhost:3000` and will proxy API requests to the backend at `http://localhost:8000`.
-
-## Features Guide
-
-### Landing Page
-The landing page provides an overview of TevaGuard's mission and features. Visitors can learn about the platform's capabilities and sign in to access the dashboard.
-
-### Dashboard
-The dashboard displays key statistics and recent alerts and reports. It provides quick access to all platform features.
-
-### Interactive Map
-The interactive map visualizes environmental data, including protected areas and environmental alerts. Users can toggle different layers and view detailed information about each feature.
-
-### Alerts
-The alerts page displays real-time environmental alerts, such as fires, deforestation, droughts, and pollution events. Users can filter and sort alerts based on various criteria.
-
-### Report Threats
-Users can report environmental threats they observe through a form that includes location selection on a map, severity assessment, and image uploads.
-
-### Educational Resources
-The education section provides articles and resources on biodiversity, ecosystems, environmental threats, conservation strategies, and ways to get involved.
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
+3. Apply migrations:
+   ```
+   alembic upgrade head
+   ```
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details. 
+[MIT License](LICENSE)
+
+## Contact
+
+For questions or support, please contact [your-email@example.com](mailto:your-email@example.com). 

@@ -1,54 +1,76 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
 import os
-from pydantic import BaseModel
-from typing import List, Optional
+from dotenv import load_dotenv
 
+# Load environment variables
+load_dotenv()
+
+# Import database and models
+from db.database import engine, Base
+from models.user.user import User, UserPreference
+from models.alert.alert import Alert
+from models.ecosystem.protected_area import ProtectedArea
+
+# Import routers
+from routers.auth.auth import router as auth_router
+from routers.alert.alert import router as alert_router
+from routers.ecosystem.protected_area import router as protected_area_router
+from routers.map.map import router as map_router
+from routers.report.report import router as report_router
+
+# Create database tables
+Base.metadata.create_all(bind=engine)
+
+# Initialize FastAPI app
 app = FastAPI(
     title="TevaGuard API",
     description="API for TevaGuard - Defending Nature Through Open Data",
     version="0.1.0"
 )
 
+# Configure CORS
+origins = [
+    "http://localhost",
+    "http://localhost:3000",
+    "http://localhost:8000",
+    "http://localhost:8080",
+    "https://tevaguard.org"
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 # Mount static files
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
+# Include routers
+app.include_router(auth_router)
+app.include_router(alert_router)
+app.include_router(protected_area_router)
+app.include_router(map_router)
+app.include_router(report_router)
 
 # Health check endpoint
 @app.get("/api/health")
 async def health_check():
     return {"status": "healthy", "message": "TevaGuard API is running"}
 
-# Sample API endpoint for environmental alerts
-class EnvironmentalAlert(BaseModel):
-    id: Optional[int] = None
-    type: str
-    location: dict
-    severity: str
-    description: str
-    timestamp: str
-
-@app.get("/api/alerts", response_model=List[EnvironmentalAlert])
-async def get_alerts():
-    # Placeholder data - in a real app, this would come from a database
-    return [
-        {
-            "id": 1,
-            "type": "fire",
-            "location": {"lat": -1.6734, "lng": 29.2386},  # Near Goma, DRC
-            "severity": "high",
-            "description": "Forest fire detected in Virunga National Park",
-            "timestamp": "2023-07-15T14:30:00Z"
-        },
-        {
-            "id": 2,
-            "type": "deforestation",
-            "location": {"lat": -1.7234, "lng": 29.1986},
-            "severity": "medium",
-            "description": "Logging activity detected at protected forest edge",
-            "timestamp": "2023-07-14T09:15:00Z"
-        }
-    ]
+# Root API endpoint
+@app.get("/api")
+async def api_root():
+    return {
+        "message": "Welcome to TevaGuard API",
+        "version": "0.1.0",
+        "documentation": "/docs"
+    }
 
 # Serve the React app for all other routes
 @app.get("/{full_path:path}")
@@ -63,4 +85,4 @@ async def serve_app(full_path: str):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True) 
+    uvicorn.run("main:app", host="0.0.0.0", port=8080, reload=True) 
