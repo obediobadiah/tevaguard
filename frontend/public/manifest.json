@@ -1,0 +1,25 @@
+{
+  "short_name": "TEVAGUARD",
+  "name": "TEVAGUARD - Ecosystem Monitoring",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "images/tevaguard-logo.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "images/tevaguard-logo-dark.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#4a822a",
+  "background_color": "#f5f7f5"
+} 
