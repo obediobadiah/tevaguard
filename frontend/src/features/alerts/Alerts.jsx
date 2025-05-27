@@ -215,6 +215,94 @@ const Alerts = () => {
     }
   };
 
+//   const resetFilters = () => {
+//     setSearchTerm('');
+//     setFilter('all');
+//     setEcosystemTypes(prev => prev.map(eco => ({ ...eco, active: true })));
+//   };
+  
+  // Functions for alert editing
+  const handleEditAlert = (alert) => {
+    setEditFormData({
+      id: alert.id,
+      type: alert.type,
+      severity: alert.severity,
+      description: alert.description,
+      location: { ...alert.location },
+      status: alert.status,
+      source: alert.source
+    });
+    setIsEditModalOpen(true);
+  };
+  
+  const handleCloseModal = () => {
+    setIsEditModalOpen(false);
+    setEditFormData({
+      type: '',
+      severity: '',
+      description: '',
+      location: { name: '', lat: 0, lng: 0 },
+      status: '',
+      source: ''
+    });
+  };
+  
+  const handleFormChange = (e) => {
+    const { name, value } = e.target;
+    if (name.startsWith('location.')) {
+      const locationField = name.split('.')[1];
+      setEditFormData(prev => ({
+        ...prev,
+        location: {
+          ...prev.location,
+          [locationField]: locationField === 'lat' || locationField === 'lng' 
+            ? parseFloat(value) || 0 
+            : value
+        }
+      }));
+    } else {
+      setEditFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
+  };
+  
+  const handleSaveAlert = () => {
+    // Update the alert in the state
+    setAlerts(prev => 
+      prev.map(alert => 
+        alert.id === editFormData.id ? { ...editFormData } : alert
+      )
+    );
+    
+    // In a real app, this would send the update to the API
+    // Example: await axios.put(`/api/alerts/${editFormData.id}`, editFormData);
+    
+    // Close the modal
+    handleCloseModal();
+  };
+  
+  const handleDeleteAlert = (id) => {
+    // Remove the alert from the state
+    setAlerts(prev => prev.filter(alert => alert.id !== id));
+    
+    // In a real app, this would send the delete request to the API
+    // Example: await axios.delete(`/api/alerts/${id}`);
+  };
+  
+  const handleStatusChange = (id, newStatus) => {
+    // Update the status of the alert
+    setAlerts(prev => 
+      prev.map(alert => 
+        alert.id === id ? { ...alert, status: newStatus } : alert
+      )
+    );
+    
+    // In a real app, this would send the update to the API
+    // Example: await axios.patch(`/api/alerts/${id}`, { status: newStatus });
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -378,7 +466,7 @@ const Alerts = () => {
           {filteredAlerts.map(alert => (
             <div 
               key={alert.id} 
-              className={`bg-white rounded-lg shadow-md overflow-hidden ${getSeverityClass(alert.severity)}`}
+              className={`bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow ${getSeverityClass(alert.severity)}`}
             >
               <div className="p-4 border-b border-border flex justify-between items-center">
                 <div className="flex items-center">
@@ -408,7 +496,7 @@ const Alerts = () => {
                   </div>
                 </div>
                 
-                <div className="mt-4 flex justify-between">
+                <div className="mt-4 flex justify-between items-center">
                   <div>
                     <span className={`text-xs font-medium ${
                       alert.severity === 'high' ? 'text-error' : 
@@ -418,10 +506,77 @@ const Alerts = () => {
                     </span>
                   </div>
                   
-                  <button className="text-primary hover:underline text-sm flex items-center">
-                    <MdShare className="mr-1" />
-                    Share
-                  </button>
+                  <div className="flex space-x-2">
+                    <button 
+                      onClick={() => handleEditAlert(alert)}
+                      className="text-primary hover:bg-primary/10 p-1.5 rounded-full transition-colors"
+                      title="Edit Alert"
+                    >
+                      <MdEdit />
+                    </button>
+                    <button 
+                      onClick={() => handleDeleteAlert(alert.id)}
+                      className="text-error hover:bg-error/10 p-1.5 rounded-full transition-colors"
+                      title="Delete Alert"
+                    >
+                      <MdDelete />
+                    </button>
+                  </div>
+                </div>
+                
+                {/* Action buttons based on status */}
+                <div className="mt-3 pt-3 border-t border-border grid grid-cols-2 gap-2">
+                  {alert.status === 'active' && (
+                    <>
+                      <button 
+                        onClick={() => handleStatusChange(alert.id, 'investigating')}
+                        className="bg-warning/10 text-warning text-xs py-1.5 px-2 rounded flex items-center justify-center hover:bg-warning/20 transition-colors"
+                      >
+                        <MdOutlineHourglassEmpty className="mr-1" /> Mark Investigating
+                      </button>
+                      <button 
+                        onClick={() => handleStatusChange(alert.id, 'resolved')}
+                        className="bg-success/10 text-success text-xs py-1.5 px-2 rounded flex items-center justify-center hover:bg-success/20 transition-colors"
+                      >
+                        <MdOutlineCheckCircleOutline className="mr-1" /> Mark Resolved
+                      </button>
+                    </>
+                  )}
+                  
+                  {alert.status === 'investigating' && (
+                    <>
+                      <button 
+                        onClick={() => handleStatusChange(alert.id, 'verified')}
+                        className="bg-info/10 text-info text-xs py-1.5 px-2 rounded flex items-center justify-center hover:bg-info/20 transition-colors"
+                      >
+                        <MdCheckCircle className="mr-1" /> Mark Verified
+                      </button>
+                      <button 
+                        onClick={() => handleStatusChange(alert.id, 'resolved')}
+                        className="bg-success/10 text-success text-xs py-1.5 px-2 rounded flex items-center justify-center hover:bg-success/20 transition-colors"
+                      >
+                        <MdOutlineCheckCircleOutline className="mr-1" /> Mark Resolved
+                      </button>
+                    </>
+                  )}
+                  
+                  {alert.status === 'verified' && (
+                    <button 
+                      onClick={() => handleStatusChange(alert.id, 'resolved')}
+                      className="col-span-2 bg-success/10 text-success text-xs py-1.5 px-2 rounded flex items-center justify-center hover:bg-success/20 transition-colors"
+                    >
+                      <MdOutlineCheckCircleOutline className="mr-1" /> Mark Resolved
+                    </button>
+                  )}
+                  
+                  {alert.status === 'resolved' && (
+                    <button 
+                      onClick={() => handleStatusChange(alert.id, 'active')}
+                      className="col-span-2 bg-error/10 text-error text-xs py-1.5 px-2 rounded flex items-center justify-center hover:bg-error/20 transition-colors"
+                    >
+                      <MdRefresh className="mr-1" /> Reopen Alert
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -438,11 +593,12 @@ const Alerts = () => {
                 <th className="px-4 py-3 text-left text-xs font-medium text-text-light uppercase tracking-wider">Location</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-text-light uppercase tracking-wider">Date/Time</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-text-light uppercase tracking-wider">Status</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-text-light uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-border">
               {filteredAlerts.map(alert => (
-                <tr key={alert.id} className="hover:bg-background">
+                <tr key={alert.id} className="hover:bg-background transition-colors">
                   <td className="px-4 py-4 whitespace-nowrap">
                     <div className="flex items-center">
                       {getAlertTypeIcon(alert.type)}
@@ -461,7 +617,7 @@ const Alerts = () => {
                     </span>
                   </td>
                   <td className="px-4 py-4">
-                    <div className="text-sm text-text">{alert.description}</div>
+                    <div className="text-sm text-text max-w-xs truncate">{alert.description}</div>
                   </td>
                   <td className="px-4 py-4 whitespace-nowrap">
                     <div className="text-sm flex items-center">
@@ -474,6 +630,42 @@ const Alerts = () => {
                   </td>
                   <td className="px-4 py-4 whitespace-nowrap">
                     {getStatusBadge(alert.status)}
+                  </td>
+                  <td className="px-4 py-4 whitespace-nowrap text-sm text-text-light">
+                    <div className="flex space-x-2">
+                      <button 
+                        onClick={() => handleEditAlert(alert)}
+                        className="text-primary hover:bg-primary/10 p-1.5 rounded-full transition-colors"
+                        title="Edit Alert"
+                      >
+                        <MdEdit />
+                      </button>
+                      <button 
+                        onClick={() => handleDeleteAlert(alert.id)}
+                        className="text-error hover:bg-error/10 p-1.5 rounded-full transition-colors"
+                        title="Delete Alert"
+                      >
+                        <MdDelete />
+                      </button>
+                      {alert.status !== 'resolved' && (
+                        <button 
+                          onClick={() => handleStatusChange(alert.id, 'resolved')}
+                          className="text-success hover:bg-success/10 p-1.5 rounded-full transition-colors"
+                          title="Mark Resolved"
+                        >
+                          <MdOutlineCheckCircleOutline />
+                        </button>
+                      )}
+                      {alert.status === 'resolved' && (
+                        <button 
+                          onClick={() => handleStatusChange(alert.id, 'active')}
+                          className="text-warning hover:bg-warning/10 p-1.5 rounded-full transition-colors"
+                          title="Reopen Alert"
+                        >
+                          <MdRefresh />
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -495,6 +687,171 @@ const Alerts = () => {
           </p>
         </div>
       </div>
+      
+      {/* Floating Action Button for creating new alerts */}
+      <div className="fixed bottom-6 right-6">
+        <button
+          onClick={() => {
+            setEditFormData({
+              id: alerts.length > 0 ? Math.max(...alerts.map(a => a.id)) + 1 : 1,
+              type: 'fire',
+              severity: 'medium',
+              description: '',
+              location: { name: '', lat: -1.6734, lng: 29.2386 },
+              status: 'active',
+              source: 'Manual Entry',
+              timestamp: new Date().toISOString()
+            });
+            setIsEditModalOpen(true);
+          }}
+          className="bg-primary hover:bg-primary-dark text-white rounded-full p-4 shadow-lg hover:shadow-xl transition-all flex items-center justify-center"
+          title="Create New Alert"
+        >
+          <MdAdd className="text-2xl" />
+        </button>
+      </div>
+      
+      {/* Edit/Create Alert Modal */}
+      {isEditModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-border flex justify-between items-center">
+              <h2 className="text-xl font-semibold">
+                {editFormData.id ? 'Edit Alert' : 'Create New Alert'}
+              </h2>
+              <button 
+                onClick={handleCloseModal}
+                className="text-gray-500 hover:text-gray-700 transition-colors"
+              >
+                <MdClose className="text-xl" />
+              </button>
+            </div>
+            
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label className="block text-sm font-medium text-text-light mb-1">Alert Type</label>
+                  <select
+                    name="type"
+                    value={editFormData.type}
+                    onChange={handleFormChange}
+                    className="w-full p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="fire">Fire</option>
+                    <option value="deforestation">Deforestation</option>
+                    <option value="pollution">Pollution</option>
+                    <option value="poaching">Poaching</option>
+                  </select>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-text-light mb-1">Severity</label>
+                  <select
+                    name="severity"
+                    value={editFormData.severity}
+                    onChange={handleFormChange}
+                    className="w-full p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+                
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-text-light mb-1">Description</label>
+                  <textarea
+                    name="description"
+                    value={editFormData.description}
+                    onChange={handleFormChange}
+                    rows="3"
+                    className="w-full p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                    placeholder="Describe the environmental alert..."
+                  ></textarea>
+                </div>
+                
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-text-light mb-1">Location Name</label>
+                  <input
+                    type="text"
+                    name="location.name"
+                    value={editFormData.location.name}
+                    onChange={handleFormChange}
+                    className="w-full p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                    placeholder="e.g. Northern Virunga Forest"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-text-light mb-1">Latitude</label>
+                  <input
+                    type="number"
+                    step="0.0001"
+                    name="location.lat"
+                    value={editFormData.location.lat}
+                    onChange={handleFormChange}
+                    className="w-full p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-text-light mb-1">Longitude</label>
+                  <input
+                    type="number"
+                    step="0.0001"
+                    name="location.lng"
+                    value={editFormData.location.lng}
+                    onChange={handleFormChange}
+                    className="w-full p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-text-light mb-1">Status</label>
+                  <select
+                    name="status"
+                    value={editFormData.status}
+                    onChange={handleFormChange}
+                    className="w-full p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="active">Active</option>
+                    <option value="investigating">Investigating</option>
+                    <option value="verified">Verified</option>
+                    <option value="resolved">Resolved</option>
+                  </select>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-text-light mb-1">Source</label>
+                  <input
+                    type="text"
+                    name="source"
+                    value={editFormData.source}
+                    onChange={handleFormChange}
+                    className="w-full p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                    placeholder="e.g. Satellite Imagery, Community Report"
+                  />
+                </div>
+              </div>
+            </div>
+            
+            <div className="p-4 bg-background border-t border-border flex justify-end space-x-3">
+              <button
+                onClick={handleCloseModal}
+                className="px-4 py-2 border border-border rounded hover:bg-gray-100 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveAlert}
+                className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition-colors"
+              >
+                {editFormData.id ? 'Update Alert' : 'Create Alert'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
