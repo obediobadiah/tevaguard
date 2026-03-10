@@ -19,6 +19,7 @@ import {
   MdChevronRight,
   MdFilterList
 } from 'react-icons/md';
+import Pagination from '../../components/Pagination';
 
 const Reports = () => {
   const navigate = useNavigate();
@@ -28,6 +29,8 @@ const Reports = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   useEffect(() => {
     const fetchReports = async () => {
@@ -109,6 +112,14 @@ const Reports = () => {
 
     return matchesSearch && matchesType && matchesStatus;
   });
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filterType, filterStatus]);
+
+  const totalPages = Math.ceil(filteredReports.length / itemsPerPage);
+  const paginatedReports = filteredReports.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const summaryStats = [
     { label: 'Total Intel', value: reports.length, icon: <MdOutlineAnalytics className="text-xl" />, color: 'text-primary' },
@@ -264,7 +275,7 @@ const Reports = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 animate-visible" style={{ animationDelay: '0.3s' }}>
-          {filteredReports.map((report) => (
+          {paginatedReports.map((report) => (
             <div
               key={report.id}
               onClick={() => navigate(`/reports/${report.id}`)}
@@ -315,6 +326,13 @@ const Reports = () => {
           ))}
         </div>
       )}
+
+      {/* Pagination Controls */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
 
       {/* Footer Insight */}
       <div className="bg-white shadow-2xl p-6 lg:p-12 rounded-[2rem] lg:rounded-[3.5rem] border border-border/10 relative overflow-hidden animate-visible" style={{ animationDelay: '0.4s' }}>

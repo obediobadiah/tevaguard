@@ -20,6 +20,7 @@ import {
   MdVisibility
 } from 'react-icons/md';
 import { alertAPI, protectedAreaAPI } from '../../utils/api';
+import Pagination from '../../components/Pagination';
 
 const Alerts = () => {
   const navigate = useNavigate();
@@ -35,6 +36,8 @@ const Alerts = () => {
   const [filterTime, setFilterTime] = useState('');
   const [protectedAreas, setProtectedAreas] = useState([]);
   const [viewMode, setViewMode] = useState('grid');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 9;
 
   useEffect(() => {
     const fetchAlerts = async () => {
@@ -90,6 +93,14 @@ const Alerts = () => {
 
     return matchesSearch && matchesType && matchesStatus && matchesSeverity && matchesArea && matchesDateTime;
   });
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterDate, filterTime]);
+
+  const totalPages = Math.ceil(filteredAlerts.length / itemsPerPage);
+  const paginatedAlerts = filteredAlerts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const getAlertTypeIcon = (type, size = 'normal') => {
     const className = size === 'large' ? 'text-4xl' : '';
@@ -399,9 +410,10 @@ const Alerts = () => {
         </div>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-10 animate-visible" style={{ animationDelay: '0.3s' }}>
-          {filteredAlerts.map(alert => (
+          {paginatedAlerts.map((alert) => (
             <div
               key={alert.id}
+              onClick={() => navigate(`/alerts/${alert.id}`)}
               className="group bg-white rounded-[2.5rem] overflow-hidden border border-border/30 hover:border-primary/50 shadow-2xl shadow-black/[0.02] hover:shadow-primary/5 transition-all duration-500 relative flex flex-col"
             >
               {/* Card Header Section */}
@@ -447,7 +459,7 @@ const Alerts = () => {
                 {/* Tactical Actions */}
                 <div className="mt-10 pt-10 border-t border-border/50 grid grid-cols-3 gap-3">
                   <button
-                    onClick={() => navigate(`/alerts/${alert.id}`)}
+                    onClick={(e) => { e.stopPropagation(); navigate(`/alerts/${alert.id}`); }}
                     className="h-10 lg:h-12 bg-white rounded-xl lg:rounded-2xl border border-border/50 flex items-center justify-center text-secondary hover:bg-secondary hover:text-white transition-all shadow-sm active:scale-90"
                     title="View Matrix"
                   >
@@ -486,14 +498,10 @@ const Alerts = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/10">
-                {filteredAlerts.map(alert => (
-                  <tr
-                    key={alert.id}
-                    className="group hover:bg-primary/[0.01] transition-all cursor-pointer"
-                    onClick={() => navigate(`/alerts/${alert.id}`)}
-                  >
+                {paginatedAlerts.map(alert => (
+                  <tr className="border-b border-border/10 last:border-0 hover:bg-slate-50 transition-all duration-300 group cursor-pointer" onClick={() => navigate(`/alerts/${alert.id}`)}>
                     <td className="px-8 lg:px-12 py-8 whitespace-nowrap">
-                      <div className="flex items-center gap-5">
+                      <div className="flex items-center gap-4 lg:gap-6">
                         <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-2xl bg-white shadow-xl flex items-center justify-center text-2xl group-hover:scale-110 group-hover:text-white transition-all duration-500 border border-primary/5">
                           {getAlertTypeIcon(alert.type)}
                         </div>
@@ -542,6 +550,13 @@ const Alerts = () => {
           </div>
         </div>
       )}
+
+      {/* Pagination Controls */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
 
       {/* Global Intelligence Node */}
       <div className="bg-slate-900 shadow-2xl p-6 lg:p-14 rounded-[2rem] lg:rounded-[3.5rem] relative overflow-hidden animate-visible" style={{ animationDelay: '0.4s' }}>

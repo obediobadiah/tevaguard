@@ -31,6 +31,7 @@ import {
   MdShare
 } from 'react-icons/md';
 import { alertAPI, protectedAreaAPI } from '../../utils/api';
+import Pagination from '../../components/Pagination';
 import { useAuth } from '../../contexts/AuthContext';
 
 // Fix for default marker icons in Leaflet with React
@@ -223,6 +224,8 @@ const Map = () => {
   const [filterDate, setFilterDate] = useState('');
   const [filterTime, setFilterTime] = useState('');
   const [filteredAlerts, setFilteredAlerts] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   const [ecosystemTypes, setEcosystemTypes] = useState([
     { id: 'forest', name: 'Forestry', active: true, icon: <MdOutlineForest className="text-emerald-600" /> },
     { id: 'wetland', name: 'Aquifer', active: true, icon: <MdWater className="text-blue-500" /> },
@@ -322,6 +325,14 @@ const Map = () => {
     });
     setFilteredAlerts(filtered);
   }, [alerts, searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterDate, filterTime, ecosystemTypes]);
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterDate, filterTime]);
+
+  const totalPages = Math.ceil(filteredAlerts.length / itemsPerPage);
+  const paginatedAlerts = filteredAlerts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const filteredGeoJSON = useMemo(() => {
     if (!protectedAreasGeoJSON) return null;
@@ -608,7 +619,7 @@ const Map = () => {
                         <MdInfoOutline className="text-3xl lg:text-4xl text-muted-foreground/30 mx-auto mb-3" />
                         <h3 className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Zero vectors found</h3>
                       </div>
-                    ) : filteredAlerts.map(alert => (
+                    ) : paginatedAlerts.map(alert => (
                       <div key={alert.id} className={`p-4 lg:p-5 glass-card !shadow-sm group cursor-pointer border-transparent hover:border-primary/30 ${selectedAlert?.id === alert.id ? 'ring-2 ring-primary ring-inset !bg-primary/[0.03]' : ''}`} onClick={() => { setSelectedAlert(alert); setSelectedArea(null); mapRef.current?.flyTo([alert.location.lat, alert.location.lng], 14); }}>
                         <div className="flex items-start gap-3 lg:gap-4">
                           <div className={`w-10 h-10 lg:w-12 lg:h-12 rounded-2xl ${getAlertTypeColor(alert.type)} bg-opacity-10 flex items-center justify-center text-lg lg:text-xl flex-shrink-0 transition-transform group-hover:scale-110 shadow-sm`}>{getAlertTypeIcon(alert.type)}</div>
@@ -629,6 +640,17 @@ const Map = () => {
                       </div>
                     ))}
                   </div>
+
+                  {activeTab === 'alerts' && filteredAlerts.length > itemsPerPage && (
+                    <div className="mt-4 pb-6">
+                      <Pagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        onPageChange={setCurrentPage}
+                        compact={true}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
             </div>
