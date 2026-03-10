@@ -460,7 +460,7 @@ const Map = () => {
               <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeTab === 'alerts' ? 'bg-white shadow-sm text-primary' : 'text-muted-foreground'}`} onClick={() => setActiveTab('alerts')}><MdWarning className="text-lg" /> Alerts <span className="bg-primary/10 px-2 py-0.5 rounded-full text-[9px]">{filteredAlerts.length}</span></button>
             </div>
 
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
+            <div className="flex-1 max-h-[400px] lg:max-h-full overflow-y-auto custom-scrollbar p-6">
               {activeTab === 'layers' ? (
                 <div className="space-y-8">
                   <div>
@@ -615,7 +615,15 @@ const Map = () => {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between mb-2"><h4 className="text-[11px] lg:text-xs font-black uppercase tracking-tight text-foreground truncate">{alert.region || alert.location_name}</h4><div className={`w-1.5 h-1.5 rounded-full ${getSeverityColor(alert.severity)}`}></div></div>
                             <p className="text-[10px] lg:text-[11px] text-muted-foreground font-medium line-clamp-2 mb-3">"{alert.description}"</p>
-                            <div className="flex items-center justify-between font-black"><div className="flex items-center gap-1.5 text-[8px] lg:text-[9px] uppercase tracking-widest text-muted-foreground/60 leading-none"><MdAccessTime /> {new Date(alert.timestamp).toLocaleDateString()}</div>{getStatusBadge(alert.status)}</div>
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 font-black">
+                              <div className="flex items-center gap-1.5 text-[8px] lg:text-[9px] uppercase tracking-widest text-muted-foreground/60 leading-none">
+                                <MdAccessTime />
+                                {new Date(alert.timestamp).toLocaleDateString()}
+                              </div>
+                              <div className="flex items-center">
+                                {getStatusBadge(alert.status)}
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>

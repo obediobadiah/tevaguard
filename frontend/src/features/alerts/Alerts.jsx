@@ -254,7 +254,8 @@ const Alerts = () => {
 
       <div className="grid grid-cols-2 lg:grid-cols-6 xl:grid-cols-5 gap-2 lg:gap-3 animate-visible" style={{ animationDelay: '0.15s' }}>
         {protectedAreas.map((area, idx) => {
-          const areaAlerts = alerts.filter(a => (a.region || a.location_name || '').toLowerCase() === area.properties.name.toLowerCase());
+          const areaName = area.properties.name.toLowerCase();
+          const areaAlerts = alerts.filter(a => (a.region || a.location_name || '').toLowerCase().includes(areaName));
           const count = areaAlerts.filter(a => a.status !== 'resolved').length;
           const activeCount = areaAlerts.filter(a => a.status === 'active').length;
 
