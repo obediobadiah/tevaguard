@@ -9,6 +9,7 @@ from db.database import get_db
 from models.ecosystem.protected_area import ProtectedArea as ProtectedAreaModel
 from models.alert.alert import Alert as AlertModel
 from models.user.user import User as UserModel
+from models.report.report import Report as ReportModel
 from services.auth import get_current_active_user
 from pydantic import BaseModel
 
@@ -115,6 +116,42 @@ async def generate_report(
                 detail="Invalid end_date format. Use ISO format (YYYY-MM-DDTHH:MM:SS.mmmZ)"
             )
     
+    # Create a new report record in the database
+    report_id = f"report_{now.strftime('%Y%m%d%H%M%S')}_{current_user.id}"
+    
+    # Get title based on report type
+    title_map = {
+        "monthly_summary": "Monthly Summary Report",
+        "area_analysis": "Protected Area Analysis",
+        "alert_trends": "Environmental Alert Trends",
+        "ecosystem_health": "Ecosystem Health Assessment"
+    }
+    
+    # Create parameters JSON
+    parameters = {
+        "start_date": start_date.isoformat(),
+        "end_date": end_date.isoformat(),
+        "area_id": report_request.area_id,
+        "alert_types": report_request.alert_types,
+        "include_charts": report_request.include_charts
+    }
+    
+    # Create report record
+    new_report = ReportModel(
+        report_type=report_request.report_type,
+        title=title_map.get(report_request.report_type, "Custom Report"),
+        parameters=json.dumps(parameters),
+        start_date=start_date,
+        end_date=end_date,
+        created_by_id=current_user.id,
+        status="processing",
+        file_format=report_request.format
+    )
+    
+    db.add(new_report)
+    db.commit()
+    db.refresh(new_report)
+    
     # In a real implementation, we would queue the report generation as a background task
     # For now, we'll simulate by returning a mock response
     
@@ -122,12 +159,40 @@ async def generate_report(
     
     return {
         "status": "processing",
-        "report_id": f"report_{now.strftime('%Y%m%d%H%M%S')}_{current_user.id}",
-        "report_type": report_request.report_type,
-        "requested_at": now.isoformat(),
+        "report_id": new_report.id,
+        "report_type": new_report.report_type,
+        "requested_at": new_report.created_at.isoformat(),
         "estimated_completion": (now + timedelta(minutes=2)).isoformat(),
-        "download_url": f"/api/reports/download/{now.strftime('%Y%m%d%H%M%S')}_{current_user.id}"
+        "download_url": f"/api/reports/download/{new_report.id}"
     }
+
+@router.get("/list")
+async def list_reports(
+    db: Session = Depends(get_db),
+    current_user: UserModel = Depends(get_current_active_user)
+):
+    """Get a list of reports for the current user."""
+    reports = db.query(ReportModel).filter(ReportModel.created_by_id == current_user.id).order_by(ReportModel.created_at.desc()).all()
+    
+    return [report.to_dict() for report in reports]
+
+@router.get("/{report_id}")
+async def get_report(
+    report_id: int,
+    db: Session = Depends(get_db),
+    current_user: UserModel = Depends(get_current_active_user)
+):
+    """Get a specific report by ID."""
+    report = db.query(ReportModel).filter(ReportModel.id == report_id).first()
+    
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    
+    # Check if user has access to this report
+    if report.created_by_id != current_user.id and not current_user.is_superuser:
+        raise HTTPException(status_code=403, detail="Not authorized to access this report")
+    
+    return report.to_dict()
 
 @router.get("/statistics")
 async def get_statistics(

@@ -38,12 +38,12 @@ const Partners = () => {
     <section className="py-24 px-[5%] relative">
       {/* Background image with overlay */}
       <div className="absolute inset-0 z-0">
-        <div 
-          className="absolute inset-0 bg-cover bg-center opacity-5" 
-          style={{backgroundImage: "url('/images/landing/ecosystem-network.jpg')"}}
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-5"
+          style={{ backgroundImage: "url('/images/landing/ecosystem-network.jpg')" }}
         ></div>
       </div>
-      
+
       <div className="max-w-6xl mx-auto relative z-10">
         <div className="text-center mb-16">
           <h2 className="text-4xl font-bold mb-4 text-primary">Trusted by Leading Organizations</h2>
@@ -51,26 +51,26 @@ const Partners = () => {
             TevaGuard powers conservation efforts for organizations around the world
           </p>
         </div>
-        
+
         <div className="grid grid-cols-2 md:grid-cols-3 gap-10 items-center">
           {partners.map((partner) => (
-            <div 
-              key={partner.id} 
+            <div
+              key={partner.id}
               className="flex justify-center items-center p-6 grayscale hover:grayscale-0 transition-all duration-300 hover:scale-110"
             >
-              <img 
-                src={partner.logo} 
-                alt={partner.name} 
-                className="max-h-16 max-w-full object-contain" 
+              <img
+                src={partner.logo}
+                alt={partner.name}
+                className="max-h-16 max-w-full object-contain"
               />
             </div>
           ))}
         </div>
-        
+
         <div className="mt-16 text-center">
           <p className="text-text-light mb-6">Join hundreds of organizations making a difference with TevaGuard</p>
-          <a 
-            href="#" 
+          <a
+            href="#!"
             className="inline-flex items-center text-primary font-medium hover:underline"
           >
             Become a Partner

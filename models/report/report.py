@@ -1,0 +1,41 @@
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Boolean, Text, JSON
+from sqlalchemy.orm import relationship
+from datetime import datetime
+import json
+
+from db.database import Base
+
+class Report(Base):
+    __tablename__ = "reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    report_type = Column(String, index=True)  # monthly_summary, area_analysis, alert_trends, ecosystem_health
+    title = Column(String)
+    description = Column(Text, nullable=True)
+    parameters = Column(JSON, nullable=True)  # Store report parameters as JSON
+    start_date = Column(DateTime, nullable=True)
+    end_date = Column(DateTime, nullable=True)
+    created_by_id = Column(Integer, ForeignKey("users.id"))
+    created_at = Column(DateTime, default=datetime.utcnow)
+    status = Column(String, index=True)  # processing, completed, failed
+    file_format = Column(String)  # pdf, csv, json
+    file_path = Column(String, nullable=True)  # Path to the generated report file
+    
+    # Relationships
+    created_by = relationship("User", back_populates="reports")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "report_type": self.report_type,
+            "title": self.title,
+            "description": self.description,
+            "parameters": json.loads(self.parameters) if self.parameters else {},
+            "start_date": self.start_date.isoformat() if self.start_date else None,
+            "end_date": self.end_date.isoformat() if self.end_date else None,
+            "created_by_id": self.created_by_id,
+            "created_at": self.created_at.isoformat(),
+            "status": self.status,
+            "file_format": self.file_format,
+            "file_path": self.file_path
+        } 

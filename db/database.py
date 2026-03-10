@@ -8,12 +8,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Database connection URL
-# Get from environment variable or use default SQLite database
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./tevaguard.db")
+# Get from environment variable or use PostgreSQL database
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost/tevaguard")
 
 # Create SQLAlchemy engine
 engine = create_engine(
-    DATABASE_URL, connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+    DATABASE_URL
 )
 
 # Create session factory

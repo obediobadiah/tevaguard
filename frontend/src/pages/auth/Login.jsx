@@ -1,35 +1,38 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext.jsx';
-import { MdOutlineEco, MdEmail, MdLock, MdLogin } from 'react-icons/md';
+import { MdLock, MdLogin, MdPerson } from 'react-icons/md';
 
 const Login = () => {
-  const [email, setEmail] = useState('');
+  const [usernameOrEmail, setUsernameOrEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const { login } = useAuth();
   const navigate = useNavigate();
-  
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
-    
+
     try {
-      // For demo purposes, we'll just use the login function from context
-      // In a real app, this would validate credentials with a backend
-      await login();
-      navigate('/dashboard');
+      const result = await login(usernameOrEmail, password);
+
+      if (result.success) {
+        navigate('/dashboard');
+      } else {
+        setError(result.error || 'Failed to sign in. Please check your credentials.');
+      }
     } catch (err) {
-      setError('Failed to sign in. Please check your credentials.');
+      setError('An unexpected error occurred. Please try again.');
       console.error(err);
     } finally {
       setIsLoading(false);
     }
   };
-  
+
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="max-w-md w-full bg-white rounded-lg shadow-lg overflow-hidden">
@@ -40,37 +43,37 @@ const Login = () => {
           <h2 className="text-2xl font-bold text-white uppercase">TEVAGUARD</h2>
           <p className="text-primary-light mt-1">Ecosystem Monitoring Platform</p>
         </div>
-        
+
         <div className="p-8">
           <h1 className="text-2xl font-bold text-center mb-6 text-gray-800">Sign In</h1>
-          
+
           {error && (
             <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
               {error}
             </div>
           )}
-          
+
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
-              <label className="block text-gray-700 text-sm font-medium mb-2" htmlFor="email">
-                Email Address
+              <label className="block text-gray-700 text-sm font-medium mb-2" htmlFor="usernameOrEmail">
+                Username or Email
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <MdEmail className="text-gray-500" />
+                  <MdPerson className="text-gray-500" />
                 </div>
                 <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  id="usernameOrEmail"
+                  type="text"
+                  value={usernameOrEmail}
+                  onChange={(e) => setUsernameOrEmail(e.target.value)}
                   className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  placeholder="you@example.com"
+                  placeholder="Username or email address"
                   required
                 />
               </div>
             </div>
-            
+
             <div className="mb-6">
               <div className="flex items-center justify-between">
                 <label className="block text-gray-700 text-sm font-medium mb-2" htmlFor="password">
@@ -95,7 +98,7 @@ const Login = () => {
                 />
               </div>
             </div>
-            
+
             <button
               type="submit"
               disabled={isLoading}
@@ -109,7 +112,7 @@ const Login = () => {
               Sign In
             </button>
           </form>
-          
+
           <div className="mt-6 text-center">
             <p className="text-gray-600">
               Don't have an account?{' '}

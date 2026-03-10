@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
 // Pages
@@ -12,110 +12,167 @@ import Dashboard from './features/dashboard/Dashboard.jsx';
 import Map from './features/map/Map.jsx';
 import Reports from './features/reports/Reports.jsx';
 import ReportForm from './features/reports/ReportForm.jsx';
+import ReportDetails from './features/reports/ReportDetails.jsx';
 import Alerts from './features/alerts/Alerts.jsx';
+import DeclareAlert from './features/alerts/DeclareAlert.jsx';
+import AlertDetails from './features/alerts/AlertDetails.jsx';
 import Education from './features/education/Education.jsx';
 
 // Layouts
 import DashboardLayout from './layouts/DashboardLayout.jsx';
 
 // Auth Context
-import { AuthProvider } from './contexts/AuthContext.jsx';
+import { AuthProvider, useAuth } from './contexts/AuthContext.jsx';
 
-function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+// Protected Route component
+const ProtectedRoute = ({ children }) => {
+  const { currentUser, loading } = useAuth();
 
-  // Check if user is authenticated (simplified for demo)
-  useEffect(() => {
-    const token = localStorage.getItem('auth_token');
-    if (token) {
-      setIsAuthenticated(true);
-    }
-  }, []);
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
-  // For demo purposes, allow login without real auth
-  const login = () => {
-    localStorage.setItem('auth_token', 'demo_token');
-    setIsAuthenticated(true);
-  };
+  if (!currentUser) {
+    return <Navigate to="/login" replace />;
+  }
 
-  const logout = () => {
-    localStorage.removeItem('auth_token');
-    setIsAuthenticated(false);
-  };
+  return children;
+};
 
+function AppRoutes() {
   return (
-    <AuthProvider value={{ isAuthenticated, login, logout }}>
-      <Routes>
-        {/* Public routes */}
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        
-        {/* Protected routes */}
-        <Route 
-          path="/dashboard" 
-          element={
-            isAuthenticated ? 
+    <Routes>
+      {/* Public routes */}
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+
+      {/* Protected routes */}
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
             <DashboardLayout>
               <Dashboard />
-            </DashboardLayout> : 
-            <Navigate to="/login" replace />
-          } 
-        />
-        <Route 
-          path="/map" 
-          element={
-            isAuthenticated ? 
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/map"
+        element={
+          <ProtectedRoute>
             <DashboardLayout>
               <Map />
-            </DashboardLayout> : 
-            <Navigate to="/login" replace />
-          } 
-        />
-        <Route 
-          path="/alerts" 
-          element={
-            isAuthenticated ? 
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/alerts"
+        element={
+          <ProtectedRoute>
             <DashboardLayout>
               <Alerts />
-            </DashboardLayout> : 
-            <Navigate to="/login" replace />
-          } 
-        />
-        <Route 
-          path="/reports" 
-          element={
-            isAuthenticated ? 
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/alerts/new"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <DeclareAlert />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/alerts/edit/:id"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <DeclareAlert />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/alerts/:id"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <AlertDetails />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reports"
+        element={
+          <ProtectedRoute>
             <DashboardLayout>
               <Reports />
-            </DashboardLayout> : 
-            <Navigate to="/login" replace />
-          } 
-        />
-        <Route 
-          path="/reports/new" 
-          element={
-            isAuthenticated ? 
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reports/new"
+        element={
+          <ProtectedRoute>
             <DashboardLayout>
               <ReportForm />
-            </DashboardLayout> : 
-            <Navigate to="/login" replace />
-          } 
-        />
-        <Route 
-          path="/education" 
-          element={
-            isAuthenticated ? 
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reports/edit/:id"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <ReportForm />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reports/:id"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <ReportDetails />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/education"
+        element={
+          <ProtectedRoute>
             <DashboardLayout>
               <Education />
-            </DashboardLayout> : 
-            <Navigate to="/login" replace />
-          } 
-        />
-        
-        {/* 404 route */}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* 404 route */}
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
     </AuthProvider>
   );
 }

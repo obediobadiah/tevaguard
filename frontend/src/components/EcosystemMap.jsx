@@ -1,84 +1,88 @@
 import React, { useState, useEffect } from 'react';
-import { MdOutlineLocationOn, MdWarning, MdVisibility } from 'react-icons/md';
 
 const EcosystemMap = () => {
   const [loading, setLoading] = useState(true);
-  
+
   useEffect(() => {
-    // Simulate loading the map
     const timer = setTimeout(() => {
       setLoading(false);
-    }, 1000);
-    
+    }, 1500);
     return () => clearTimeout(timer);
   }, []);
-  
-  // In a real application, this would use a mapping library like Leaflet or Mapbox
+
   return (
-    <div className="relative h-[300px] rounded-lg overflow-hidden shadow-md bg-white border border-border">
+    <div className="relative h-full w-full rounded-2xl overflow-hidden bg-muted group">
       {loading ? (
-        <div className="absolute inset-0 flex justify-center items-center bg-background">
-          <div className="animate-pulse space-y-3 w-full px-10">
-            <div className="h-5 bg-gray-200 rounded w-1/4"></div>
-            <div className="h-40 bg-gray-200 rounded"></div>
-            <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+        <div className="absolute inset-0 flex flex-col justify-center items-center bg-muted/80 backdrop-blur-md z-20">
+          <div className="w-16 h-16 relative mb-4">
+            <div className="absolute inset-0 border-4 border-primary/20 rounded-full"></div>
+            <div className="absolute inset-0 border-4 border-t-primary rounded-full animate-spin"></div>
           </div>
+          <p className="text-xs font-black uppercase tracking-[0.3em] text-primary animate-pulse">Initializing Latice...</p>
         </div>
       ) : (
         <>
-          {/* This would be replaced with an actual map component */}
-          <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/images/dashboard/satellite-map.jpg')" }}></div>
-          
-          {/* Map overlay with location markers */}
-          <div className="absolute inset-0 bg-black/20">
-            {/* Location markers */}
-            <div className="absolute top-[35%] left-[25%] transform -translate-x-1/2 -translate-y-1/2">
-              <div className="animate-ping absolute h-5 w-5 rounded-full bg-warning/75"></div>
-              <div className="relative h-4 w-4 rounded-full bg-warning border-2 border-white"></div>
+          <div className="absolute inset-0 bg-cover bg-center grayscale-[0.5] group-hover:grayscale-0 transition-all duration-1000 scale-110 group-hover:scale-100" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&q=80')" }}></div>
+
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20"></div>
+
+          {/* Grid Overlay */}
+          <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: 'radial-gradient(var(--primary) 1px, transparent 1px)', backgroundSize: '30px 30px' }}></div>
+
+          {/* Scanning Line */}
+          <div className="absolute top-0 left-0 w-full h-[2px] bg-primary/30 shadow-[0_0_15px_var(--primary)] animate-pulse" style={{ animation: 'scan 4s linear infinite' }}></div>
+          <style>{`
+            @keyframes scan {
+              0% { top: 0% }
+              100% { top: 100% }
+            }
+          `}</style>
+
+          {/* Markers */}
+          <div className="absolute inset-0">
+            <div className="absolute top-[35%] left-[25%] group/marker">
+              <div className="animate-ping absolute -inset-2 rounded-full bg-warning opacity-40"></div>
+              <div className="relative w-4 h-4 rounded-full bg-warning border-2 border-white shadow-xl cursor-crosshair"></div>
+              <div className="absolute top-6 left-1/2 -translate-x-1/2 glass px-2 py-1 rounded-lg text-[8px] font-black text-white whitespace-nowrap opacity-0 group-hover/marker:opacity-100 transition-opacity uppercase tracking-widest">Heat Signature</div>
             </div>
-            
-            <div className="absolute top-[60%] left-[55%] transform -translate-x-1/2 -translate-y-1/2">
-              <div className="animate-ping absolute h-5 w-5 rounded-full bg-error/75"></div>
-              <div className="relative h-4 w-4 rounded-full bg-error border-2 border-white"></div>
-            </div>
-            
-            <div className="absolute top-[45%] left-[75%] transform -translate-x-1/2 -translate-y-1/2">
-              <div className="relative h-4 w-4 rounded-full bg-primary border-2 border-white"></div>
-            </div>
-          </div>
-          
-          {/* Control panel */}
-          <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm p-3 rounded-lg shadow-md">
-            <div className="text-sm font-medium mb-2">Monitoring Points</div>
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full bg-primary mr-2"></div>
-                <span>Active (3)</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full bg-warning mr-2"></div>
-                <span>Warning (1)</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full bg-error mr-2"></div>
-                <span>Critical (1)</span>
-              </div>
+
+            <div className="absolute top-[60%] left-[55%] group/marker">
+              <div className="animate-ping absolute -inset-3 rounded-full bg-error opacity-40"></div>
+              <div className="relative w-5 h-5 rounded-full bg-error border-2 border-white shadow-xl cursor-crosshair"></div>
+              <div className="absolute top-8 left-1/2 -translate-x-1/2 bg-error text-white px-2 py-1 rounded-lg text-[8px] font-black whitespace-nowrap opacity-0 group-hover/marker:opacity-100 transition-opacity uppercase tracking-widest">Active Breach</div>
             </div>
           </div>
-          
-          {/* Bottom info bar */}
-          <div className="absolute bottom-0 left-0 right-0 bg-white/90 backdrop-blur-sm p-3 flex justify-between items-center">
-            <div className="flex items-center text-sm">
-              <MdOutlineLocationOn className="text-primary mr-1" />
-              <span className="font-medium">Amazon Basin</span>
+
+          {/* Radar UI */}
+          <div className="absolute top-6 left-6 flex flex-col gap-2">
+            <div className="bg-primary/70 p-3 rounded-2xl border border-white/10 shadow-2xl">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
+                <span className="text-[10px] font-black text-white uppercase tracking-widest">Delta Sector V4</span>
+              </div>
+              <div className="text-[18px] font-black text-white font-display tracking-tight leading-none mb-1">01.6734° S</div>
+              <div className="text-[18px] font-black text-white font-display tracking-tight leading-none">29.2386° E</div>
             </div>
-            <div className="flex space-x-4">
-              <button className="flex items-center text-xs text-text-light hover:text-primary transition-colors">
-                <MdVisibility className="mr-1" /> Full View
-              </button>
-              <button className="flex items-center text-xs text-error">
-                <MdWarning className="mr-1" /> 2 Alerts
-              </button>
+          </div>
+
+          {/* Control bar */}
+          <div className="absolute bottom-6 left-6 right-6 flex justify-between items-center">
+            <div className="flex gap-2">
+              {['Visual', 'Thermal', 'Normalized'].map(mode => (
+                <button key={mode} className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${mode === 'Visual' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'glass text-primary/70 hover:text-primary'}`}>
+                  {mode}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-4 glass px-4 py-2 rounded-2xl border border-white/10 text-white">
+              <div className="flex items-center gap-2 border-r border-white/10 pr-4">
+                <div className="w-2 h-2 rounded-full bg-success"></div>
+                <span className="text-[9px] font-black uppercase tracking-widest">Safe</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-error animate-pulse"></div>
+                <span className="text-[9px] font-black uppercase tracking-widest font-primary">2 Threats</span>
+              </div>
             </div>
           </div>
         </>

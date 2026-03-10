@@ -13,6 +13,7 @@ from db.database import engine, Base
 from models.user.user import User, UserPreference
 from models.alert.alert import Alert
 from models.ecosystem.protected_area import ProtectedArea
+from models.report.report import Report
 
 # Import routers
 from routers.auth.auth import router as auth_router
@@ -37,6 +38,8 @@ origins = [
     "http://localhost:3000",
     "http://localhost:8000",
     "http://localhost:8080",
+    "http://127.0.0.1:8080",
+    "http://0.0.0.0:8080",
     "https://tevaguard.org"
 ]
 
@@ -48,8 +51,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount static files
-app.mount("/static", StaticFiles(directory="static"), name="static")
+# Mount static assets (JS, CSS) from the nested static directory
+# React builds usually put them in build/static, and we've named the build folder 'static'
+static_assets_path = os.path.join("static", "static")
+if os.path.exists(static_assets_path):
+    app.mount("/static", StaticFiles(directory=static_assets_path), name="static")
 
 # Include routers
 app.include_router(auth_router)
@@ -72,15 +78,30 @@ async def api_root():
         "documentation": "/docs"
     }
 
-# Serve the React app for all other routes
+# Serve the React app and other static files
 @app.get("/{full_path:path}")
 async def serve_app(full_path: str):
-    # Serve the index.html for any route not matched above
+    # 1. If the path is empty (root), serve index.html
+    if not full_path:
+        index_path = os.path.join("static", "index.html")
+        if os.path.exists(index_path):
+            return FileResponse(index_path)
+    
+    # 2. Check if the file exists in the 'static' directory
+    # This covers favicon.ico, manifest.json, and the 'images' folder
+    file_path = os.path.join("static", full_path)
+    if os.path.exists(file_path) and os.path.isfile(file_path):
+        return FileResponse(file_path)
+    
+    # 3. If it looks like a file but doesn't exist, return 404
+    if "." in full_path.split("/")[-1]:
+        return HTTPException(status_code=404, detail="File not found")
+        
+    # 4. Otherwise, fallback to index.html for SPA routing
     index_path = os.path.join("static", "index.html")
     if os.path.exists(index_path):
         return FileResponse(index_path)
     else:
-        # During development, before the frontend is built
         return {"message": "Frontend not built yet. Please run 'npm run build' in the frontend directory."}
 
 if __name__ == "__main__":

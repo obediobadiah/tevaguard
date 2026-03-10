@@ -1,47 +1,75 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { 
-  MdLocalFireDepartment, 
-  MdOutlineForest, 
-  MdWater, 
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+  MdLocalFireDepartment,
+  MdOutlineForest,
+  MdWater,
   MdPets,
   MdLocationOn,
   MdPhotoCamera,
   MdDeleteOutline,
   MdSend,
   MdArrowBack,
-  MdInfo
+  MdInfo,
+  MdChevronLeft,
+  MdOutlineAnalytics,
+  MdCheckCircle,
+  MdNotificationsActive
 } from 'react-icons/md';
 
 const ReportForm = () => {
   const navigate = useNavigate();
+  const { id } = useParams();
   const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(false);
   const [success, setSuccess] = useState(false);
-  
+  const [isEdit, setIsEdit] = useState(false);
+
   const [formData, setFormData] = useState({
-    type: '',
+    type: 'fire',
     description: '',
-    location: {
-      lat: '',
-      lng: '',
-      name: ''
-    },
+    location: { name: '', lat: -1.6734, lng: 29.2386 },
     images: [],
-    contact: {
-      name: '',
-      email: '',
-      phone: ''
-    }
+    contact: { name: '', email: '', phone: '' },
+    severity: 'medium'
   });
 
   const [errors, setErrors] = useState({});
 
   const reportTypes = [
-    { id: 'fire', name: 'Forest Fire', icon: <MdLocalFireDepartment className="text-2xl" /> },
-    { id: 'deforestation', name: 'Illegal Deforestation', icon: <MdOutlineForest className="text-2xl" /> },
-    { id: 'pollution', name: 'Water Pollution', icon: <MdWater className="text-2xl" /> },
-    { id: 'poaching', name: 'Wildlife Poaching', icon: <MdPets className="text-2xl" /> }
+    { id: 'fire', name: 'Thermal Vector', icon: <MdLocalFireDepartment />, description: 'Wildfires or heat anomalies' },
+    { id: 'deforestation', name: 'Vegetation Loss', icon: <MdOutlineForest />, description: 'Illegal logging or clearing' },
+    { id: 'pollution', name: 'Contam. Plume', icon: <MdWater />, description: 'Liquid/Chemical discharge' },
+    { id: 'poaching', name: 'Fauna Breach', icon: <MdPets />, description: 'Poaching or illegal entry' }
   ];
+
+  useEffect(() => {
+    if (id) {
+      setIsEdit(true);
+      setFetching(true);
+      // Simulating fetching report details for editing
+      setTimeout(() => {
+        const mockReports = [
+          {
+            id: '1',
+            type: 'fire',
+            description: 'Wildfire spotted in the northern section of the reserve. Approximately 2 hectares affected. Tactical suppression required immediately.',
+            location: { name: 'Northern Virunga Reserve', lat: -1.6834, lng: 29.2486 },
+            status: 'verified',
+            severity: 'high',
+            timestamp: new Date(Date.now() - 1800000).toISOString(),
+            reporter: 'Park Ranger Delta',
+            images: [],
+            contact: { name: 'Delta Seven', email: 'd.seven@parkhq.org', phone: '+243 898 000 00' }
+          }
+        ];
+
+        const reportToEdit = mockReports.find(r => r.id === id) || mockReports[0];
+        setFormData(reportToEdit);
+        setFetching(false);
+      }, 1000);
+    }
+  }, [id]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -51,348 +79,326 @@ const ReportForm = () => {
         ...prev,
         [parent]: {
           ...prev[parent],
-          [child]: value
+          [child]: (child === 'lat' || child === 'lng') ? parseFloat(value) || 0 : value
         }
       }));
     } else {
-      setFormData(prev => ({
-        ...prev,
-        [name]: value
-      }));
+      setFormData(prev => ({ ...prev, [name]: value }));
     }
-  };
-
-  // Handle map click to select location
-  // This is currently disabled but will be implemented in future
-  // eslint-disable-next-line no-unused-vars
-  const handleLocationSelection = (coords) => {
-    setFormData(prev => ({
-      ...prev,
-      location: {
-        ...prev.location,
-        lat: coords.lat,
-        lng: coords.lng
-      }
-    }));
   };
 
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files);
-    
-    // For demo purposes, we'll just use file info, not actual uploads
     const newImages = files.map(file => ({
       id: Math.random().toString(36).substr(2, 9),
       name: file.name,
-      size: file.size,
+      size: (file.size / 1024).toFixed(1) + ' KB',
       preview: URL.createObjectURL(file)
     }));
-    
-    setFormData(prev => ({
-      ...prev,
-      images: [...prev.images, ...newImages]
-    }));
+    setFormData(prev => ({ ...prev, images: [...prev.images, ...newImages] }));
   };
 
   const removeImage = (id) => {
-    setFormData(prev => ({
-      ...prev,
-      images: prev.images.filter(img => img.id !== id)
-    }));
+    setFormData(prev => ({ ...prev, images: prev.images.filter(img => img.id !== id) }));
   };
 
   const validateForm = () => {
     const newErrors = {};
-    
-    if (!formData.type) newErrors.type = 'Please select an incident type';
-    if (!formData.description) newErrors.description = 'Please provide a description';
-    if (!formData.location.lat || !formData.location.lng) {
-      newErrors['location'] = 'Please select a location on the map';
-    }
-    if (!formData.contact.name) newErrors['contact.name'] = 'Please provide your name';
-    
-    // Validate email if provided
-    if (formData.contact.email && !/\S+@\S+\.\S+/.test(formData.contact.email)) {
-      newErrors['contact.email'] = 'Please provide a valid email';
-    }
-    
+    if (!formData.type) newErrors.type = 'Select a threat classification';
+    if (!formData.description) newErrors.description = 'Provide tactical briefing';
+    if (!formData.location.name) newErrors['location.name'] = 'Sector identifier required';
+    if (!formData.contact.name) newErrors['contact.name'] = 'Specify reporting officer name';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
     if (!validateForm()) return;
-    
     setLoading(true);
-    
     try {
       // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // In a real app, we would send the data to the server here
-      // await axios.post('/api/reports', formData);
-      
+      await new Promise(resolve => setTimeout(resolve, 2000));
       setSuccess(true);
-      
-      // Reset form after 3 seconds and redirect
-      setTimeout(() => {
-        navigate('/reports');
-      }, 3000);
-      
+      setTimeout(() => navigate('/reports'), 3000);
     } catch (error) {
-      console.error('Error submitting report:', error);
-      setErrors({ submit: 'Failed to submit report. Please try again.' });
+      setErrors({ submit: 'Uplink failure. Protocol aborted.' });
     } finally {
       setLoading(false);
     }
   };
 
+  if (fetching) {
+    return (
+      <div className="flex flex-col justify-center items-center h-[70vh] relative">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-primary/5 rounded-full blur-[100px] animate-pulse"></div>
+        <div className="relative z-10 flex flex-col items-center">
+          <div className="w-24 h-24 relative mb-10">
+            <div className="absolute inset-0 border-[3px] border-primary/20 rounded-full animate-ping"></div>
+            <div className="absolute inset-0 border-t-[3px] border-primary border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <MdOutlineAnalytics className="text-3xl text-primary animate-pulse-soft" />
+            </div>
+          </div>
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground pl-1">Retrieving Intelligence Matrix...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (success) {
     return (
-      <div className="max-w-3xl mx-auto p-4 md:p-6">
-        <div className="bg-success/10 rounded-lg p-8 text-center">
-          <div className="w-16 h-16 bg-success text-white rounded-full flex items-center justify-center mx-auto mb-4">
-            <MdSend className="text-3xl" />
+      <div className="max-w-3xl mx-auto py-24 animate-visible">
+        <div className="bg-white shadow-[0_50px_100px_-20px_rgba(0,0,0,0.15)] rounded-[3rem] p-16 text-center border-none relative overflow-hidden">
+          <div className="w-24 h-24 bg-primary rounded-full flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-primary/20 animate-bounce">
+            <MdCheckCircle className="text-5xl text-white" />
           </div>
-          <h2 className="text-2xl font-bold text-success mb-2">Report Submitted Successfully!</h2>
-          <p className="text-text mb-6">Thank you for contributing to ecosystem protection. Your report has been received and will be reviewed shortly.</p>
-          <p className="text-text-light mb-8">You will be redirected to the reports page automatically...</p>
+          <h2 className="text-4xl font-black font-display text-foreground mb-4 uppercase tracking-tight">Transmission Authenticated</h2>
+          <p className="text-xl text-muted-foreground mb-12 font-medium">The intelligence report has been successfully integrated into the global defense network.</p>
+          <div className="flex items-center justify-center gap-3 text-primary font-black uppercase tracking-widest text-xs">
+            <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
+            Synchronizing Biosphere State...
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-3xl mx-auto p-4 md:p-6">
-      <div className="mb-6">
-        <button 
+    <div className="max-w-4xl mx-auto px-6 py-12 animate-visible">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-12">
+        <button
           onClick={() => navigate('/reports')}
-          className="flex items-center text-primary hover:underline"
+          className="w-12 h-12 bg-white shadow-xl rounded-2xl flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-90 border border-border/50"
         >
-          <MdArrowBack className="mr-1" /> Back to Reports
+          <MdChevronLeft className="text-3xl" />
         </button>
-        <h1 className="text-2xl font-semibold mt-4 mb-1">Submit Environmental Incident Report</h1>
-        <p className="text-text-light">Report environmental threats to help protect our ecosystems</p>
-      </div>
-      
-      <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-md p-6">
-        {/* Info Box */}
-        <div className="bg-info/10 rounded p-4 mb-6 flex">
-          <MdInfo className="text-info text-xl mr-3 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="text-text mb-1">Your report helps us monitor and protect natural habitats. Please provide as much detail as possible.</p>
-            <p className="text-text-light text-sm">All reports are verified before being displayed on the public map.</p>
-          </div>
+        <div className="text-right">
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1 pl-1">Field Intelligence Submission</p>
+          <h1 className="text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight">
+            {isEdit ? 'Modify Incident' : 'Declare <span className="text-primary italic">New Risk</span>'}
+          </h1>
         </div>
-        
-        {/* Incident Type */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-text-light mb-2">Incident Type*</label>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-8 pb-12">
+        {/* Classification */}
+        <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2.5rem] p-10 border border-border/30 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary via-secondary to-primary opacity-50"></div>
+
+          <div className="flex items-center gap-3 mb-10">
+            <div className="w-1.5 h-8 bg-primary rounded-full"></div>
+            <h3 className="text-sm font-black text-foreground uppercase tracking-widest">Incident Classification</h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {reportTypes.map(type => (
               <button
                 type="button"
                 key={type.id}
-                className={`p-4 rounded-lg flex flex-col items-center justify-center border ${
-                  formData.type === type.id 
-                    ? 'bg-primary/10 border-primary text-primary' 
-                    : 'border-border hover:bg-background'
-                }`}
+                className={`p-6 rounded-3xl flex flex-col items-center text-center transition-all duration-500 border group ${formData.type === type.id
+                  ? 'bg-slate-900 border-slate-900 text-white shadow-2xl shadow-slate-900/20 -translate-y-2'
+                  : 'bg-white border-border/50 text-muted-foreground hover:bg-slate-50'
+                  }`}
                 onClick={() => setFormData(prev => ({ ...prev, type: type.id }))}
               >
-                <div className={`mb-2 ${formData.type === type.id ? 'text-primary' : 'text-text-light'}`}>
+                <div className={`text-3xl mb-4 transition-transform group-hover:scale-110 ${formData.type === type.id ? 'text-primary' : 'text-primary/60'}`}>
                   {type.icon}
                 </div>
-                <span className="text-sm font-medium">{type.name}</span>
+                <span className="text-[10px] font-black uppercase tracking-widest mb-1">{type.name}</span>
+                <span className={`text-[8px] font-bold uppercase tracking-widest leading-tight ${formData.type === type.id ? 'text-white/40' : 'text-muted-foreground/30'}`}>
+                  {type.description}
+                </span>
               </button>
             ))}
           </div>
-          {errors.type && <p className="mt-1 text-sm text-error">{errors.type}</p>}
+          {errors.type && <p className="mt-4 text-[10px] font-black uppercase text-error ml-2 tracking-widest">{errors.type}</p>}
         </div>
-        
-        {/* Description */}
-        <div className="mb-6">
-          <label htmlFor="description" className="block text-sm font-medium text-text-light mb-2">
-            Description*
-          </label>
+
+        {/* Tactical Briefing */}
+        <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2.5rem] p-10 border border-border/30">
+          <div className="flex items-center gap-3 mb-10">
+            <div className="w-1.5 h-8 bg-primary rounded-full"></div>
+            <h3 className="text-sm font-black text-foreground uppercase tracking-widest">Tactical Briefing</h3>
+          </div>
           <textarea
-            id="description"
             name="description"
-            rows="4"
+            rows="5"
             value={formData.description}
             onChange={handleInputChange}
-            placeholder="Describe what you observed, including any details about the severity and extent of the incident..."
-            className="w-full p-3 border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+            placeholder="Provide comprehensive details of the detected anomaly, scale of impact, and immediate environmental stressors..."
+            className="w-full bg-slate-50 border border-border/50 rounded-[2rem] py-6 px-8 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-medium shadow-sm transition-all placeholder:text-muted-foreground/30 leading-relaxed"
           ></textarea>
-          {errors.description && <p className="mt-1 text-sm text-error">{errors.description}</p>}
+          {errors.description && <p className="mt-3 text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.description}</p>}
         </div>
-        
-        {/* Location */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-text-light mb-2">
-            Location*
-          </label>
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1">
-              <input
-                type="text"
-                name="location.name"
-                value={formData.location.name}
-                onChange={handleInputChange}
-                placeholder="Location name or description"
-                className="w-full p-3 border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
-              />
+
+        {/* Geospatial Locator */}
+        <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2.5rem] p-10 border border-border/30">
+          <div className="flex items-center gap-3 mb-10">
+            <div className="w-1.5 h-8 bg-primary rounded-full"></div>
+            <h3 className="text-sm font-black text-foreground uppercase tracking-widest">Geospatial Locator</h3>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div className="space-y-3">
+              <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Sector Identifier</label>
+              <div className="relative">
+                <input
+                  type="text"
+                  name="location.name"
+                  value={formData.location.name}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Virunga Sector-7 Alpha"
+                  className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-12 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-bold shadow-sm transition-all"
+                />
+                <MdLocationOn className="absolute left-5 top-1/2 -translate-y-1/2 text-primary text-xl" />
+              </div>
+              {errors['location.name'] && <p className="mt-1 text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors['location.name']}</p>}
             </div>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                name="location.lat"
-                value={formData.location.lat}
-                onChange={handleInputChange}
-                placeholder="Latitude"
-                className="w-24 p-3 border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-              <input
-                type="text"
-                name="location.lng"
-                value={formData.location.lng}
-                onChange={handleInputChange}
-                placeholder="Longitude"
-                className="w-24 p-3 border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
-              />
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-3">
+                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Satellite LAT</label>
+                <input
+                  type="number"
+                  step="0.0001"
+                  name="location.lat"
+                  value={formData.location.lat}
+                  onChange={handleInputChange}
+                  className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-mono shadow-sm"
+                />
+              </div>
+              <div className="space-y-3">
+                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Satellite LNG</label>
+                <input
+                  type="number"
+                  step="0.0001"
+                  name="location.lng"
+                  value={formData.location.lng}
+                  onChange={handleInputChange}
+                  className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-mono shadow-sm"
+                />
+              </div>
             </div>
           </div>
-          <div className="mt-2 flex items-center text-primary text-sm">
-            <MdLocationOn className="mr-1" />
-            <span>Click on the map to set coordinates (coming soon)</span>
-          </div>
-          {errors.location && <p className="mt-1 text-sm text-error">{errors.location}</p>}
         </div>
-        
-        {/* Images */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-text-light mb-2">
-            Upload Images (Optional)
-          </label>
-          <div className="border-2 border-dashed border-border rounded-md p-4 text-center">
-            <input
-              type="file"
-              id="image-upload"
-              multiple
-              accept="image/*"
-              className="hidden"
-              onChange={handleImageUpload}
-            />
-            <label htmlFor="image-upload" className="cursor-pointer flex flex-col items-center">
-              <MdPhotoCamera className="text-4xl text-text-light mb-2" />
-              <span className="text-text-light">Click to upload photos</span>
-              <span className="text-xs text-text-light mt-1">JPEG, PNG, up to 10MB each</span>
+
+        {/* Visual Artifacts */}
+        <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2.5rem] p-10 border border-border/30">
+          <div className="flex items-center gap-3 mb-10">
+            <div className="w-1.5 h-8 bg-primary rounded-full"></div>
+            <h3 className="text-sm font-black text-foreground uppercase tracking-widest">Visual Evidence</h3>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <label className="md:col-span-1 cursor-pointer group">
+              <div className="h-44 bg-slate-50 border-2 border-dashed border-border/50 rounded-[2.5rem] flex flex-col items-center justify-center transition-all group-hover:bg-primary/5 group-hover:border-primary/30">
+                <input type="file" multiple accept="image/*" className="hidden" onChange={handleImageUpload} />
+                <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-primary text-3xl shadow-sm mb-4 group-hover:scale-110 transition-transform">
+                  <MdPhotoCamera />
+                </div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Upload Artifacts</span>
+              </div>
             </label>
-          </div>
-          
-          {formData.images.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+
+            <div className="md:col-span-3 grid grid-cols-2 sm:grid-cols-4 gap-4">
               {formData.images.map(image => (
-                <div key={image.id} className="relative group">
-                  <img 
-                    src={image.preview} 
-                    alt={image.name} 
-                    className="w-full h-24 object-cover rounded border border-border"
-                  />
+                <div key={image.id} className="relative group aspect-square">
+                  <img src={image.preview || image} alt="" className="w-full h-full object-cover rounded-[2rem] border border-border/50 shadow-sm" />
                   <button
                     type="button"
                     onClick={() => removeImage(image.id)}
-                    className="absolute top-1 right-1 bg-white rounded-full p-1 shadow opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute -top-2 -right-2 w-10 h-10 bg-white shadow-xl rounded-full flex items-center justify-center text-error opacity-0 group-hover:opacity-100 transition-all hover:scale-110 border border-border/30 active:scale-90"
                   >
-                    <MdDeleteOutline className="text-error" />
+                    <MdDeleteOutline className="text-xl" />
                   </button>
-                  <p className="text-xs truncate mt-1">{image.name}</p>
                 </div>
               ))}
+              {formData.images.length === 0 && (
+                <div className="col-span-full h-full flex items-center justify-center p-8 bg-slate-50 rounded-[2rem] border border-border/20 border-dashed">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/30 m-0">No satellite imagery or drone captures attached</p>
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
-        
-        {/* Contact Information */}
-        <div className="mb-6 border-t border-border pt-6">
-          <h3 className="text-lg font-medium mb-4">Contact Information</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="contact-name" className="block text-sm font-medium text-text-light mb-2">
-                Your Name*
-              </label>
+
+        {/* Officer Authentication */}
+        <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2.5rem] p-10 border border-border/30">
+          <div className="flex items-center gap-3 mb-10">
+            <div className="w-1.5 h-8 bg-primary rounded-full"></div>
+            <h3 className="text-sm font-black text-foreground uppercase tracking-widest">Officer Authentication</h3>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-3">
+              <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Reporting Officer Credentials</label>
               <input
-                id="contact-name"
                 type="text"
                 name="contact.name"
                 value={formData.contact.name}
                 onChange={handleInputChange}
-                className="w-full p-3 border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+                placeholder="Declare identifying credentials..."
+                className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-bold shadow-sm"
               />
-              {errors['contact.name'] && <p className="mt-1 text-sm text-error">{errors['contact.name']}</p>}
+              {errors['contact.name'] && <p className="mt-1 text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors['contact.name']}</p>}
             </div>
-            <div>
-              <label htmlFor="contact-email" className="block text-sm font-medium text-text-light mb-2">
-                Email (Optional)
-              </label>
+            <div className="space-y-3">
+              <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Secure Uplink Email</label>
               <input
-                id="contact-email"
                 type="email"
                 name="contact.email"
                 value={formData.contact.email}
                 onChange={handleInputChange}
-                className="w-full p-3 border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-              {errors['contact.email'] && <p className="mt-1 text-sm text-error">{errors['contact.email']}</p>}
-            </div>
-            <div className="md:col-span-2">
-              <label htmlFor="contact-phone" className="block text-sm font-medium text-text-light mb-2">
-                Phone Number (Optional)
-              </label>
-              <input
-                id="contact-phone"
-                type="tel"
-                name="contact.phone"
-                value={formData.contact.phone}
-                onChange={handleInputChange}
-                className="w-full p-3 border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+                placeholder="liaison@tevaguard.org"
+                className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-bold shadow-sm"
               />
             </div>
           </div>
-          <p className="mt-2 text-sm text-text-light">
-            Your contact information will not be shared publicly and will only be used to follow up on your report if necessary.
-          </p>
         </div>
-        
-        {errors.submit && (
-          <div className="mb-6 p-4 bg-error/10 text-error rounded">
-            {errors.submit}
+
+        {/* Footer Actions */}
+        <div className="flex flex-col sm:flex-row justify-between items-center bg-white shadow-2xl shadow-black/[0.05] p-8 rounded-[2.5rem] border border-border/30 gap-6">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-success/10 rounded-2xl flex items-center justify-center text-success">
+              <MdOutlineAnalytics className="text-2xl" />
+            </div>
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground m-0">Protocol Readiness</p>
+              <p className="text-xs font-bold text-success m-0">Synchronized for Uplink</p>
+            </div>
           </div>
-        )}
-        
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-primary hover:bg-primary-dark text-white py-3 px-6 rounded-md transition-colors flex items-center disabled:opacity-70 disabled:cursor-not-allowed"
-          >
-            {loading ? (
-              <>
-                <span className="mr-2">Submitting...</span>
-                <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></div>
-              </>
-            ) : (
-              <>
-                <MdSend className="mr-2" />
-                Submit Report
-              </>
-            )}
-          </button>
+
+          <div className="flex gap-4 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => navigate('/reports')}
+              className="flex-1 sm:flex-none btn-outline glass py-4 px-10 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] !border-none !bg-muted/30 hover:!bg-muted"
+            >
+              Abort Mission
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex-1 sm:flex-none btn-premium py-4 px-12 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] shadow-2xl shadow-primary/30 active:scale-95 transition-all"
+            >
+              {loading ? (
+                <div className="flex items-center gap-3">
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  Uplinking...
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  Authorize Protocol <MdSend className="text-lg" />
+                </div>
+              )}
+            </button>
+          </div>
         </div>
       </form>
     </div>
   );
 };
 
-export default ReportForm; 
+export default ReportForm;

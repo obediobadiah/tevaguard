@@ -7,31 +7,52 @@ module.exports = {
     extend: {
       colors: {
         primary: {
-          DEFAULT: "#4a822a",
-          dark: "#235407",
-          light: "#6ba748"
+          DEFAULT: "rgb(var(--primary-rgb) / <alpha-value>)",
+          hover: "var(--primary-hover)",
+          light: "var(--primary-light)",
+          dark: "var(--primary-dark)",
         },
-        secondary: "#0f0021",
-        background: "#f5f7f5",
-        text: {
-          DEFAULT: "#1a1a1a",
-          light: "#5c5c5c"
+        secondary: {
+          DEFAULT: "rgb(var(--secondary-rgb) / <alpha-value>)",
+          hover: "var(--secondary-hover)",
         },
-        border: "#e2e8f0",
-        error: "#dc2626",
-        warning: "#f59e0b",
-        info: "#3b82f6",
-        success: "#10b981"
-      },
-      boxShadow: {
-        DEFAULT: '0 2px 4px rgba(0, 0, 0, 0.1)',
+        accent: "rgb(var(--accent-rgb) / <alpha-value>)",
+        background: "var(--background)",
+        foreground: "var(--foreground)",
+        card: {
+          DEFAULT: "var(--card)",
+          foreground: "var(--card-foreground)",
+        },
+        muted: {
+          DEFAULT: "var(--muted)",
+          foreground: "var(--muted-foreground)",
+        },
+        border: "var(--border)",
+        input: "var(--input)",
+        ring: "var(--ring)",
+        success: "rgb(var(--success-rgb) / <alpha-value>)",
+        warning: "rgb(var(--warning-rgb) / <alpha-value>)",
+        error: "rgb(var(--error-rgb) / <alpha-value>)",
+        info: "rgb(var(--info-rgb) / <alpha-value>)",
       },
       borderRadius: {
-        DEFAULT: '4px',
+        'xl': '1rem',
+        '2xl': '1.5rem',
+        '3xl': '2rem',
       },
-    },
-    fontFamily: {
-      sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+      boxShadow: {
+        'sm': 'var(--shadow-sm)',
+        'DEFAULT': 'var(--shadow)',
+        'md': 'var(--shadow-md)',
+        'lg': 'var(--shadow-lg)',
+      },
+      fontFamily: {
+        sans: ['Inter', 'sans-serif'],
+        display: ['Outfit', 'sans-serif'],
+      },
+      backdropBlur: {
+        'glass': 'var(--glass-blur)',
+      },
     },
   },
   plugins: [],

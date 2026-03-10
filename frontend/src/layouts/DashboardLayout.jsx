@@ -11,13 +11,13 @@ const DashboardLayout = ({ children }) => {
   const location = useLocation();
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <Topbar onLogout={logout} />
-      
-      <div className="flex flex-1">
-        <Sidebar currentPath={location.pathname} />
-        
-        <main className="flex-1 overflow-y-auto">
+    <div className="min-h-screen bg-background">
+      <Sidebar currentPath={location.pathname} />
+
+      <div className="dashboard-main">
+        <Topbar onLogout={logout} />
+
+        <main className="mt-8 animate-visible">
           {children}
         </main>
       </div>

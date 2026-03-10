@@ -40,38 +40,37 @@ const Testimonials = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
 
+  const handlePrev = React.useCallback(() => {
+    if (isAnimating) return;
+
+    setIsAnimating(true);
+    setActiveIndex(prev => (prev === 0 ? testimonials.length - 1 : prev - 1));
+
+    setTimeout(() => {
+      setIsAnimating(false);
+    }, 500);
+  }, [isAnimating]);
+
+  const handleNext = React.useCallback(() => {
+    if (isAnimating) return;
+
+    setIsAnimating(true);
+    setActiveIndex(prev => (prev === testimonials.length - 1 ? 0 : prev + 1));
+
+    setTimeout(() => {
+      setIsAnimating(false);
+    }, 500);
+  }, [isAnimating]);
+
   useEffect(() => {
-    // Auto-rotate testimonials
     const interval = setInterval(() => {
       if (!isAnimating) {
         handleNext();
       }
     }, 8000);
-    
+
     return () => clearInterval(interval);
-  }, [activeIndex, isAnimating]);
-
-  const handlePrev = () => {
-    if (isAnimating) return;
-    
-    setIsAnimating(true);
-    setActiveIndex(prev => (prev === 0 ? testimonials.length - 1 : prev - 1));
-    
-    setTimeout(() => {
-      setIsAnimating(false);
-    }, 500);
-  };
-
-  const handleNext = () => {
-    if (isAnimating) return;
-    
-    setIsAnimating(true);
-    setActiveIndex(prev => (prev === testimonials.length - 1 ? 0 : prev + 1));
-    
-    setTimeout(() => {
-      setIsAnimating(false);
-    }, 500);
-  };
+  }, [isAnimating, handleNext]);
 
   return (
     <section className="py-24 px-[5%] bg-background">
@@ -82,37 +81,37 @@ const Testimonials = () => {
             Join the global community of conservation professionals using TevaGuard
           </p>
         </div>
-        
+
         <div className="relative">
           {/* Background decoration */}
           <div className="absolute -left-10 -top-10 w-32 h-32 bg-primary/5 rounded-full"></div>
           <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-secondary/5 rounded-full"></div>
-          
+
           {/* Testimonial slider */}
           <div className="bg-white rounded-2xl shadow-xl p-8 md:p-12 relative overflow-hidden">
             <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-secondary"></div>
-            
+
             <div className="flex flex-col md:flex-row gap-10 items-center">
               <div className="md:w-1/3 flex flex-col items-center">
                 <div className="w-32 h-32 rounded-full overflow-hidden mb-6 border-4 border-primary/10">
-                  <img 
-                    src={testimonials[activeIndex].image} 
-                    alt={testimonials[activeIndex].name} 
+                  <img
+                    src={testimonials[activeIndex].image}
+                    alt={testimonials[activeIndex].name}
                     className="w-full h-full object-cover"
                   />
                 </div>
                 <div className="flex mb-2">
                   {[...Array(5)].map((_, i) => (
-                    <MdStar 
-                      key={i} 
-                      className={`text-2xl ${i < testimonials[activeIndex].rating ? 'text-yellow-400' : 'text-gray-300'}`} 
+                    <MdStar
+                      key={i}
+                      className={`text-2xl ${i < testimonials[activeIndex].rating ? 'text-yellow-400' : 'text-gray-300'}`}
                     />
                   ))}
                 </div>
                 <h3 className="text-xl font-semibold text-primary text-center">{testimonials[activeIndex].name}</h3>
                 <p className="text-text-light text-center text-sm">{testimonials[activeIndex].role}</p>
               </div>
-              
+
               <div className="md:w-2/3">
                 <div className={`transition-opacity duration-500 ${isAnimating ? 'opacity-0' : 'opacity-100'}`}>
                   <div className="text-5xl text-primary/20 mb-4">"</div>
@@ -120,11 +119,11 @@ const Testimonials = () => {
                     {testimonials[activeIndex].quote}
                   </p>
                 </div>
-                
+
                 <div className="flex justify-between items-center mt-8">
                   <div className="flex space-x-2">
                     {testimonials.map((_, index) => (
-                      <button 
+                      <button
                         key={index}
                         onClick={() => {
                           if (isAnimating) return;
@@ -132,23 +131,22 @@ const Testimonials = () => {
                           setActiveIndex(index);
                           setTimeout(() => setIsAnimating(false), 500);
                         }}
-                        className={`w-3 h-3 rounded-full transition-all duration-300 ${
-                          index === activeIndex ? 'bg-primary w-8' : 'bg-gray-300 hover:bg-primary/50'
-                        }`}
+                        className={`w-3 h-3 rounded-full transition-all duration-300 ${index === activeIndex ? 'bg-primary w-8' : 'bg-gray-300 hover:bg-primary/50'
+                          }`}
                         aria-label={`Go to testimonial ${index + 1}`}
                       />
                     ))}
                   </div>
-                  
+
                   <div className="flex space-x-3">
-                    <button 
+                    <button
                       onClick={handlePrev}
                       className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center hover:bg-primary hover:text-white hover:border-primary transition-colors duration-300"
                       aria-label="Previous testimonial"
                     >
                       <MdArrowBack />
                     </button>
-                    <button 
+                    <button
                       onClick={handleNext}
                       className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center hover:bg-primary hover:text-white hover:border-primary transition-colors duration-300"
                       aria-label="Next testimonial"

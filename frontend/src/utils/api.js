@@ -1,0 +1,86 @@
+import axios from 'axios';
+
+// Create an axios instance with default config
+const api = axios.create({
+  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8080',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Add a request interceptor to include the auth token in requests
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// Add a response interceptor to handle common errors
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    // Handle 401 Unauthorized errors by redirecting to login
+    if (error.response && error.response.status === 401) {
+      localStorage.removeItem('token');
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Authentication APIs
+export const authAPI = {
+  login: (formData) => {
+    // For login, we need to use form data and set the correct content type
+    return axios.post('/api/auth/login', formData, {
+      baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8080',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+    });
+  },
+  register: (userData) => api.post('/api/auth/register', userData),
+  getProfile: () => api.get('/api/auth/profile'),
+  updateProfile: (userData) => api.put('/api/auth/profile', userData),
+};
+
+// Alert APIs
+export const alertAPI = {
+  getAlerts: (params) => api.get('/api/alerts', { params }),
+  getAlert: (id) => api.get(`/api/alerts/${id}`),
+  createAlert: (alertData) => api.post('/api/alerts', alertData),
+  updateAlert: (id, alertData) => api.put(`/api/alerts/${id}`, alertData),
+  deleteAlert: (id) => api.delete(`/api/alerts/${id}`),
+  updateAlertStatus: (id, statusData) => api.patch(`/api/alerts/${id}/status`, statusData),
+};
+
+// Map APIs
+export const mapAPI = {
+  getLayers: () => api.get('/api/map/layers'),
+  getProtectedAreas: () => api.get('/api/map/protected-areas'),
+  getAlerts: (params) => api.get('/api/map/alerts', { params }),
+};
+
+// Report APIs
+export const reportAPI = {
+  getReportTemplates: () => api.get('/api/reports'),
+  generateReport: (reportData) => api.post('/api/reports', reportData),
+  getStatistics: (params) => api.get('/api/reports/statistics', { params }),
+};
+
+// Protected Areas APIs
+export const protectedAreaAPI = {
+  getProtectedAreas: () => api.get('/api/protected-areas'),
+  getProtectedArea: (id) => api.get(`/api/protected-areas/${id}`),
+  createProtectedArea: (areaData) => api.post('/api/protected-areas', areaData),
+  updateProtectedArea: (id, areaData) => api.put(`/api/protected-areas/${id}`, areaData),
+  deleteProtectedArea: (id) => api.delete(`/api/protected-areas/${id}`),
+  getGeoJSON: () => api.get('/api/protected-areas/geojson/all'),
+};
+
+export default api; 

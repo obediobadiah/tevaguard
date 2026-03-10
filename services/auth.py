@@ -47,12 +47,20 @@ def get_user_by_email(db: Session, email: str):
     return db.query(UserModel).filter(UserModel.email == email).first()
 
 # Authenticate user
-def authenticate_user(db: Session, username: str, password: str):
-    user = get_user_by_username(db, username)
+def authenticate_user(db: Session, username_or_email: str, password: str):
+    # Try to find user by username first
+    user = get_user_by_username(db, username_or_email)
+    
+    # If not found by username, try by email
+    if not user and '@' in username_or_email:
+        user = get_user_by_email(db, username_or_email)
+    
     if not user:
         return False
+        
     if not verify_password(password, user.hashed_password):
         return False
+        
     return user
 
 # Create access token

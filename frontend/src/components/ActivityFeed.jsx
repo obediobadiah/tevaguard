@@ -1,12 +1,11 @@
 import React from 'react';
-import { 
-  MdNotifications, 
-  MdPerson, 
-  MdUpload, 
-  MdEdit, 
-  MdOutlineCheckCircle, 
-  MdOutlineSettings, 
-  MdSync 
+import {
+  MdNotifications,
+  MdUpload,
+  MdSync,
+  MdEdit,
+  MdOutlineCheckCircle,
+  MdOutlineSettings
 } from 'react-icons/md';
 
 const ActivityFeed = () => {
@@ -17,7 +16,9 @@ const ActivityFeed = () => {
       type: 'alert',
       description: 'New deforestation alert detected in Virunga National Park',
       time: '10 minutes ago',
-      icon: <MdNotifications className="text-error" />
+      color: '#d32f2f',
+      bg: 'rgba(211,47,47,0.1)',
+      icon: <MdNotifications />
     },
     {
       id: 2,
@@ -25,98 +26,67 @@ const ActivityFeed = () => {
       user: 'Maria Chen',
       description: 'Submitted a new field report',
       time: '45 minutes ago',
-      icon: <MdUpload className="text-primary" />
+      color: '#528540',
+      bg: 'rgba(82,133,64,0.1)',
+      icon: <MdUpload />
     },
     {
       id: 3,
       type: 'system',
       description: 'Satellite imagery update completed',
       time: '2 hours ago',
-      icon: <MdSync className="text-info" />
+      color: '#2196f3',
+      bg: 'rgba(33,150,243,0.1)',
+      icon: <MdSync />
     }
-    // {
-    //   id: 4,
-    //   type: 'user',
-    //   user: 'John Kamau',
-    //   description: 'Updated monitoring parameters for Amazon region',
-    //   time: '3 hours ago',
-    //   icon: <MdEdit className="text-secondary" />
-    // },
-    // {
-    //   id: 5,
-    //   type: 'alert',
-    //   description: 'Water quality alert resolved in Great Lakes region',
-    //   time: '5 hours ago',
-    //   icon: <MdOutlineCheckCircle className="text-success" />
-    // },
-    // {
-    //   id: 6,
-    //   type: 'system',
-    //   description: 'System maintenance scheduled for tomorrow',
-    //   time: '1 day ago',
-    //   icon: <MdOutlineSettings className="text-warning" />
-    // }
   ];
 
-  const getActivityIcon = (activity) => {
-    if (activity.icon) {
-      return (
-        <div className="w-8 h-8 rounded-full bg-background flex items-center justify-center">
-          {activity.icon}
-        </div>
-      );
-    }
-    
-    if (activity.type === 'user') {
-      return (
-        <div className="w-8 h-8 rounded-full bg-primary-light flex items-center justify-center text-white">
-          <MdPerson />
-        </div>
-      );
-    }
-    
-    return (
-      <div className="w-8 h-8 rounded-full bg-background flex items-center justify-center">
-        <MdNotifications className="text-text-light" />
-      </div>
-    );
-  };
-
   return (
-    <div className="bg-white rounded-lg shadow-md">
-      <div className="p-4 border-b border-border flex justify-between items-center">
-        <h3 className="font-medium text-primary">Recent Activity</h3>
-        <span className="text-xs text-text-light bg-background px-2 py-1 rounded-full">
-          {activities.length} activities
+    <div className="rounded-[2rem] overflow-hidden transition-all duration-300"
+      style={{
+        background: 'white',
+        border: '1px solid var(--border)',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
+      }}>
+      {/* Header */}
+      <div className="p-6 border-b border-border/50 flex justify-between items-center bg-gray-50/50">
+        <h3 className="text-sm font-black uppercase tracking-widest text-foreground m-0 flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
+          Activity Feed
+        </h3>
+        <span className="text-[10px] font-black text-primary bg-primary/10 px-2 py-0.5 rounded-lg uppercase tracking-wider">
+          {activities.length} Updates
         </span>
       </div>
-      
-      <div className="divide-y divide-border">
+
+      {/* List */}
+      <div className="divide-y divide-border/30">
         {activities.map((activity) => (
-          <div key={activity.id} className="p-4 hover:bg-background/30 transition-colors">
-            <div className="flex">
-              {getActivityIcon(activity)}
-              
-              <div className="ml-3 flex-1">
-                <div className="flex justify-between">
-                  <p className="text-sm font-medium">
+          <div key={activity.id} className="p-5 hover:bg-gray-50 transition-colors group cursor-pointer">
+            <div className="flex gap-4">
+              {/* Icon */}
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow-sm transition-transform duration-300 group-hover:scale-110"
+                style={{ background: activity.bg, color: activity.color }}>
+                {activity.icon}
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 min-w-0">
+                <div className="flex justify-between items-start mb-1">
+                  <p className="text-sm font-bold text-foreground leading-snug pr-4">
                     {activity.user && (
-                      <span className="text-primary">{activity.user} </span>
+                      <span style={{ color: 'var(--primary)' }}>{activity.user} </span>
                     )}
                     {activity.description}
                   </p>
-                  <span className="text-xs text-text-light whitespace-nowrap ml-2">
-                    {activity.time}
-                  </span>
                 </div>
-                
-                <div className="mt-1 flex items-center">
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${
-                    activity.type === 'alert' ? 'bg-error/10 text-error' :
-                    activity.type === 'user' ? 'bg-primary/10 text-primary' :
-                    'bg-info/10 text-info'
-                  }`}>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-lg"
+                    style={{ color: activity.color, background: `${activity.color}15` }}>
                     {activity.type}
+                  </span>
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                    {activity.time}
                   </span>
                 </div>
               </div>
@@ -124,14 +94,15 @@ const ActivityFeed = () => {
           </div>
         ))}
       </div>
-      
-      <div className="p-3 border-t border-border text-center">
-        <button className="text-sm text-primary hover:underline">
-          View All Activities
+
+      {/* Footer */}
+      <div className="p-4 bg-gray-50/80 text-center border-t border-border/50">
+        <button className="text-[10px] font-black uppercase tracking-[0.2em] text-primary hover:text-primary-dark transition-all duration-300">
+          View All Network Activity
         </button>
       </div>
     </div>
   );
 };
 
-export default ActivityFeed; 
+export default ActivityFeed;

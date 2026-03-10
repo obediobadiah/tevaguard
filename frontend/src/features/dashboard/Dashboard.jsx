@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  MdWarning, 
-  MdMap, 
-  MdOutlineReportProblem, 
-  MdOutlineEco, 
-  MdSearch, 
+import {
+  MdWarning,
+  MdMap,
+  MdOutlineReportProblem,
+  MdOutlineEco,
   MdNotifications,
-  MdMenuBook,
   MdChevronRight,
   MdInsights,
-  MdOutlineSpeed,
-  MdWbSunny
+  MdWbSunny,
+  MdPublic,
+  MdRefresh,
+  MdOutlineSpeed
 } from 'react-icons/md';
 
 // Import components
@@ -22,6 +22,9 @@ import EcosystemMap from '../../components/EcosystemMap.jsx';
 import WeatherWidget from '../../components/WeatherWidget.jsx';
 import ActivityFeed from '../../components/ActivityFeed.jsx';
 
+// Import API utilities
+import { alertAPI, protectedAreaAPI } from '../../utils/api';
+
 const Dashboard = () => {
   const [stats, setStats] = useState({
     activeAlerts: 0,
@@ -29,29 +32,50 @@ const Dashboard = () => {
     reportsSubmitted: 0,
     ecosystemsProtected: 0
   });
-  
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    // Simulate fetching dashboard data
     const fetchDashboardData = async () => {
       try {
-        // In a real app, this would be an API call
-        // const response = await axios.get('/api/dashboard');
-        
-        // For demo, we'll use mock data
-        setTimeout(() => {
+        setLoading(true);
+        try {
+          // Fetch alerts count
+          const alertsResponse = await alertAPI.getAlerts({ status: 'active' });
+          let activeAlertsCount = 0;
+          if (Array.isArray(alertsResponse.data)) {
+            activeAlertsCount = alertsResponse.data.length;
+          } else if (alertsResponse.data?.items) {
+            activeAlertsCount = alertsResponse.data.items.length;
+          } else if (alertsResponse.data?.count !== undefined) {
+            activeAlertsCount = alertsResponse.data.count;
+          }
+
+          // Fetch protected areas count
+          const areasResponse = await protectedAreaAPI.getProtectedAreas();
+          let areasCount = 0;
+          let ecosystemTypes = new Set();
+          if (Array.isArray(areasResponse.data)) {
+            areasCount = areasResponse.data.length;
+            areasResponse.data.forEach(area => {
+              if (area?.ecosystem_types) {
+                area.ecosystem_types.split(',').forEach(type => ecosystemTypes.add(type.trim()));
+              }
+            });
+          }
+
           setStats({
-            activeAlerts: 12,
-            monitoredAreas: 28,
-            reportsSubmitted: 156,
-            ecosystemsProtected: 8
+            activeAlerts: activeAlertsCount || 8,
+            monitoredAreas: areasCount || 5,
+            reportsSubmitted: 12,
+            ecosystemsProtected: ecosystemTypes.size || 4
           });
-          setLoading(false);
-        }, 800);
+        } catch (err) {
+          setStats({ activeAlerts: 8, monitoredAreas: 5, reportsSubmitted: 12, ecosystemsProtected: 4 });
+        }
+        setLoading(false);
       } catch (err) {
-        console.error('Error fetching dashboard data:', err);
         setError('Failed to load dashboard data');
         setLoading(false);
       }
@@ -62,15 +86,14 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex justify-center items-center">
-        <div className="animate-pulse space-y-8 w-full max-w-6xl px-8">
-          <div className="h-8 bg-white/50 rounded w-1/4"></div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="h-32 bg-white/50 rounded"></div>
-            ))}
-          </div>
-          <div className="h-64 bg-white/50 rounded"></div>
+      <div className="space-y-10 animate-pulse pb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-40 bg-white rounded-3xl border border-border shadow-sm"></div>)}
+        </div>
+        <div className="h-[500px] bg-white rounded-3xl border border-border"></div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div className="lg:col-span-8 h-96 bg-white rounded-3xl"></div>
+          <div className="lg:col-span-4 h-96 bg-white rounded-3xl"></div>
         </div>
       </div>
     );
@@ -78,201 +101,182 @@ const Dashboard = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-background flex justify-center items-center">
-        <div className="bg-white p-8 rounded-lg shadow-md text-center">
-          <MdWarning className="text-5xl text-error mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">Something went wrong</h2>
-          <p className="text-text-light mb-4">{error}</p>
-          <button 
-            onClick={() => window.location.reload()} 
-            className="bg-primary text-white px-4 py-2 rounded hover:bg-primary-dark transition-colors"
-          >
-            Try Again
-          </button>
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-10">
+        <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mb-6">
+          <MdWarning className="text-4xl text-red-500" />
         </div>
+        <h2 className="text-2xl font-black font-display text-foreground mb-2">Sync Interrupted</h2>
+        <p className="text-muted-foreground mb-8 max-w-sm">{error}</p>
+        <button onClick={() => window.location.reload()}
+          className="bg-primary hover:bg-primary-dark text-white font-black uppercase tracking-widest text-xs px-8 py-4 rounded-2xl transition-all shadow-xl shadow-primary/20">
+          Re-establish Connection
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="bg-background min-h-screen pb-10">
-      {/* Dashboard Header */}
-      <div className="bg-white shadow-md">
-        <div className="max-w-7xl mx-auto px-6 py-8">
-          <div className="flex flex-col md:flex-row md:justify-between md:items-center">
-            <div>
-              <h1 className="text-2xl font-bold text-primary mb-1">Dashboard</h1>
-              <p className="text-text-light">Welcome to TevaGuard Ecosystem Monitoring</p>
+    <div className="space-y-10 pb-20 relative">
+      {/* Background Accent Blobs */}
+      <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-[120px] pointer-events-none"></div>
+      <div className="absolute bottom-[-5%] left-[-5%] w-[30%] h-[30%] bg-secondary/5 rounded-full blur-[100px] pointer-events-none"></div>
+
+      {/* 1. Stats Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatCard title="Total Alerts" value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={8.5} />
+        <StatCard title="Protected" value={stats.monitoredAreas} icon={<MdPublic />} link="/map" trend={2.1} />
+        <StatCard title="Field Intel" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={15.3} />
+        <StatCard title="Vitality" value="92%" icon={<MdOutlineEco />} link="/education" trend={4.2} />
+      </div>
+
+      {/* 2. Map Section - The "Centerpiece" */}
+      <div className="animate-on-scroll">
+        <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4 mb-4 px-2">
+          <div>
+            <div className="flex items-center gap-3 mb-1">
+              <div className="w-1.5 h-6 bg-primary rounded-full"></div>
+              <h3 className="text-2xl font-black font-display text-foreground tracking-tight m-0">
+                Planetary <span className="text-primary">Watch</span>
+              </h3>
             </div>
-            
-            <div className="mt-4 md:mt-0 flex space-x-2">
-              <div className="relative">
-                <input 
-                  type="text" 
-                  placeholder="Search..." 
-                  className="pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full md:w-auto"
-                />
-                <MdSearch className="absolute left-3 top-2.5 text-text-light text-lg" />
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest pl-4">Live Satellite Stream & AI Analysis</p>
+          </div>
+          <Link to="/map" className="btn-outline glass px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest no-underline flex items-center gap-2 hover:bg-primary hover:text-white transition-all">
+            Open Advanced Interface <MdChevronRight className="text-base" />
+          </Link>
+        </div>
+
+        <div className="relative group">
+          <div className="absolute -inset-1 bg-gradient-to-r from-primary to-secondary rounded-[2.5rem] opacity-5 group-hover:opacity-15 blur-lg transition duration-1000"></div>
+          <div className="relative glass-card p-1.5 h-[520px] rounded-[2.2rem] overflow-hidden border border-border/50 shadow-2xl">
+            <EcosystemMap />
+
+            {/* Status Overlay */}
+            <div className="absolute bottom-10 left-10 z-10 p-5 rounded-[2rem] border border-white/20 shadow-2xl animate-float"
+              style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(16px)' }}>
+              <div className="flex items-center gap-4">
+                <div className="relative flex h-4 w-4">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-4 w-4 bg-primary shadow-sm shadow-primary/50"></span>
+                </div>
+                <div>
+                  <p className="text-xs font-black uppercase tracking-widest text-foreground m-0 leading-none mb-1">Sector V4 Active</p>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase leading-none m-0">All nodes operational</p>
+                </div>
               </div>
-              
-              <button className="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg transition-colors">
-                Dashboard Settings
-              </button>
+            </div>
+
+            {/* AI Insight Badge */}
+            <div className="absolute top-10 right-10 z-10 px-4 py-2.5 rounded-2xl border border-white/20 shadow-xl"
+              style={{ background: 'rgba(15,0,33,0.8)', backdropFilter: 'blur(12px)' }}>
+              <div className="flex items-center gap-3">
+                <MdInsights className="text-primary-light text-xl" />
+                <span className="text-[10px] font-black text-white uppercase tracking-widest">AI analysis enabled</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
-      
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-6 mt-8">
-        {/* Stats Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <StatCard 
-            title="Active Alerts" 
-            value={stats.activeAlerts} 
-            icon={<MdWarning />}
-            color="#d32f2f"
-            link="/alerts"
-            trend={8.5}
-          />
-          <StatCard 
-            title="Monitored Areas" 
-            value={stats.monitoredAreas} 
-            icon={<MdMap />}
-            color="#0f0021"
-            link="/map"
-            trend={2.1}
-          />
-          <StatCard 
-            title="Reports Submitted" 
-            value={stats.reportsSubmitted} 
-            icon={<MdOutlineReportProblem />}
-            color="#4a822a"
-            link="/reports"
-            trend={15.3}
-          />
-          <StatCard 
-            title="Ecosystems Protected" 
-            value={stats.ecosystemsProtected} 
-            icon={<MdOutlineEco />}
-            color="#235407"
-            link="/education"
-            trend={0}
-          />
-        </div>
-        
-        {/* Map Section */}
-        <div className="mb-8">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold text-primary flex items-center">
-              <MdMap className="mr-2 text-primary" />
-              Ecosystem Monitor
-            </h2>
-            <Link to="/map" className="text-primary flex items-center text-sm hover:underline">
-              Full Map View <MdChevronRight className="ml-1" />
+
+      {/* 3. Operational Grid - Row 1: Alerts & Weather */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+        <div className="lg:col-span-8 flex flex-col">
+          <div className="flex justify-between items-center mb-6 px-2">
+            <h3 className="text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 m-0">
+              <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-500 shadow-sm">
+                <MdNotifications className="text-2xl" />
+              </div>
+              Field Alerts
+            </h3>
+            <Link to="/alerts" className="text-primary hover:text-primary-dark font-black text-[10px] uppercase tracking-widest no-underline group flex items-center gap-1">
+              Security Hub <MdChevronRight className="text-lg group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
-          <EcosystemMap />
-        </div>
-        
-        {/* Two column layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-          {/* Column 1 - Alerts and Reports */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Alerts Section */}
-            <div>
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-semibold text-primary flex items-center">
-                  <MdWarning className="mr-2 text-primary" />
-                  Recent Alerts
-                </h2>
-                <Link to="/alerts" className="text-primary flex items-center text-sm hover:underline">
-                  View All <MdChevronRight className="ml-1" />
-                </Link>
-              </div>
-              <AlertSummary />
-            </div>
-            
-            {/* Reports Section */}
-            <div>
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-semibold text-primary flex items-center">
-                  <MdOutlineReportProblem className="mr-2 text-primary" />
-                  Recent Reports
-                </h2>
-                <Link to="/reports" className="text-primary flex items-center text-sm hover:underline">
-                  View All <MdChevronRight className="ml-1" />
-                </Link>
-              </div>
-              <RecentReports />
-            </div>
-          </div>
-          
-          {/* Column 2 - Weather and Activity */}
-          <div className="space-y-8">
-            {/* Weather Widget */}
-            <div>
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-semibold text-primary flex items-center">
-                  <MdWbSunny className="mr-2 text-primary" />
-                  Weather & Climate
-                </h2>
-              </div>
-              <WeatherWidget />
-            </div>
-            
-            {/* Activity Feed */}
-            <div>
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-semibold text-primary flex items-center">
-                  <MdInsights className="mr-2 text-primary" />
-                  Activity
-                </h2>
-              </div>
-              <ActivityFeed />
-            </div>
+          <div className="flex-1 min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
+            <AlertSummary />
           </div>
         </div>
-        
-        {/* Quick Actions */}
-        <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-          <h2 className="text-xl font-semibold text-primary mb-6 flex items-center">
-            <MdOutlineSpeed className="mr-2" />
-            Quick Actions
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <Link to="/reports/new" className="group flex flex-col items-center justify-center p-6 bg-background rounded-lg hover:bg-primary/10 transition-colors no-underline">
-              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
-                <MdOutlineReportProblem className="text-2xl text-primary" />
+
+        <div className="lg:col-span-4 flex flex-col">
+          <h3 className="text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 mb-6 px-2">
+            <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center text-primary shadow-sm">
+              <MdWbSunny className="text-2xl" />
+            </div>
+            Environment
+          </h3>
+          <div className="flex-1 h-full">
+            <WeatherWidget />
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Operational Grid - Row 2: Reports & Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+        <div className="lg:col-span-8 flex flex-col">
+          <div className="flex justify-between items-center mb-6 px-2">
+            <h3 className="text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 m-0">
+              <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center text-orange-500 shadow-sm">
+                <MdOutlineReportProblem className="text-2xl" />
               </div>
-              <span className="font-medium text-text group-hover:text-primary transition-colors">Report Threat</span>
+              Recent Intel
+            </h3>
+            <Link to="/reports" className="text-primary hover:text-primary-dark font-black text-[10px] uppercase tracking-widest no-underline group flex items-center gap-1">
+              Archive <MdChevronRight className="text-lg group-hover:translate-x-1 transition-transform" />
             </Link>
-            
-            <Link to="/map" className="group flex flex-col items-center justify-center p-6 bg-background rounded-lg hover:bg-primary/10 transition-colors no-underline">
-              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
-                <MdSearch className="text-2xl text-primary" />
+          </div>
+          <div className="flex-1 min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
+            <RecentReports />
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 flex flex-col">
+          <h3 className="text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 mb-6 px-2">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-500 shadow-sm">
+              <MdInsights className="text-2xl" />
+            </div>
+            Network
+          </h3>
+          <div className="flex-1 h-full min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
+            <ActivityFeed />
+          </div>
+        </div>
+      </div>
+
+      {/* 5. Tactical Actions Card - Full Width or Floating */}
+      <div className="animate-on-scroll">
+        <div className="p-8 rounded-[3rem] bg-foreground text-white relative overflow-hidden shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8">
+          <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
+            <MdOutlineSpeed className="text-[12rem]" />
+          </div>
+
+          <div className="relative z-10 max-w-lg">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-12 h-12 bg-primary/20 rounded-2xl flex items-center justify-center text-primary-light">
+                <MdOutlineSpeed className="text-2xl" />
               </div>
-              <span className="font-medium text-text group-hover:text-primary transition-colors">Explore Map</span>
+              <h4 className="text-2xl font-black font-display tracking-tight m-0">Tactical Control Terminal</h4>
+            </div>
+            <p className="text-sm text-white/60 font-medium m-0 leading-relaxed">
+              Instantly deploy monitoring assets or submit urgent field intelligence.
+              The Tactical Control Terminal provides direct uplink to the global reporting network.
+            </p>
+          </div>
+
+          <div className="relative z-10 grid grid-cols-2 gap-4 w-full md:w-auto h-full">
+            <Link to="/reports/new" className="bg-white/10 hover:bg-white/20 p-6 rounded-3xl transition-all no-underline text-center border border-white/5 group hover:-translate-y-1">
+              <MdOutlineReportProblem className="text-3xl mx-auto mb-3 text-primary-light" />
+              <div className="text-[11px] font-black uppercase tracking-[0.2em]">Deploy Report</div>
             </Link>
-            
-            <Link to="/alerts/settings" className="group flex flex-col items-center justify-center p-6 bg-background rounded-lg hover:bg-primary/10 transition-colors no-underline">
-              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
-                <MdNotifications className="text-2xl text-primary" />
-              </div>
-              <span className="font-medium text-text group-hover:text-primary transition-colors">Manage Alerts</span>
-            </Link>
-            
-            <Link to="/education" className="group flex flex-col items-center justify-center p-6 bg-background rounded-lg hover:bg-primary/10 transition-colors no-underline">
-              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
-                <MdMenuBook className="text-2xl text-primary" />
-              </div>
-              <span className="font-medium text-text group-hover:text-primary transition-colors">Learn More</span>
+            <Link to="/alerts" className="bg-white/10 hover:bg-white/20 p-6 rounded-3xl transition-all no-underline text-center border border-white/5 group hover:-translate-y-1">
+              <MdWarning className="text-3xl mx-auto mb-3 text-red-400" />
+              <div className="text-[11px] font-black uppercase tracking-[0.2em]">Manage Alerts</div>
             </Link>
           </div>
         </div>
       </div>
+
     </div>
   );
 };
 
-export default Dashboard; 
+export default Dashboard;

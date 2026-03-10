@@ -1,227 +1,205 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  MdWbSunny, 
-  MdOutlineWaterDrop, 
-  MdAir, 
-  MdCalendarMonth, 
+import {
+  MdWbSunny,
+  MdOutlineWaterDrop,
+  MdAir,
   MdLocationOn,
-  MdRefresh, 
-  MdTrendingUp, 
-  MdTrendingDown
+  MdRefresh,
+  MdTrendingUp,
+  MdTrendingDown,
+  MdPublic,
+  MdOutlineCloud
 } from 'react-icons/md';
 
 const WeatherWidget = () => {
   const [weatherData, setWeatherData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeLocation, setActiveLocation] = useState(0);
-  
+
   // Mock ecosystem locations
   const locations = [
-    { id: 1, name: "Amazon Rainforest", region: "Brazil" },
-    { id: 2, name: "Virunga National Park", region: "Congo" },
-    { id: 3, name: "Great Barrier Reef", region: "Australia" }
+    { id: 1, name: "Amazon Basin", region: "South America" },
+    { id: 2, name: "Virunga Massif", region: "East Africa" },
+    { id: 3, name: "Coral Sea", region: "Oceania" }
   ];
-  
+
   useEffect(() => {
-    // In a real app, this would fetch actual weather data
     const fetchWeatherData = () => {
       setLoading(true);
-      
-      // Mock data for each location
       const mockData = [
         {
-          temperature: 29,
+          temperature: 29.4,
           condition: "Partly Cloudy",
-          humidity: 82,
-          windSpeed: 4,
-          precipitation: 15,
-          temperatureTrend: 2.3,
-          humidityTrend: -5.1
+          humidity: 84,
+          windSpeed: 3.2,
+          precipitation: 12,
+          temperatureTrend: 1.2,
+          humidityTrend: -2.4,
+          color: '#528540'
         },
         {
-          temperature: 24,
-          condition: "Light Rain",
-          humidity: 76,
-          windSpeed: 6,
-          precipitation: 68,
-          temperatureTrend: -0.8,
-          humidityTrend: 7.2
+          temperature: 22.8,
+          condition: "Mist",
+          humidity: 89,
+          windSpeed: 1.8,
+          precipitation: 45,
+          temperatureTrend: -0.5,
+          humidityTrend: 3.1,
+          color: '#4a822a'
         },
         {
-          temperature: 31,
+          temperature: 30.2,
           condition: "Sunny",
-          humidity: 65,
-          windSpeed: 12,
+          humidity: 62,
+          windSpeed: 5.4,
           precipitation: 0,
-          temperatureTrend: 4.5,
-          humidityTrend: -8.3
+          temperatureTrend: 2.8,
+          humidityTrend: -4.2,
+          color: '#ff9800'
         }
       ];
-      
-      // Simulate API delay
+
       setTimeout(() => {
         setWeatherData(mockData[activeLocation]);
         setLoading(false);
       }, 600);
     };
-    
+
     fetchWeatherData();
   }, [activeLocation]);
-  
+
   const getWeatherIcon = (condition) => {
     switch (condition.toLowerCase()) {
-      case 'sunny':
-        return <MdWbSunny className="text-yellow-500 text-4xl" />;
-      case 'partly cloudy':
-        return <span className="text-4xl">⛅</span>;
-      case 'light rain':
-        return <span className="text-4xl">🌦️</span>;
-      case 'heavy rain':
-        return <span className="text-4xl">🌧️</span>;
-      default:
-        return <MdWbSunny className="text-yellow-500 text-4xl" />;
+      case 'sunny': return <MdWbSunny className="text-yellow-400" />;
+      case 'partly cloudy': return <MdOutlineCloud className="text-blue-300" />;
+      case 'mist': return <MdOutlineCloud className="text-gray-300 opacity-70" />;
+      default: return <MdWbSunny className="text-yellow-400" />;
     }
-  };
-  
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-    }, 600);
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md overflow-hidden">
-      {/* Header with location selector */}
-      <div className="bg-gradient-to-r from-primary to-primary-dark p-4 text-white">
-        <div className="flex justify-between items-center">
-          <div className="flex items-center">
-            <MdLocationOn className="mr-1" />
-            <h3 className="font-medium">Climate Conditions</h3>
+    <div className="rounded-[2rem] overflow-hidden flex flex-col"
+      style={{
+        background: 'white',
+        border: '1px solid var(--border)',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
+      }}>
+      {/* Header Gradient */}
+      <div className="p-6 text-white relative overflow-hidden"
+        style={{ background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%)' }}>
+        <div className="flex justify-between items-center relative z-10 mb-5">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
+            <span className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80">Local Intelligence</span>
           </div>
-          <button 
-            onClick={handleRefresh} 
-            className="p-1 hover:bg-white/20 rounded-full transition-colors"
-            aria-label="Refresh weather data"
+          <button
+            onClick={() => setLoading(true)}
+            className="w-8 h-8 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-all active:scale-95"
           >
-            <MdRefresh className={`${loading ? 'animate-spin' : ''}`} />
+            <MdRefresh className={`text-lg ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
-        
-        <div className="flex mt-2 space-x-2">
-          {locations.map((location, index) => (
+
+        <div className="flex gap-2 relative z-10 overflow-x-auto no-scrollbar pb-1">
+          {locations.map((loc, idx) => (
             <button
-              key={location.id}
-              onClick={() => setActiveLocation(index)}
-              className={`px-3 py-1 text-xs rounded-full transition-colors ${
-                activeLocation === index 
-                  ? 'bg-white text-primary' 
-                  : 'bg-white/20 hover:bg-white/30'
-              }`}
+              key={loc.id}
+              onClick={() => setActiveLocation(idx)}
+              className={`px-3 py-1.5 text-[9px] font-black uppercase tracking-widest rounded-xl transition-all whitespace-nowrap ${activeLocation === idx
+                  ? 'bg-white text-primary shadow-lg scale-105'
+                  : 'bg-white/10 text-white/70 hover:bg-white/20'
+                }`}
             >
-              {location.name}
+              {loc.name}
             </button>
           ))}
         </div>
+        <MdPublic className="absolute -right-8 -bottom-8 text-8xl opacity-10 rotate-12" />
       </div>
-      
-      {/* Weather content */}
-      <div className="p-4">
+
+      {/* Content */}
+      <div className="p-6 relative">
         {loading ? (
-          <div className="animate-pulse space-y-4">
-            <div className="h-10 bg-gray-200 rounded w-1/3"></div>
-            <div className="h-20 bg-gray-200 rounded"></div>
-            <div className="h-12 bg-gray-200 rounded"></div>
+          <div className="space-y-6 animate-pulse">
+            <div className="flex justify-between items-center">
+              <div className="h-10 w-24 bg-gray-100 rounded-xl" />
+              <div className="h-10 w-24 bg-gray-100 rounded-xl" />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              {[...Array(3)].map((_, i) => <div key={i} className="h-16 bg-gray-100 rounded-xl" />)}
+            </div>
           </div>
-        ) : weatherData ? (
+        ) : (
           <>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center">
-                {getWeatherIcon(weatherData.condition)}
-                <div className="ml-3">
-                  <div className="text-3xl font-bold">{weatherData.temperature}°C</div>
-                  <div className="text-text-light">{weatherData.condition}</div>
+            <div className="flex items-center justify-between mb-8">
+              <div className="flex items-center gap-4">
+                <div className="text-5xl drop-shadow-sm">
+                  {getWeatherIcon(weatherData.condition)}
                 </div>
-              </div>
-              
-              <div className="text-right">
-                <div className="text-sm text-text-light">{locations[activeLocation].name}</div>
-                <div className="text-xs text-text-light">{locations[activeLocation].region}</div>
-                <div className="text-xs text-text-light mt-1">
-                  <MdCalendarMonth className="inline mr-1" />
-                  {new Date().toLocaleDateString()}
-                </div>
-              </div>
-            </div>
-            
-            <div className="grid grid-cols-3 gap-2 mb-4">
-              <div className="bg-background rounded-lg p-3 text-center">
-                <div className="flex justify-center text-info mb-1">
-                  <MdOutlineWaterDrop className="text-xl" />
-                </div>
-                <div className="text-sm font-medium">{weatherData.humidity}%</div>
-                <div className="text-xs text-text-light">Humidity</div>
-              </div>
-              
-              <div className="bg-background rounded-lg p-3 text-center">
-                <div className="flex justify-center text-primary mb-1">
-                  <MdAir className="text-xl" />
-                </div>
-                <div className="text-sm font-medium">{weatherData.windSpeed} m/s</div>
-                <div className="text-xs text-text-light">Wind</div>
-              </div>
-              
-              <div className="bg-background rounded-lg p-3 text-center">
-                <div className="flex justify-center text-info mb-1">
-                  <span className="text-lg">💧</span>
-                </div>
-                <div className="text-sm font-medium">{weatherData.precipitation}%</div>
-                <div className="text-xs text-text-light">Precip.</div>
-              </div>
-            </div>
-            
-            {/* Climate trends */}
-            <div className="border-t border-border pt-3">
-              <div className="text-xs text-text-light mb-2">Climate Trends (30 Days)</div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex justify-between items-center p-2 bg-background/50 rounded">
-                  <span className="text-xs">Temperature</span>
-                  <div className={`flex items-center text-xs font-medium ${
-                    weatherData.temperatureTrend > 0 ? 'text-error' : 'text-info'
-                  }`}>
-                    {weatherData.temperatureTrend > 0 ? (
-                      <MdTrendingUp className="mr-1" />
-                    ) : (
-                      <MdTrendingDown className="mr-1" />
-                    )}
-                    {Math.abs(weatherData.temperatureTrend).toFixed(1)}°C
+                <div>
+                  <div className="text-[2.5rem] font-black tracking-tight font-display leading-none text-foreground">
+                    {weatherData.temperature}°
+                  </div>
+                  <div className="text-[10px] font-black text-muted-foreground uppercase tracking-wider">
+                    {weatherData.condition}
                   </div>
                 </div>
-                
-                <div className="flex justify-between items-center p-2 bg-background/50 rounded">
-                  <span className="text-xs">Humidity</span>
-                  <div className={`flex items-center text-xs font-medium ${
-                    weatherData.humidityTrend > 0 ? 'text-info' : 'text-warning'
-                  }`}>
-                    {weatherData.humidityTrend > 0 ? (
-                      <MdTrendingUp className="mr-1" />
-                    ) : (
-                      <MdTrendingDown className="mr-1" />
-                    )}
+              </div>
+
+              <div className="text-right">
+                <div className="text-xs font-black text-foreground uppercase tracking-widest mb-0.5">
+                  {locations[activeLocation].region}
+                </div>
+                <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                  {new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                </div>
+              </div>
+            </div>
+
+            {/* Metrics Grid */}
+            <div className="grid grid-cols-3 gap-3 mb-8">
+              {[
+                { label: 'Humidity', value: `${weatherData.humidity}%`, icon: <MdOutlineWaterDrop />, color: '#2196f3' },
+                { label: 'Wind', value: `${weatherData.windSpeed}m/s`, icon: <MdAir />, color: 'var(--primary)' },
+                { label: 'Precip', value: `${weatherData.precipitation}%`, icon: '💧', color: '#ff9800' }
+              ].map((item, idx) => (
+                <div key={idx} className="bg-gray-50 border border-border/50 rounded-2xl p-3 text-center transition-all hover:bg-white hover:border-primary/20 hover:shadow-sm">
+                  <div className="text-lg mx-auto mb-1 flex justify-center" style={{ color: typeof item.icon === 'string' ? 'inherit' : item.color }}>
+                    {item.icon}
+                  </div>
+                  <div className="text-sm font-black text-foreground">{item.value}</div>
+                  <div className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">{item.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Anomalies */}
+            <div className="space-y-3">
+              <div className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] border-b border-border/50 pb-2 mb-3">
+                Current Anomalies
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex justify-between items-center p-3 rounded-2xl border border-border/30 bg-gray-50/50">
+                  <span className="text-[9px] font-black text-muted-foreground uppercase">Temp</span>
+                  <div className={`flex items-center gap-0.5 text-xs font-black ${weatherData.temperatureTrend > 0 ? 'text-red-500' : 'text-blue-500'}`}>
+                    {weatherData.temperatureTrend > 0 ? <MdTrendingUp /> : <MdTrendingDown />}
+                    {Math.abs(weatherData.temperatureTrend).toFixed(1)}°
+                  </div>
+                </div>
+                <div className="flex justify-between items-center p-3 rounded-2xl border border-border/30 bg-gray-50/50">
+                  <span className="text-[9px] font-black text-muted-foreground uppercase">Humid</span>
+                  <div className={`flex items-center gap-0.5 text-xs font-black ${weatherData.humidityTrend > 0 ? 'text-blue-500' : 'text-orange-500'}`}>
+                    {weatherData.humidityTrend > 0 ? <MdTrendingUp /> : <MdTrendingDown />}
                     {Math.abs(weatherData.humidityTrend).toFixed(1)}%
                   </div>
                 </div>
               </div>
             </div>
           </>
-        ) : (
-          <div className="text-center py-6 text-text-light">
-            No weather data available
-          </div>
         )}
       </div>
     </div>
   );
 };
 
-export default WeatherWidget; 
+export default WeatherWidget;

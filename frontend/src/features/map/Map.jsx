@@ -1,42 +1,35 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, LayersControl, GeoJSON, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, GeoJSON, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { 
-  MdLayers, 
-  MdForest, 
-  MdWarning, 
-  MdWater, 
-  MdOutlineWaterDrop, 
-  MdLocalFireDepartment, 
-  MdInfo,
+import {
+  MdLayers,
+  MdWarning,
+  MdWater,
+  MdLocalFireDepartment,
   MdZoomOutMap,
   MdSearch,
-  MdFilterAlt,
-  MdCalendarToday,
-  MdLocationOn,
   MdClose,
-  MdDiversity3,
   MdOutlineMyLocation,
-  MdMoreVert,
   MdOutlineShare,
   MdDownload,
   MdOutlineAnalytics,
   MdOutlineSettings,
-  MdArrowDropDown,
   MdChevronRight,
   MdChevronLeft,
   MdAdd,
   MdRemove,
   MdOutlineRefresh,
   MdInfoOutline,
-  MdOutlineSaveAlt,
-  MdOutlineHelp,
   MdSatelliteAlt,
   MdTerrain,
-  MdMap as MdMapIcon
+  MdMap as MdMapIcon,
+  MdOutlineForest,
+  MdPets,
+  MdCheckCircle,
+  MdAccessTime,
+  MdShare
 } from 'react-icons/md';
-import { FaTree, FaLeaf, FaWater, FaSkull, FaTractor, FaFlask } from 'react-icons/fa';
 
 // Fix for default marker icons in Leaflet with React
 delete L.Icon.Default.prototype._getIconUrl;
@@ -51,56 +44,37 @@ const alertIcons = {
   fire: new L.Icon({
     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41]
+    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
   }),
   deforestation: new L.Icon({
     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-orange.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41]
+    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
   }),
   pollution: new L.Icon({
-    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-yellow.png',
+    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41]
+    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
   }),
   poaching: new L.Icon({
     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-violet.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41]
+    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
   })
 };
 
-// Component to locate user's position
 function LocateControl() {
   const map = useMap();
-  
-  const handleLocate = () => {
-    map.locate({ setView: true, maxZoom: 16 });
-  };
-  
+  const handleLocate = () => map.locate({ setView: true, maxZoom: 16 });
   return (
-    <div className="leaflet-bottom leaflet-right" style={{ zIndex: 999 }}>
-      <div className="leaflet-control leaflet-bar">
-        <button 
-          className="bg-white p-2 rounded-full shadow-md hover:bg-gray-100 transition-colors"
-          onClick={handleLocate}
-          title="Locate me"
-        >
-          <MdOutlineMyLocation className="text-primary text-xl" />
-        </button>
-      </div>
+    <div className="leaflet-bottom leaflet-right mb-8 mr-8" style={{ zIndex: 999 }}>
+      <button
+        className="w-14 h-14 bg-white/80 backdrop-blur-md rounded-2xl shadow-2xl flex items-center justify-center hover:bg-white hover:scale-110 active:scale-95 transition-all text-primary border border-white/50"
+        onClick={handleLocate}
+        title="Locate me"
+      >
+        <MdOutlineMyLocation className="text-3xl" />
+      </button>
     </div>
   );
 }
@@ -110,762 +84,360 @@ const Map = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('layers');
-  const [showFilters, setShowFilters] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
   const [selectedAlert, setSelectedAlert] = useState(null);
   const [mapType, setMapType] = useState('streets');
   const mapRef = useRef(null);
-  
-  // Search and filter state
+
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
-  const [dateRange, setDateRange] = useState({
-    start: '',
-    end: ''
-  });
+  const [filterStatus, setFilterStatus] = useState('all');
   const [filteredAlerts, setFilteredAlerts] = useState([]);
   const [ecosystemTypes, setEcosystemTypes] = useState([
-    { id: 'forest', name: 'Forest', active: true, icon: <FaTree className="text-green-600" /> },
-    { id: 'wetland', name: 'Wetland', active: true, icon: <FaWater className="text-blue-500" /> },
-    { id: 'grassland', name: 'Grassland', active: true, icon: <FaLeaf className="text-green-400" /> },
-    { id: 'marine', name: 'Marine', active: true, icon: <MdWater className="text-blue-600" /> }
+    { id: 'forest', name: 'Forestry', active: true, icon: <MdOutlineForest className="text-emerald-600" /> },
+    { id: 'wetland', name: 'Aquifer', active: true, icon: <MdWater className="text-blue-500" /> },
+    { id: 'grassland', name: 'Savannah', active: true, icon: <MdTerrain className="text-amber-600" /> },
+    { id: 'marine', name: 'Deep Sea', active: true, icon: <MdMapIcon className="text-cyan-600" /> }
   ]);
-  
-  const alertTypes = [
-    { id: 'all', name: 'All Alerts', icon: <MdWarning className="text-yellow-500" /> },
-    { id: 'fire', name: 'Fires', icon: <MdLocalFireDepartment className="text-red-500" /> },
-    { id: 'deforestation', name: 'Deforestation', icon: <FaTree className="text-orange-500" /> },
-    { id: 'pollution', name: 'Pollution', icon: <FaFlask className="text-purple-500" /> },
-    { id: 'poaching', name: 'Poaching', icon: <FaSkull className="text-red-800" /> }
+
+  const alertStatuses = [
+    { id: 'all', label: 'All Status' },
+    { id: 'active', label: 'Active' },
+    { id: 'investigating', label: 'Processing' },
+    { id: 'confirmed', label: 'Verified' },
+    { id: 'resolved', label: 'Neutralized' }
   ];
 
-  // Center on Goma, DRC
   const mapCenter = [-1.6734, 29.2386];
 
   useEffect(() => {
-    // Fetch alerts from the API
     const fetchAlerts = async () => {
       try {
-        // In a real app, this would be an API call
-        // const response = await axios.get('/api/alerts');
-        
-        // For demo, we'll use mock data
         setTimeout(() => {
           const mockAlerts = [
-            {
-              id: 1,
-              type: 'fire',
-              severity: 'high',
-              description: 'Forest fire detected in eastern sector',
-              timestamp: new Date().toISOString(),
-              location: { lat: -1.6834, lng: 29.2486 },
-              ecosystemType: 'forest',
-              region: 'Eastern Virunga',
-              status: 'active',
-              dateReported: '2023-06-15',
-              affectedArea: '12.5 hectares',
-              images: ['/images/map/fire-1.jpg'],
-              threatLevel: 9
-            },
-            {
-              id: 2,
-              type: 'deforestation',
-              severity: 'medium',
-              description: 'Illegal logging activity spotted',
-              timestamp: new Date(Date.now() - 86400000).toISOString(),
-              location: { lat: -1.6634, lng: 29.2286 },
-              ecosystemType: 'forest',
-              region: 'Western Virunga',
-              status: 'investigating',
-              dateReported: '2023-06-14',
-              affectedArea: '3.8 hectares',
-              images: ['/images/map/logging-1.jpg'],
-              threatLevel: 6
-            },
-            {
-              id: 3,
-              type: 'pollution',
-              severity: 'medium',
-              description: 'Chemical runoff detected in river',
-              timestamp: new Date(Date.now() - 172800000).toISOString(),
-              location: { lat: -1.6934, lng: 29.2586 },
-              ecosystemType: 'wetland',
-              region: 'Southern Virunga',
-              status: 'confirmed',
-              dateReported: '2023-06-13',
-              affectedArea: '2.3 km stretch',
-              images: ['/images/map/pollution-1.jpg'],
-              threatLevel: 7
-            },
-            {
-              id: 4,
-              type: 'poaching',
-              severity: 'high',
-              description: 'Evidence of wildlife poaching',
-              timestamp: new Date(Date.now() - 259200000).toISOString(),
-              location: { lat: -1.6534, lng: 29.2186 },
-              ecosystemType: 'grassland',
-              region: 'Northern Virunga',
-              status: 'resolved',
-              dateReported: '2023-06-12',
-              affectedArea: 'Unknown',
-              images: ['/images/map/poaching-1.jpg'],
-              threatLevel: 8
-            },
-            {
-              id: 5,
-              type: 'fire',
-              severity: 'low',
-              description: 'Small fire detected, likely controlled burning',
-              timestamp: new Date(Date.now() - 345600000).toISOString(),
-              location: { lat: -1.7034, lng: 29.2786 },
-              ecosystemType: 'grassland',
-              region: 'Central Virunga',
-              status: 'monitoring',
-              dateReported: '2023-06-10',
-              affectedArea: '1.2 hectares',
-              images: ['/images/map/fire-2.jpg'],
-              threatLevel: 3
-            },
-            {
-              id: 6,
-              type: 'pollution',
-              severity: 'high',
-              description: 'Industrial waste dumping in protected area',
-              timestamp: new Date(Date.now() - 432000000).toISOString(),
-              location: { lat: -1.6434, lng: 29.2086 },
-              ecosystemType: 'marine',
-              region: 'Lake Kivu Shoreline',
-              status: 'active',
-              dateReported: '2023-06-08',
-              affectedArea: '5.7 hectares',
-              images: ['/images/map/pollution-2.jpg'],
-              threatLevel: 9
-            }
+            { id: 1, type: 'fire', severity: 'high', description: 'Thermal anomaly detected in eastern sector', timestamp: new Date().toISOString(), location: { lat: -1.6834, lng: 29.2486 }, ecosystemType: 'forest', region: 'Eastern Virunga', status: 'active', affectedArea: '12.5 ha', threatLevel: 9 },
+            { id: 2, type: 'deforestation', severity: 'medium', description: 'Unauthorized canopy removal spotted', timestamp: new Date(Date.now() - 86400000).toISOString(), location: { lat: -1.6634, lng: 29.2286 }, ecosystemType: 'forest', region: 'Western Virunga', status: 'investigating', affectedArea: '3.8 ha', threatLevel: 6 },
+            { id: 3, type: 'pollution', severity: 'medium', description: 'Liquid contaminant plume in river system', timestamp: new Date(Date.now() - 172800000).toISOString(), location: { lat: -1.6934, lng: 29.2586 }, ecosystemType: 'wetland', region: 'Southern Virunga', status: 'confirmed', affectedArea: '2.3 km', threatLevel: 7 },
+            { id: 4, type: 'poaching', severity: 'high', description: 'Acoustic signature of fauna breach detected', timestamp: new Date(Date.now() - 259200000).toISOString(), location: { lat: -1.6534, lng: 29.2186 }, ecosystemType: 'grassland', region: 'Northern Virunga', status: 'resolved', affectedArea: 'Sector-B', threatLevel: 8 },
+            { id: 5, type: 'fire', severity: 'low', description: 'Controlled atmospheric burn', timestamp: new Date(Date.now() - 345600000).toISOString(), location: { lat: -1.7034, lng: 29.2786 }, ecosystemType: 'grassland', region: 'Central Virunga', status: 'monitoring', affectedArea: '1.2 ha', threatLevel: 3 },
+            { id: 6, type: 'pollution', severity: 'high', description: 'Industrial effluent discharge confirmed', timestamp: new Date(Date.now() - 432000000).toISOString(), location: { lat: -1.6434, lng: 29.2086 }, ecosystemType: 'marine', region: 'Lake Kivu Shore', status: 'active', affectedArea: '5.7 ha', threatLevel: 9 }
           ];
           setAlerts(mockAlerts);
           setFilteredAlerts(mockAlerts);
           setLoading(false);
         }, 800);
       } catch (err) {
-        console.error('Error fetching alerts:', err);
         setError('Failed to load environmental alerts');
         setLoading(false);
       }
     };
-
     fetchAlerts();
   }, []);
 
   useEffect(() => {
-    // Apply filters to alerts
-    const applyFilters = () => {
-      let filtered = [...alerts];
+    const term = searchTerm.toLowerCase();
+    const activeEcos = ecosystemTypes.filter(eco => eco.active).map(eco => eco.id);
+    const filtered = alerts.filter(alert =>
+      (alert.region.toLowerCase().includes(term) || alert.description.toLowerCase().includes(term)) &&
+      (filterType === 'all' || alert.type === filterType) &&
+      (filterStatus === 'all' || alert.status === filterStatus) &&
+      (activeEcos.includes(alert.ecosystemType))
+    );
+    setFilteredAlerts(filtered);
+  }, [alerts, searchTerm, filterType, filterStatus, ecosystemTypes]);
 
-      // Filter by search term (region or description)
-      if (searchTerm) {
-        const term = searchTerm.toLowerCase();
-        filtered = filtered.filter(alert => 
-          alert.region.toLowerCase().includes(term) || 
-          alert.description.toLowerCase().includes(term)
-        );
-      }
-
-      // Filter by alert type
-      if (filterType !== 'all') {
-        filtered = filtered.filter(alert => alert.type === filterType);
-      }
-
-      // Filter by date range
-      if (dateRange.start) {
-        const startDate = new Date(dateRange.start);
-        filtered = filtered.filter(alert => new Date(alert.timestamp) >= startDate);
-      }
-      if (dateRange.end) {
-        const endDate = new Date(dateRange.end);
-        endDate.setHours(23, 59, 59);
-        filtered = filtered.filter(alert => new Date(alert.timestamp) <= endDate);
-      }
-
-      // Filter by ecosystem type
-      const activeEcosystems = ecosystemTypes
-        .filter(eco => eco.active)
-        .map(eco => eco.id);
-      
-      filtered = filtered.filter(alert => 
-        activeEcosystems.includes(alert.ecosystemType)
-      );
-
-      setFilteredAlerts(filtered);
-    };
-
-    applyFilters();
-  }, [alerts, searchTerm, filterType, dateRange, ecosystemTypes]);
-
-  // Mock protected area GeoJSON
   const protectedArea = {
     type: "Feature",
-    properties: {
-      name: "Virunga National Park",
-      description: "Africa's oldest national park and a UNESCO World Heritage Site",
-      established: 1925,
-      area: "7,800 km²",
-      biodiversity: "High",
-      status: "Endangered"
-    },
-    geometry: {
-      type: "Polygon",
-      coordinates: [[
-        [29.1386, -1.5734],
-        [29.3386, -1.5734],
-        [29.3386, -1.7734],
-        [29.1386, -1.7734],
-        [29.1386, -1.5734]
-      ]]
+    properties: { name: "Virunga National Park" },
+    geometry: { type: "Polygon", coordinates: [[[29.1386, -1.5734], [29.3386, -1.5734], [29.3386, -1.7734], [29.1386, -1.7734], [29.1386, -1.5734]]] }
+  };
+
+  const protectedAreaStyle = { fillColor: '#10b981', weight: 2, opacity: 1, color: '#059669', fillOpacity: 0.15 };
+
+  const getAlertIcon = (type) => alertIcons[type] || alertIcons.fire;
+  const getAlertTypeIcon = (type) => {
+    switch (type) {
+      case 'fire': return <MdLocalFireDepartment className="text-error" />;
+      case 'deforestation': return <MdOutlineForest className="text-warning" />;
+      case 'pollution': return <MdWater className="text-info" />;
+      case 'poaching': return <MdPets className="text-secondary" />;
+      default: return <MdWarning className="text-primary" />;
     }
   };
 
-  const protectedAreaStyle = {
-    fillColor: '#4a822a',
-    weight: 2,
-    opacity: 1,
-    color: '#235407',
-    fillOpacity: 0.3
+  const getAlertTypeColor = (type) => {
+    switch (type) {
+      case 'fire': return 'bg-error';
+      case 'deforestation': return 'bg-warning';
+      case 'pollution': return 'bg-info';
+      case 'poaching': return 'bg-secondary';
+      default: return 'bg-primary';
+    }
+  };
+
+  const getSeverityColor = (severity) => {
+    switch (severity) {
+      case 'high': return 'bg-error';
+      case 'medium': return 'bg-warning';
+      case 'low': return 'bg-info';
+      default: return 'bg-muted-foreground';
+    }
+  };
+
+  const getStatusBadge = (status) => {
+    const base = "px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full border";
+    switch (status) {
+      case 'active': return <span className={`${base} bg-error/10 text-error border-error/10`}>Active Vector</span>;
+      case 'investigating': return <span className={`${base} bg-warning/10 text-warning border-warning/10`}>Processing</span>;
+      case 'confirmed': return <span className={`${base} bg-info/10 text-info border-info/10`}>Verified Intel</span>;
+      case 'resolved': return <span className={`${base} bg-success/10 text-success border-success/10`}>Neutralized</span>;
+      case 'monitoring': return <span className={`${base} bg-muted text-muted-foreground border-border/50`}>Surveillance</span>;
+      default: return <span className={`${base} bg-muted text-muted-foreground`}>{status}</span>;
+    }
+  };
+
+  const toggleEcosystemType = (id) => {
+    setEcosystemTypes(prev => prev.map(eco => eco.id === id ? { ...eco, active: !eco.active } : eco));
   };
 
   if (loading) {
     return (
-      <div className="h-full w-full flex flex-col justify-center items-center bg-gray-50 rounded-lg p-6">
-        <div className="w-16 h-16 relative">
-          <div className="absolute top-0 left-0 w-full h-full border-4 border-primary/30 rounded-full animate-ping"></div>
-          <div className="absolute top-0 left-0 w-full h-full border-4 border-t-primary border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
+      <div className="h-full w-full flex flex-col justify-center items-center rounded-[2.5rem] p-12 relative overflow-hidden">
+        {/* <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-primary/10 rounded-full blur-[100px] animate-pulse"></div> */}
+        {/* <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-secondary/10 rounded-full blur-[120px] animate-pulse-soft"></div> */}
+        <div className="relative z-10 flex flex-col justify-center items-center">
+          <div className="w-32 h-32 relative mb-10">
+            <div className="absolute inset-0 border-4 border-primary/20 rounded-[2.5rem] animate-ping opacity-20"></div>
+            <div className="absolute inset-0 border-4 border-t-primary border-r-transparent border-b-transparent border-l-transparent rounded-[2.5rem] animate-spin"></div>
+            <div className="absolute inset-4 bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl flex items-center justify-center">
+              <img src="/images/tevaguard-logo.svg" alt="TevaGuard" className="w-16 h-16 object-contain animate-pulse-soft" />
+            </div>
+          </div>
+          <div className="text-center group">
+            <h3 className="text-3xl font-black font-display text-primary-hover uppercase tracking-[-0.04em] mb-2 scale-110">
+              TEVA<span className="text-primary">GUARD</span> <span className="text-primary-hover/30">EXPLORER</span>
+            </h3>
+            <div className="flex items-center justify-center gap-3">
+              <div className="h-0.5 w-6 bg-primary/30 rounded-full"></div>
+              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-light">Initializing Neural Geospatial Uplink</p>
+              <div className="h-0.5 w-6 bg-primary/30 rounded-full"></div>
+            </div>
+          </div>
+          <div className="mt-12 flex gap-1.5">
+            {[0, 1, 2].map(i => (
+              <div key={i} className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: `${i * 0.2}s` }}></div>
+            ))}
+          </div>
         </div>
-        <p className="mt-4 text-gray-600 text-lg font-medium">Loading Ecosystem Map...</p>
-        <p className="text-gray-500 mt-2">Retrieving environmental data and alerts</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex flex-col justify-center items-center h-full bg-red-50 p-8 rounded-lg">
-        <div className="bg-red-100 p-4 rounded-full">
-          <MdWarning className="text-4xl text-red-500" />
-        </div>
-        <h3 className="text-xl font-bold text-red-700 mt-4">{error}</h3>
-        <p className="text-red-600 mt-2">Unable to load map data. Please try again later.</p>
-        <button className="mt-6 bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition-colors flex items-center">
-          <MdOutlineRefresh className="mr-2" /> Retry
+      <div className="flex flex-col justify-center items-center h-full bg-error/5 p-12 rounded-[2.5rem] border border-error/10">
+        <div className="w-20 h-20 bg-error/10 rounded-3xl flex items-center justify-center text-error mb-6"><MdWarning className="text-5xl" /></div>
+        <h3 className="text-2xl font-black font-display text-foreground uppercase tracking-tight">{error}</h3>
+        <button onClick={() => window.location.reload()} className="mt-8 btn-premium py-4 px-10 rounded-2xl">
+          <MdOutlineRefresh className="text-xl" /> <span className="ml-2 uppercase tracking-widest text-xs font-black">Reload Uplink</span>
         </button>
       </div>
     );
   }
 
-  const getAlertIcon = (type) => {
-    return alertIcons[type] || alertIcons.fire;
-  };
-
-  const getAlertTypeIcon = (type) => {
-    switch(type) {
-      case 'fire':
-        return <MdLocalFireDepartment className="text-red-500 text-xl" />;
-      case 'deforestation':
-        return <FaTree className="text-orange-500 text-lg" />;
-      case 'pollution':
-        return <FaFlask className="text-purple-500 text-lg" />;
-      case 'poaching':
-        return <FaSkull className="text-red-800 text-lg" />;
-      default:
-        return <MdWarning className="text-yellow-500 text-xl" />;
-    }
-  };
-
-  const getAlertTypeColor = (type) => {
-    switch(type) {
-      case 'fire':
-        return 'bg-red-500';
-      case 'deforestation':
-        return 'bg-orange-500';
-      case 'pollution':
-        return 'bg-purple-500';
-      case 'poaching':
-        return 'bg-red-800';
-      default:
-        return 'bg-yellow-500';
-    }
-  };
-
-  const getSeverityColor = (severity) => {
-    switch(severity) {
-      case 'high':
-        return 'bg-red-500';
-      case 'medium':
-        return 'bg-orange-400';
-      case 'low':
-        return 'bg-yellow-400';
-      default:
-        return 'bg-blue-400';
-    }
-  };
-
-  const getStatusBadge = (status) => {
-    switch(status) {
-      case 'active':
-        return <span className="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded">Active</span>;
-      case 'investigating':
-        return <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded">Investigating</span>;
-      case 'confirmed':
-        return <span className="bg-purple-100 text-purple-800 text-xs font-medium px-2.5 py-0.5 rounded">Confirmed</span>;
-      case 'resolved':
-        return <span className="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded">Resolved</span>;
-      case 'monitoring':
-        return <span className="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded">Monitoring</span>;
-      default:
-        return <span className="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded">{status}</span>;
-    }
-  };
-
-  const toggleEcosystemType = (id) => {
-    setEcosystemTypes(prev => 
-      prev.map(eco => 
-        eco.id === id ? { ...eco, active: !eco.active } : eco
-      )
-    );
-  };
-
-  const resetFilters = () => {
-    setSearchTerm('');
-    setFilterType('all');
-    setDateRange({ start: '', end: '' });
-    setEcosystemTypes(prev => prev.map(eco => ({ ...eco, active: true })));
-  };
-
   return (
-    <div className="h-screen flex overflow-hidden bg-white rounded-xl shadow-lg border border-gray-200">
+    <div className="h-[calc(100vh-2rem)] flex overflow-hidden rounded-[2.5rem] glass-card border-white/20 relative animate-visible">
       {/* Sidebar */}
-      <div className={`bg-white border-r border-gray-200 overflow-hidden transition-all duration-300 flex flex-col ${showSidebar ? 'w-80' : 'w-0'}`}>
+      <div className={`glass border-r border-white/20 overflow-hidden transition-all duration-500 flex flex-col z-[20] shadow-2xl ${showSidebar ? 'w-96' : 'w-0'}`}>
         {showSidebar && (
-          <>
-            {/* Sidebar header */}
-            <div className="bg-primary text-white p-4 flex justify-between items-center">
-              <h2 className="text-xl font-semibold flex items-center">
-                <MdMapIcon className="mr-2 text-2xl" /> Ecosystem Explorer
-              </h2>
-              <button 
-                className="p-1 hover:bg-white/10 rounded-full transition-colors"
-                onClick={() => setShowSidebar(false)}
-                title="Hide sidebar"
-              >
-                <MdChevronLeft className="text-xl" />
-              </button>
+          <div className="flex flex-col h-full">
+            <div className="p-8 bg-white/5 border-b border-white/10 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight">Ecosystem <span className="text-primary">Explorer</span></h2>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-1 text-primary/60">Satellite Geospatial Uplink</p>
+              </div>
+              <button className="w-10 h-10 rounded-2xl glass flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-90" onClick={() => setShowSidebar(false)}><MdChevronLeft className="text-2xl" /></button>
             </div>
-            
-            {/* Search bar */}
-            <div className="p-4 border-b border-gray-200">
-              <div className="relative">
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search regions or descriptions..."
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                />
-                <MdSearch className="absolute left-3 top-2.5 text-xl text-gray-400" />
+
+            <div className="p-6 border-b border-white/10 bg-white/5">
+              <div className="relative group">
+                <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Scan sectors..." className="w-full bg-muted/50 border border-border/50 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium text-sm" />
+                <MdSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-xl text-muted-foreground group-focus-within:text-primary" />
               </div>
             </div>
-            
-            {/* Tabs */}
-            <div className="border-b border-gray-200">
-              <div className="flex">
-                <button 
-                  className={`flex-1 py-3 px-4 text-center font-medium transition-colors ${activeTab === 'layers' ? 'text-primary border-b-2 border-primary' : 'text-gray-500 hover:text-gray-700'}`}
-                  onClick={() => setActiveTab('layers')}
-                >
-                  <div className="flex items-center justify-center">
-                    <MdLayers className="mr-2" /> Layers
-                  </div>
-                </button>
-                <button 
-                  className={`flex-1 py-3 px-4 text-center font-medium transition-colors ${activeTab === 'alerts' ? 'text-primary border-b-2 border-primary' : 'text-gray-500 hover:text-gray-700'}`}
-                  onClick={() => setActiveTab('alerts')}
-                >
-                  <div className="flex items-center justify-center">
-                    <MdWarning className="mr-2" /> Alerts <span className="ml-1 bg-primary/10 text-primary text-xs rounded-full px-2">{filteredAlerts.length}</span>
-                  </div>
-                </button>
-              </div>
+
+            <div className="flex p-2 gap-2 bg-muted/30 mx-6 mt-6 rounded-2xl border border-border/50">
+              <button className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeTab === 'layers' ? 'bg-white shadow-sm text-primary' : 'text-muted-foreground'}`} onClick={() => setActiveTab('layers')}><MdLayers className="text-lg" /> Layers</button>
+              <button className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeTab === 'alerts' ? 'bg-white shadow-sm text-primary' : 'text-muted-foreground'}`} onClick={() => setActiveTab('alerts')}><MdWarning className="text-lg" /> Alerts <span className="bg-primary/10 px-2 py-0.5 rounded-full text-[10px]">{filteredAlerts.length}</span></button>
             </div>
-            
-            {/* Tab content */}
-            <div className="flex-1 overflow-y-auto">
+
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
               {activeTab === 'layers' ? (
-                <div className="p-4">
-                  <div className="mb-4">
-                    <h3 className="text-sm font-medium text-gray-500 mb-2">MAP TYPE</h3>
-                    <div className="grid grid-cols-3 gap-2">
-                      <button 
-                        className={`p-3 rounded-lg text-center text-xs flex flex-col items-center transition-colors ${mapType === 'streets' ? 'bg-primary/10 text-primary font-medium' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'}`}
-                        onClick={() => setMapType('streets')}
-                      >
-                        <MdMapIcon className="text-xl mb-1" />
-                        Streets
-                      </button>
-                      <button 
-                        className={`p-3 rounded-lg text-center text-xs flex flex-col items-center transition-colors ${mapType === 'satellite' ? 'bg-primary/10 text-primary font-medium' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'}`}
-                        onClick={() => setMapType('satellite')}
-                      >
-                        <MdSatelliteAlt className="text-xl mb-1" />
-                        Satellite
-                      </button>
-                      <button 
-                        className={`p-3 rounded-lg text-center text-xs flex flex-col items-center transition-colors ${mapType === 'terrain' ? 'bg-primary/10 text-primary font-medium' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'}`}
-                        onClick={() => setMapType('terrain')}
-                      >
-                        <MdTerrain className="text-xl mb-1" />
-                        Terrain
-                      </button>
-                    </div>
-                  </div>
-                  
-                  <div className="mb-6">
-                    <div className="flex justify-between items-center mb-2">
-                      <h3 className="text-sm font-medium text-gray-500">ECOSYSTEM TYPES</h3>
-                      <button 
-                        className="text-xs text-primary hover:text-primary-dark transition-colors"
-                        onClick={() => setEcosystemTypes(prev => prev.map(eco => ({ ...eco, active: true })))}
-                      >
-                        Show All
-                      </button>
-                    </div>
-                    <div className="space-y-2">
-                      {ecosystemTypes.map(eco => (
-                        <div key={eco.id} className="flex items-center">
-                          <button
-                            className={`flex-1 flex items-center p-2 rounded-lg transition-colors ${eco.active ? 'bg-green-50 text-green-800' : 'bg-gray-100 text-gray-600'}`}
-                            onClick={() => toggleEcosystemType(eco.id)}
-                          >
-                            <span className={`p-1.5 rounded-md mr-3 ${eco.active ? 'bg-green-100' : 'bg-gray-200'}`}>
-                              {eco.icon}
-                            </span>
-                            <span className="font-medium">{eco.name}</span>
-                          </button>
-                          <div className="ml-2 w-6 h-6 flex items-center justify-center">
-                            <input
-                              type="checkbox"
-                              checked={eco.active}
-                              onChange={() => toggleEcosystemType(eco.id)}
-                              className="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary"
-                            />
-                          </div>
-                        </div>
+                <div className="space-y-8">
+                  <div>
+                    <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 ml-1">Imaging Mode</h3>
+                    <div className="grid grid-cols-3 gap-3">
+                      {[{ id: 'streets', label: 'Vector', icon: <MdMapIcon /> }, { id: 'satellite', label: 'Spectral', icon: <MdSatelliteAlt /> }, { id: 'terrain', label: 'Topo', icon: <MdTerrain /> }].map(type => (
+                        <button key={type.id} className={`p-4 rounded-3xl text-center transition-all flex flex-col items-center gap-2 group border ${mapType === type.id ? 'bg-primary/5 border-primary/20 text-primary shadow-sm' : 'bg-muted/30 border-transparent hover:bg-muted/50 text-muted-foreground'}`} onClick={() => setMapType(type.id)}>
+                          <span className="text-2xl transition-transform group-hover:scale-110">{type.icon}</span>
+                          <span className="text-[9px] font-black uppercase tracking-widest">{type.label}</span>
+                        </button>
                       ))}
                     </div>
                   </div>
-                  
-                  <div className="mb-6">
-                    <h3 className="text-sm font-medium text-gray-500 mb-2">PROTECTED AREAS</h3>
-                    <div className="p-3 bg-primary/5 rounded-lg border border-primary/20">
-                      <div className="flex items-center">
-                        <div className="h-4 w-4 rounded-sm bg-green-600/30 border border-green-700/50 mr-3"></div>
-                        <span className="font-medium text-sm">Virunga National Park</span>
-                      </div>
-                      <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-gray-600">
-                        <div>
-                          <span className="text-gray-500">Established:</span> 1925
-                        </div>
-                        <div>
-                          <span className="text-gray-500">Area:</span> 7,800 km²
-                        </div>
-                        <div>
-                          <span className="text-gray-500">Status:</span> 
-                          <span className="text-amber-600 font-medium"> Endangered</span>
-                        </div>
-                        <div>
-                          <span className="text-gray-500">Biodiversity:</span> High
-                        </div>
+                  <div>
+                    <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 ml-1">Biomes</h3>
+                    <div className="space-y-3">
+                      {ecosystemTypes.map(eco => (
+                        <button key={eco.id} className={`w-full flex items-center p-3 rounded-2xl transition-all border ${eco.active ? 'bg-primary/5 border-primary/20 shadow-sm' : 'bg-muted/30 border-transparent text-muted-foreground opacity-60'}`} onClick={() => toggleEcosystemType(eco.id)}>
+                          <span className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl mr-4 ${eco.active ? 'bg-white shadow-sm' : 'bg-muted/50'}`}>{eco.icon}</span>
+                          <span className="font-bold text-sm flex-1 text-left">{eco.name}</span>
+                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${eco.active ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>{eco.active && <MdCheckCircle className="text-white text-[10px]" />}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="p-6 bg-nature-gradient rounded-[2rem] border border-primary/10 relative overflow-hidden group">
+                    <div className="relative z-10">
+                      <h3 className="text-sm font-black text-foreground uppercase tracking-tight mb-2">Protected sector</h3>
+                      <div className="flex items-center gap-3 mb-4"><div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></div><span className="text-xs font-bold">Virunga National Park</span></div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-1"><span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Status</span><p className="text-xs font-bold text-primary">Active Protection</p></div>
+                        <div className="space-y-1 text-right"><span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Area</span><p className="text-xs font-bold">7,800 km²</p></div>
                       </div>
                     </div>
                   </div>
                 </div>
               ) : (
-                <div>
-                  {/* Filter options */}
-                  <div className="p-4 bg-gray-50 border-b border-gray-200">
-                    <div className="flex justify-between items-center mb-3">
-                      <h3 className="text-sm font-medium text-gray-700">Filter Alerts</h3>
-                      <button 
-                        className="text-xs text-primary hover:underline flex items-center"
-                        onClick={resetFilters}
-                      >
-                        <MdOutlineRefresh className="mr-1" /> Reset
-                      </button>
-                    </div>
-                    
-                    <div className="space-y-3">
-                      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-                        {alertTypes.map(type => (
-                          <button
-                            key={type.id}
-                            className={`flex items-center py-1.5 px-3 rounded-full whitespace-nowrap text-xs font-medium transition-colors ${filterType === type.id ? 'bg-primary text-white' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'}`}
-                            onClick={() => setFilterType(type.id)}
-                          >
-                            <span className="mr-1.5">{type.icon}</span>
-                            {type.name}
-                          </button>
-                        ))}
-                      </div>
-                      
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="text-xs text-gray-500 block mb-1">Start Date</label>
-                          <input
-                            type="date"
-                            value={dateRange.start}
-                            onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
-                            className="w-full border border-gray-300 rounded-md text-sm p-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs text-gray-500 block mb-1">End Date</label>
-                          <input
-                            type="date"
-                            value={dateRange.end}
-                            onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
-                            className="w-full border border-gray-300 rounded-md text-sm p-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                          />
-                        </div>
-                      </div>
+                <div className="space-y-6">
+                  <div className="bg-muted/30 p-4 rounded-[1.5rem] border border-border/50">
+                    <h3 className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3 ml-1">Status Protocol</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {alertStatuses.map(status => (
+                        <button
+                          key={status.id}
+                          onClick={() => setFilterStatus(status.id)}
+                          className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all border ${filterStatus === status.id
+                            ? 'bg-primary border-primary text-white shadow-md'
+                            : 'bg-white border-border/50 text-muted-foreground hover:bg-muted'
+                            }`}
+                        >
+                          {status.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
-                  
-                  {/* Alert list */}
-                  <div className="divide-y divide-gray-200">
+                  <div className="space-y-4 pt-2">
                     {filteredAlerts.length === 0 ? (
-                      <div className="p-8 text-center">
-                        <div className="inline-flex items-center justify-center p-3 bg-yellow-100 rounded-full text-yellow-600 mb-4">
-                          <MdInfoOutline className="text-2xl" />
-                        </div>
-                        <h3 className="text-gray-700 font-medium mb-1">No alerts found</h3>
-                        <p className="text-gray-500 text-sm">Try adjusting your filters</p>
+                      <div className="p-12 text-center bg-muted/20 rounded-3xl border border-dashed border-border/50">
+                        <MdInfoOutline className="text-4xl text-muted-foreground/30 mx-auto mb-4" />
+                        <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Zero vectors found</h3>
+                        <button onClick={() => { setSearchTerm(''); setFilterStatus('all'); }} className="mt-4 text-[10px] font-black text-primary uppercase underline">Clear all parameters</button>
                       </div>
-                    ) : (
-                      filteredAlerts.map(alert => (
-                        <div 
-                          key={alert.id} 
-                          className={`p-4 hover:bg-gray-50 cursor-pointer transition-colors ${selectedAlert?.id === alert.id ? 'bg-primary/5 border-l-4 border-primary' : ''}`}
-                          onClick={() => setSelectedAlert(alert)}
-                        >
-                          <div className="flex items-start">
-                            <div className={`p-2 rounded-full ${getAlertTypeColor(alert.type)} bg-opacity-10 mr-3`}>
-                              {getAlertTypeIcon(alert.type)}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between mb-1">
-                                <h4 className="text-sm font-medium text-gray-900 truncate">{alert.region}</h4>
-                                {getStatusBadge(alert.status)}
-                              </div>
-                              <p className="text-xs text-gray-600 mb-1 line-clamp-2">{alert.description}</p>
-                              <div className="flex items-center text-xs text-gray-500">
-                                <div className="flex items-center mr-3">
-                                  <MdCalendarToday className="mr-1" />
-                                  {new Date(alert.timestamp).toLocaleDateString()}
-                                </div>
-                                <div className={`w-2 h-2 rounded-full ${getSeverityColor(alert.severity)} mr-1`}></div>
-                                <span className="capitalize text-gray-700">{alert.severity}</span>
-                              </div>
-                            </div>
+                    ) : filteredAlerts.map(alert => (
+                      <div key={alert.id} className={`p-5 glass-card !shadow-sm group cursor-pointer border-transparent hover:border-primary/30 ${selectedAlert?.id === alert.id ? 'ring-2 ring-primary ring-inset !bg-primary/[0.03]' : ''}`} onClick={() => { setSelectedAlert(alert); mapRef.current?.flyTo([alert.location.lat, alert.location.lng], 14); }}>
+                        <div className="flex items-start gap-4">
+                          <div className={`w-12 h-12 rounded-2xl ${getAlertTypeColor(alert.type)} bg-opacity-10 flex items-center justify-center text-xl flex-shrink-0 transition-transform group-hover:scale-110 shadow-sm`}>{getAlertTypeIcon(alert.type)}</div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between mb-2"><h4 className="text-xs font-black uppercase tracking-tight text-foreground truncate">{alert.region}</h4><div className={`w-2 h-2 rounded-full ${getSeverityColor(alert.severity)}`}></div></div>
+                            <p className="text-[11px] text-muted-foreground font-medium line-clamp-2 mb-3">"{alert.description}"</p>
+                            <div className="flex items-center justify-between"><div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60"><MdAccessTime /> {new Date(alert.timestamp).toLocaleDateString()}</div>{getStatusBadge(alert.status)}</div>
                           </div>
                         </div>
-                      ))
-                    )}
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
             </div>
-          </>
+          </div>
         )}
       </div>
-      
-      {/* Map and details container */}
-      <div className="flex-1 flex flex-col relative">
-        {/* Map toolbar */}
-        <div className="bg-white p-2 border-b border-gray-200 flex items-center">
-          {!showSidebar && (
-            <button 
-              className="p-2 hover:bg-gray-100 rounded-lg mr-2 transition-colors"
-              onClick={() => setShowSidebar(true)}
-              title="Show sidebar"
-            >
-              <MdChevronRight className="text-xl text-gray-700" />
-            </button>
-          )}
-          
-          <div className="flex-1 text-sm font-medium text-gray-700 ml-2">
-            Virunga National Park Region
+
+      <div className="flex-1 flex flex-col relative bg-muted/10 overflow-hidden">
+        <div className="absolute top-6 left-6 right-6 z-[9999] flex justify-between items-center pointer-events-none">
+          <div className="flex items-center gap-3 pointer-events-auto">
+            {!showSidebar && (
+              <button
+                className="group flex items-center bg-primary rounded-2xl shadow-[0_20px_50px_rgba(82,133,64,0.3)] hover:scale-105 active:scale-95 transition-all duration-500 overflow-hidden pr-6"
+                onClick={() => setShowSidebar(true)}
+              >
+                <div className="w-14 h-14 bg-white/20 flex items-center justify-center group-hover:bg-white/30 transition-colors">
+                  <MdChevronRight className="text-3xl text-white" />
+                </div>
+                <div className="pl-4 text-left">
+                  <p className="text-[8px] font-black text-white/50 uppercase tracking-[0.3em] leading-none mb-1">Unlock Data</p>
+                  <p className="text-[11px] font-black text-white uppercase tracking-widest leading-none">Open Explorer</p>
+                </div>
+              </button>
+            )}
+            <div className="glass px-6 py-4 rounded-2xl flex items-center gap-4 shadow-2xl border-white/50 backdrop-blur-xl">
+              <div className="relative flex h-3 w-3">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-success shadow-sm"></span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground leading-none mb-1">Sector 7 Uplink</span>
+                <span className="text-[9px] font-bold text-primary/60 uppercase leading-none">Live Telemetry Feed</span>
+              </div>
+            </div>
           </div>
-          
-          <div className="flex items-center">
-            <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-700 mr-1" title="Download map data">
-              <MdOutlineSaveAlt />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-700 mr-1" title="Share this view">
-              <MdOutlineShare />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-700 mr-1" title="Analytics">
-              <MdOutlineAnalytics />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-700" title="Settings">
-              <MdOutlineSettings />
-            </button>
+          <div className="flex items-center gap-3 pointer-events-auto">
+            <div className="flex glass p-1.5 rounded-2xl border-white/50 shadow-xl">
+              <button className="w-10 h-10 rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary"><MdDownload className="text-xl" /></button>
+              <button className="w-10 h-10 rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary"><MdOutlineShare className="text-xl" /></button>
+              <button className="w-10 h-10 rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary"><MdOutlineSettings className="text-xl" /></button>
+            </div>
           </div>
         </div>
-        
-        {/* Map container */}
+
         <div className="flex-1 relative">
-          <MapContainer 
-            center={mapCenter} 
-            zoom={12} 
-            style={{ height: '100%', width: '100%' }}
-            zoomControl={false}
-            ref={mapRef}
-          >
-            {mapType === 'streets' && (
-              <TileLayer
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              />
-            )}
-            {mapType === 'satellite' && (
-              <TileLayer
-                url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-                attribution='&copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
-              />
-            )}
-            {mapType === 'terrain' && (
-              <TileLayer
-                url="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
-                attribution='Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="http://viewfinderpanoramas.org">SRTM</a> | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)'
-              />
-            )}
-            
+          <MapContainer center={mapCenter} zoom={12} style={{ height: '100%', width: '100%' }} zoomControl={false} ref={mapRef}>
+            {mapType === 'streets' && <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />}
+            {mapType === 'satellite' && <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution='Esri' />}
+            {mapType === 'terrain' && <TileLayer url="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png" attribution='OpenTopoMap' />}
             <GeoJSON data={protectedArea} style={protectedAreaStyle} />
-            
             {filteredAlerts.map((alert) => (
-              <Marker 
-                key={alert.id} 
-                position={[alert.location.lat, alert.location.lng]} 
-                icon={getAlertIcon(alert.type)}
-                eventHandlers={{
-                  click: () => {
-                    setSelectedAlert(alert);
-                  }
-                }}
-              >
-                <Popup>
-                  <div className="text-sm">
-                    <div className="font-semibold">{alert.region}</div>
-                    <div className="text-gray-700">{alert.description}</div>
-                  </div>
-                </Popup>
+              <Marker key={alert.id} position={[alert.location.lat, alert.location.lng]} icon={getAlertIcon(alert.type)} eventHandlers={{ click: () => setSelectedAlert(alert) }}>
+                <Popup className="premium-popup"><div className="p-1"><div className="font-black font-display uppercase text-[10px] text-primary mb-1">{alert.type} breach</div><div className="text-xs font-bold text-foreground mb-1">{alert.region}</div><div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{alert.description}"</div></div></Popup>
               </Marker>
             ))}
-            
             <LocateControl />
-            
-            <div className="leaflet-top leaflet-left" style={{ zIndex: 999, marginTop: '10px' }}>
-              <div className="leaflet-control leaflet-bar shadow-none">
-                <div className="bg-white rounded-md shadow p-1">
-                  <button 
-                    className="flex items-center justify-center w-8 h-8 rounded hover:bg-gray-100 transition-colors"
-                    onClick={() => mapRef.current?.zoomIn()}
-                    title="Zoom in"
-                  >
-                    <MdAdd className="text-gray-700" />
-                  </button>
-                  <button 
-                    className="flex items-center justify-center w-8 h-8 rounded hover:bg-gray-100 transition-colors"
-                    onClick={() => mapRef.current?.zoomOut()}
-                    title="Zoom out"
-                  >
-                    <MdRemove className="text-gray-700" />
-                  </button>
+            <div className="leaflet-top leaflet-right" style={{ zIndex: 999, marginTop: '100px', marginRight: '24px' }}>
+              <div className="leaflet-control leaflet-bar shadow-none border-none bg-transparent">
+                <div className="glass p-1.5 rounded-2xl flex flex-col gap-2 shadow-2xl border-white/50">
+                  <button className="w-10 h-10 rounded-xl hover:bg-white flex items-center justify-center text-foreground transition-all" onClick={() => mapRef.current?.zoomIn()}><MdAdd className="text-xl" /></button>
+                  <div className="h-[1px] bg-border/50 mx-2"></div>
+                  <button className="w-10 h-10 rounded-xl hover:bg-white flex items-center justify-center text-foreground transition-all" onClick={() => mapRef.current?.zoomOut()}><MdRemove className="text-xl" /></button>
                 </div>
               </div>
             </div>
           </MapContainer>
-          
-          {/* Alert detail panel (conditionally rendered) */}
+
           {selectedAlert && (
-            <div className="absolute top-4 right-4 w-80 bg-white rounded-lg shadow-lg overflow-hidden max-h-[calc(100%-2rem)] flex flex-col">
-              <div className={`${getAlertTypeColor(selectedAlert.type)} p-4 text-white`}>
-                <div className="flex justify-between items-start">
-                  <h3 className="font-semibold">{selectedAlert.region}</h3>
-                  <button 
-                    className="p-1 hover:bg-white/10 rounded-full transition-colors"
-                    onClick={() => setSelectedAlert(null)}
-                  >
-                    <MdClose />
-                  </button>
+            <div className="absolute top-24 right-6 w-96 glass-card shadow-[0_30px_100px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col z-[9999] border-white/40 animate-visible backdrop-blur-3xl">
+              <div className="relative h-44 overflow-hidden group">
+                <div className={`${getAlertTypeColor(selectedAlert.type)} absolute inset-0 opacity-80 mix-blend-multiply transition-opacity z-0`}></div>
+                <img src={`https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=400&q=60`} alt={selectedAlert.type} className="w-full h-full object-cover z-[-1]" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent z-10"></div>
+                <div className="absolute inset-0 p-8 flex flex-col justify-end z-20">
+                  <div className="flex justify-between items-start mb-2"><div className={`p-2.5 rounded-2xl bg-white shadow-xl text-2xl group-hover:scale-110 transition-transform ${getAlertTypeColor(selectedAlert.type).replace('bg-', 'text-')}`}>{getAlertTypeIcon(selectedAlert.type)}</div><button className="w-10 h-10 rounded-2xl glass flex items-center justify-center text-white hover:bg-white hover:text-primary transition-all shadow-xl" onClick={() => setSelectedAlert(null)}><MdClose className="text-xl" /></button></div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/70 mb-1">{selectedAlert.type} vector detected</p>
+                  <h3 className="text-2xl font-black font-display text-white m-0 uppercase tracking-tight">{selectedAlert.region}</h3>
                 </div>
-                <p className="text-sm text-white/90 mt-1">{selectedAlert.description}</p>
               </div>
-              
-              <div className="p-4 overflow-y-auto">
-                <div className="flex items-center justify-between mb-4">
-                  {getStatusBadge(selectedAlert.status)}
-                  <div className="flex items-center text-xs">
-                    <div className={`w-2 h-2 rounded-full ${getSeverityColor(selectedAlert.severity)} mr-1`}></div>
-                    <span className="capitalize text-gray-700">{selectedAlert.severity} severity</span>
-                  </div>
+              <div className="p-8 space-y-6 max-h-[50vh] overflow-y-auto custom-scrollbar">
+                <div className="flex items-center justify-between">{getStatusBadge(selectedAlert.status)}<div className="flex items-center gap-2"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Impact</span><div className="flex gap-0.5">{[1, 2, 3, 4, 5].map(i => <div key={i} className={`w-1.5 h-3 rounded-full ${i <= (selectedAlert.threatLevel / 2) ? getSeverityColor(selectedAlert.severity) : 'bg-muted'}`}></div>)}</div></div></div>
+                <div className="bg-muted/30 p-5 rounded-3xl border border-border/50"><p className="text-sm font-medium leading-relaxed m-0 italic text-foreground text-center">"{selectedAlert.description}"</p></div>
+                <div className="grid grid-cols-2 gap-6">
+                  <div className="space-y-1"><span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground block">Verification</span><div className="flex items-center gap-2 text-xs font-bold leading-none"><MdAccessTime className="text-primary text-sm" /> {new Date(selectedAlert.timestamp).toLocaleTimeString()}</div></div>
+                  <div className="space-y-1"><span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground block">Affected Area</span><div className="flex items-center gap-2 text-xs font-bold leading-none"><MdZoomOutMap className="text-primary text-sm" /> {selectedAlert.affectedArea}</div></div>
+                  <div className="space-y-1"><span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground block">Ecosystem</span><div className="flex items-center gap-2 text-xs font-bold leading-none capitalize"><MdOutlineForest className="text-primary text-sm" /> {selectedAlert.ecosystemType}</div></div>
+                  <div className="space-y-1"><span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground block">Telemetry</span><div className="flex items-center gap-2 text-xs font-bold leading-none"><MdOutlineAnalytics className="text-primary text-sm" /> Signal Active</div></div>
                 </div>
-                
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-4">
-                  <div>
-                    <span className="text-gray-500 block text-xs">Date Reported</span>
-                    <span className="font-medium">{selectedAlert.dateReported}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500 block text-xs">Affected Area</span>
-                    <span className="font-medium">{selectedAlert.affectedArea}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500 block text-xs">Ecosystem</span>
-                    <span className="font-medium capitalize">{selectedAlert.ecosystemType}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500 block text-xs">Threat Level</span>
-                    <div className="w-full bg-gray-200 rounded-full h-2 mt-1">
-                      <div 
-                        className={`h-2 rounded-full ${getSeverityColor(selectedAlert.severity)}`} 
-                        style={{ width: `${(selectedAlert.threatLevel / 10) * 100}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                </div>
-                
-                {selectedAlert.images && selectedAlert.images.length > 0 && (
-                  <div className="mb-4">
-                    <span className="text-gray-500 block text-xs mb-1">Imagery</span>
-                    <div className="rounded-lg overflow-hidden border border-gray-200">
-                      <img 
-                        src={selectedAlert.images[0]} 
-                        alt={selectedAlert.type} 
-                        className="w-full h-32 object-cover"
-                      />
-                    </div>
-                  </div>
-                )}
-                
-                <div className="flex justify-between">
-                  <button className="text-xs bg-primary text-white rounded-md px-3 py-1.5 flex items-center">
-                    <MdInfoOutline className="mr-1" /> Details
-                  </button>
-                  <button className="text-xs bg-gray-100 text-gray-700 rounded-md px-3 py-1.5 flex items-center">
-                    <MdOutlineShare className="mr-1" /> Share
-                  </button>
-                  <button className="text-xs bg-gray-100 text-gray-700 rounded-md px-3 py-1.5 flex items-center">
-                    <MdOutlineHelp className="mr-1" /> Report
-                  </button>
+                <div className="flex gap-3 pt-4 border-t border-border/50">
+                  <button className="flex-1 btn-premium py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest">Full Telemetry</button>
+                  <button className="w-12 h-12 glass rounded-2xl flex items-center justify-center text-primary transition-all hover:bg-white shadow-sm"><MdShare className="text-xl" /></button>
                 </div>
               </div>
             </div>
@@ -876,4 +448,4 @@ const Map = () => {
   );
 };
 
-export default Map; 
+export default Map;

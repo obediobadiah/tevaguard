@@ -1,139 +1,205 @@
-import React from 'react';
-import { 
-  MdWarning, 
-  MdLocalFireDepartment, 
-  MdOutlineForest, 
-  MdWater, 
-  MdWbSunny, 
-  MdPets,
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  MdWarning,
+  MdOutlineForest,
   MdPerson,
   MdLocationOn,
   MdOutlineCalendarToday,
-  MdOutlineReportProblem
+  MdOutlineReportProblem,
+  MdChevronRight,
+  MdInsertDriveFile
 } from 'react-icons/md';
+import { reportAPI } from '../utils/api';
 
 const RecentReports = () => {
-  // Mock data for recent reports
-  const reports = [
-    {
-      id: 1,
-      type: 'deforestation',
-      description: 'Logging activity observed near protected forest boundary',
-      location: 'Eastern Virunga National Park',
-      submittedBy: 'Park Ranger',
-      timestamp: '2023-07-14T15:30:00Z',
-      status: 'investigating',
-      imageUrl: 'https://images.unsplash.com/photo-1601325979883-steadlast85?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80'
-    },
-    {
-      id: 2,
-      type: 'pollution',
-      description: 'Chemical waste dumping in river tributary',
-      location: 'Rutshuru River',
-      submittedBy: 'Local Resident',
-      timestamp: '2023-07-13T09:45:00Z',
-      status: 'confirmed',
-      imageUrl: 'https://images.unsplash.com/photo-1620286708978-2424a860132c?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80'
-    },
-    {
-      id: 3,
-      type: 'fire',
-      description: 'Small fire spotted in grassland area',
-      location: 'Southern Virunga',
-      submittedBy: 'Volunteer',
-      timestamp: '2023-07-12T18:20:00Z',
-      status: 'resolved',
-      imageUrl: 'https://images.unsplash.com/photo-1567774848-4c9ed9300b11?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80'
-    }
-  ];
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const getStatusClass = (status) => {
+  // Mock data function
+  const getMockReports = () => {
+    return [
+      {
+        id: 1,
+        report_type: 'monthly_summary',
+        title: 'Monthly Summary Report',
+        description: 'Overview of all environmental alerts for the month',
+        created_at: new Date().toISOString(),
+        status: 'completed',
+        created_by_id: 1
+      },
+      {
+        id: 2,
+        report_type: 'area_analysis',
+        title: 'Protected Area Analysis',
+        description: 'Analysis of Virunga National Park ecosystem',
+        created_at: new Date(Date.now() - 86400000).toISOString(),
+        status: 'processing',
+        created_by_id: 2
+      },
+      {
+        id: 3,
+        report_type: 'alert_trends',
+        title: 'Environmental Alert Trends',
+        description: 'Trend analysis of environmental alerts over time',
+        created_at: new Date(Date.now() - 172800000).toISOString(),
+        status: 'failed',
+        created_by_id: 1
+      }
+    ];
+  };
+
+  useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        setLoading(true);
+
+        try {
+          // Try to fetch reports from API
+          const response = await reportAPI.getReportTemplates();
+
+          if (Array.isArray(response.data)) {
+            setReports(response.data.slice(0, 3));
+          } else if (response.data && typeof response.data === 'object') {
+            const data = response.data.items || response.data.reports || response.data.data;
+            if (Array.isArray(data)) {
+              setReports(data.slice(0, 3));
+            } else {
+              setReports(getMockReports());
+            }
+          } else {
+            setReports(getMockReports());
+          }
+        } catch (err) {
+          setReports(getMockReports());
+        }
+        setError(null);
+      } catch (err) {
+        setError('Failed to load reports');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchReports();
+  }, []);
+
+  const getStatusConfig = (status) => {
     switch (status) {
-      case 'investigating': return 'bg-warning/10 text-warning';
-      case 'confirmed': return 'bg-error/10 text-error';
-      case 'resolved': return 'bg-success/10 text-success';
-      default: return 'bg-gray-100 text-text-light';
+      case 'processing': return { bg: 'rgba(255,152,0,0.1)', color: '#ff9800', border: 'rgba(255,152,0,0.2)' };
+      case 'completed': return { bg: 'rgba(76,175,80,0.1)', color: '#4caf50', border: 'rgba(76,175,80,0.2)' };
+      case 'failed': return { bg: 'rgba(211,47,47,0.1)', color: '#d32f2f', border: 'rgba(211,47,47,0.2)' };
+      default: return { bg: 'rgba(0,0,0,0.05)', color: '#666', border: 'rgba(0,0,0,0.1)' };
     }
   };
 
   const getTypeIcon = (type) => {
     switch (type) {
-      case 'fire': 
-        return <MdLocalFireDepartment className="text-error text-xl" />;
-      case 'deforestation': 
-        return <MdOutlineForest className="text-warning text-xl" />;
-      case 'pollution': 
-        return <MdWater className="text-info text-xl" />;
-      case 'drought': 
-        return <MdWbSunny className="text-warning text-xl" />;
-      case 'poaching':
-        return <MdPets className="text-secondary text-xl" />;
-      default: 
-        return <MdWarning className="text-warning text-xl" />;
+      case 'monthly_summary': return <MdInsertDriveFile />;
+      case 'area_analysis': return <MdLocationOn />;
+      case 'alert_trends': return <MdOutlineReportProblem />;
+      case 'ecosystem_health': return <MdOutlineForest />;
+      default: return <MdInsertDriveFile />;
     }
   };
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        {[...Array(3)].map((_, i) => (
+          <div key={i} className="animate-pulse h-20 rounded-2xl bg-gray-100"></div>
+        ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center rounded-3xl bg-red-50 border border-red-100">
+        <MdWarning className="text-3xl mb-2 mx-auto text-red-500" />
+        <p className="font-bold text-sm text-red-600">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
       {reports.length === 0 ? (
-        <div className="flex flex-col justify-center items-center h-40 text-text-light">
-          <MdOutlineReportProblem className="text-3xl mb-2 opacity-30" />
-          <p>No recent reports</p>
+        <div className="p-12 text-center rounded-3xl bg-gray-50 border border-dashed border-gray-200">
+          <MdOutlineReportProblem className="text-4xl mb-3 mx-auto text-gray-400" />
+          <p className="text-sm font-semibold text-gray-500">No intelligence reports archived yet.</p>
         </div>
       ) : (
-        reports.map((report) => (
-          <div key={report.id} className="bg-white border border-border rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow group">
-            <div className="flex">
-              {/* Optional thumbnail image */}
-              {report.imageUrl && (
-                <div className="hidden md:block w-24 h-auto bg-cover bg-center" style={{ backgroundImage: `url(${report.imageUrl})` }}></div>
-              )}
-              
-              {/* Content */}
-              <div className="flex-1 p-4">
-                <div className="flex justify-between items-start mb-3">
-                  <div className="flex items-center">
-                    <div className="p-2 bg-gray-50 rounded-lg mr-3">
-                      {getTypeIcon(report.type)}
-                    </div>
-                    <div>
-                      <h4 className="font-medium capitalize">{report.type}</h4>
-                      <p className="text-text-light text-sm">{report.description}</p>
-                    </div>
-                  </div>
-                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${getStatusClass(report.status)}`}>
-                    {report.status}
-                  </span>
+        reports.map((report) => {
+          const status = getStatusConfig(report.status);
+          return (
+            <Link to={`/reports/${report.id}`} key={report.id} className="block no-underline group transition-all duration-300">
+              <div
+                className="flex items-center gap-5 p-5 rounded-2xl transition-all duration-300"
+                style={{
+                  background: 'white',
+                  border: '1px solid var(--border)',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.borderColor = 'var(--primary)';
+                  e.currentTarget.style.boxShadow = '0 12px 30px rgba(82,133,64,0.08)';
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.borderColor = 'var(--border)';
+                  e.currentTarget.style.boxShadow = 'none';
+                  e.currentTarget.style.transform = 'translateY(0)';
+                }}
+              >
+                {/* Icon Circle */}
+                <div className="w-13 h-13 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0 transition-all duration-300 group-hover:scale-110"
+                  style={{
+                    width: '3.25rem', height: '3.25rem',
+                    background: 'rgba(82,133,64,0.08)',
+                    color: 'var(--primary)'
+                  }}>
+                  {getTypeIcon(report.report_type)}
                 </div>
-                
-                <div className="flex flex-wrap text-xs text-text-light">
-                  <div className="mr-4 flex items-center">
-                    <MdLocationOn className="mr-1" />
-                    {report.location}
+
+                {/* Content */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-center gap-3 mb-1">
+                    <h4 className="text-base font-black font-display text-foreground group-hover:text-primary transition-colors truncate">
+                      {report.title}
+                    </h4>
+                    <span className="text-[9px] px-2 py-0.5 rounded-lg font-black uppercase tracking-widest border flex-shrink-0"
+                      style={{ background: status.bg, color: status.color, borderColor: status.border }}>
+                      {report.status}
+                    </span>
                   </div>
-                  <div className="mr-4 flex items-center">
-                    <MdPerson className="mr-1" />
-                    {report.submittedBy}
+                  <p className="text-xs text-muted-foreground line-clamp-1 mb-2 font-medium">
+                    {report.description}
+                  </p>
+
+                  <div className="flex items-center gap-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                    <div className="flex items-center gap-1.5">
+                      <MdOutlineCalendarToday className="text-sm opacity-70" />
+                      {new Date(report.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    </div>
+                    <div className="flex items-center gap-1.5 border-l pl-3 border-border">
+                      <MdPerson className="text-sm opacity-70" />
+                      Analyst #{report.created_by_id}
+                    </div>
                   </div>
-                  <div className="flex items-center">
-                    <MdOutlineCalendarToday className="mr-1" />
-                    {new Date(report.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                  </div>
+                </div>
+
+                {/* Arrow */}
+                <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <MdChevronRight className="text-2xl text-primary" />
                 </div>
               </div>
-              
-              {/* Accent bar for status */}
-              <div className={`w-1 ${
-                report.status === 'investigating' ? 'bg-warning' : 
-                report.status === 'confirmed' ? 'bg-error' : 
-                report.status === 'resolved' ? 'bg-success' : 'bg-gray-300'
-              }`}></div>
-            </div>
-          </div>
-        ))
+            </Link>
+          );
+        })
       )}
     </div>
   );
 };
 
-export default RecentReports; 
+export default RecentReports;

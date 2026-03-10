@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 import sys
 import os
+from sqlalchemy.exc import IntegrityError
 
 # Add the parent directory to path so we can import modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -14,6 +15,7 @@ from db.database import engine, Base, SessionLocal
 from models.user.user import User, UserPreference
 from models.alert.alert import Alert
 from models.ecosystem.protected_area import ProtectedArea
+from models.report.report import Report
 
 # Create password hash
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -25,6 +27,28 @@ def seed_database():
     db = SessionLocal()
     
     try:
+        # Check if data already exists
+        existing_users = db.query(User).count()
+        existing_areas = db.query(ProtectedArea).count()
+        
+        if existing_users > 0 and existing_areas > 0:
+            print(f"Database already contains {existing_users} users and {existing_areas} protected areas.")
+            print("Do you want to reset and re-seed the database? (y/n)")
+            response = input().strip().lower()
+            
+            if response != 'y':
+                print("Seeding canceled.")
+                return
+            
+            # Delete existing data
+            print("Deleting existing data...")
+            db.query(Report).delete()
+            db.query(Alert).delete()
+            db.query(UserPreference).delete()
+            db.query(User).delete()
+            db.query(ProtectedArea).delete()
+            db.commit()
+        
         # Create sample users
         admin_user = User(
             username="admin",
@@ -228,7 +252,7 @@ def seed_database():
         db.add_all(protected_areas)
         db.commit()
         
-        # Create sample alerts
+        # Define alert types and metadata
         alert_types = ["fire", "deforestation", "pollution", "poaching"]
         severities = ["low", "medium", "high"]
         statuses = ["active", "investigating", "verified", "resolved"]
@@ -384,8 +408,86 @@ def seed_database():
         db.add_all(alerts)
         db.commit()
         
-        print(f"Database seeded successfully with {len(protected_areas)} protected areas and {len(alerts)} alerts!")
+        # Create sample reports
+        reports = []
+        report_types = ["monthly_summary", "area_analysis", "alert_trends", "ecosystem_health"]
+        report_statuses = ["processing", "completed", "failed"]
+        report_formats = ["pdf", "csv", "json"]
         
+        # Create reports for each user
+        for user in [admin_user, ranger_user, scientist_user]:
+            # Create 3-5 reports for each user
+            num_reports = random.randint(3, 5)
+            for i in range(num_reports):
+                # Randomize report data
+                report_type = random.choice(report_types)
+                status = random.choice(report_statuses)
+                file_format = random.choice(report_formats)
+                
+                # Randomize dates
+                days_ago = random.randint(0, 30)
+                created_at = datetime.utcnow() - timedelta(days=days_ago)
+                start_date = created_at - timedelta(days=random.randint(30, 90))
+                end_date = created_at - timedelta(days=1)
+                
+                # Get title based on report type
+                title_map = {
+                    "monthly_summary": "Monthly Summary Report",
+                    "area_analysis": "Protected Area Analysis",
+                    "alert_trends": "Environmental Alert Trends",
+                    "ecosystem_health": "Ecosystem Health Assessment"
+                }
+                title = title_map.get(report_type, "Custom Report")
+                
+                # Create parameters JSON
+                area = random.choice(protected_areas)
+                parameters = {
+                    "start_date": start_date.isoformat(),
+                    "end_date": end_date.isoformat(),
+                    "area_id": area.id,
+                    "alert_types": random.sample(["fire", "deforestation", "pollution", "poaching"], k=random.randint(1, 4)),
+                    "include_charts": random.choice([True, False])
+                }
+                
+                # Add file path for completed reports
+                file_path = None
+                if status == "completed":
+                    file_path = f"/reports/{report_type}_{created_at.strftime('%Y%m%d%H%M%S')}_{user.id}.{file_format}"
+                
+                # Create description based on report type
+                descriptions = {
+                    "monthly_summary": f"Monthly summary of environmental alerts for {start_date.strftime('%B %Y')}",
+                    "area_analysis": f"Detailed analysis of {area.name}",
+                    "alert_trends": f"Trend analysis of environmental alerts from {start_date.strftime('%B %d, %Y')} to {end_date.strftime('%B %d, %Y')}",
+                    "ecosystem_health": f"Health assessment of {area.ecosystem_types.split(',')[0]} ecosystem"
+                }
+                description = descriptions.get(report_type, "Custom report analysis")
+                
+                # Create report
+                report = Report(
+                    report_type=report_type,
+                    title=title,
+                    description=description,
+                    parameters=json.dumps(parameters),
+                    start_date=start_date,
+                    end_date=end_date,
+                    created_by_id=user.id,
+                    created_at=created_at,
+                    status=status,
+                    file_format=file_format,
+                    file_path=file_path
+                )
+                
+                reports.append(report)
+        
+        db.add_all(reports)
+        db.commit()
+        
+        print(f"Database seeded successfully with {len(protected_areas)} protected areas, {len(alerts)} alerts, and {len(reports)} reports!")
+        
+    except IntegrityError as e:
+        print(f"Error seeding database (IntegrityError): {e}")
+        db.rollback()
     except Exception as e:
         print(f"Error seeding database: {e}")
         db.rollback()

@@ -38,6 +38,7 @@ coverage/
 
 # Frontend build
 frontend/build/
+static/static/
 
 # IDE
 .idea/
@@ -47,4 +48,7 @@ frontend/build/
 
 # Database
 *.sqlite3
-*.db 
+*.db
+
+# Source Maps
+*.map 
