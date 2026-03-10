@@ -27,95 +27,116 @@ const Sidebar = ({ currentPath }) => {
 
   return (
     <aside className="sidebar-premium overflow-y-auto no-scrollbar">
-      {/* Brand area */}
-      <div className="mb-2">
-        <Link to="/" className="flex flex-col gap-1 items-center no-underline group">
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center group-hover:scale-105 transition-transform duration-500 py-10">
-            <img src="/images/tevaguard-logo.svg" alt="TevaGuard" className="w-20 h-20 object-contain" />
+      {/* Brand area - Hidden on mobile/tablet */}
+      <div className="mb-6 hidden lg:block">
+        <Link to="/" className="flex flex-col gap-2 items-center no-underline group">
+          <div className="w-16 h-16 rounded-[2rem] bg-white shadow-xl flex items-center justify-center group-hover:scale-105 group-hover:shadow-primary/20 transition-all duration-500 border border-primary/5">
+            <img src="/images/tevaguard-logo.svg" alt="TevaGuard" className="w-10 h-10 object-contain" />
           </div>
-          <div className="text-center mt-3">
+          <div className="text-center mt-2">
             <h1 className="text-xl font-black text-foreground tracking-tighter uppercase leading-none font-display">
-              TEVA<span className="text-primary">GUARD</span>
+              TEVA<span className="text-primary italic">GUARD</span>
             </h1>
-            <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.3em] mt-1 ml-1 opacity-60">
-              Ecosystem Shield
+            <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.4em] mt-1.5 ml-1 opacity-50">
+              Surveillance Core
             </p>
           </div>
         </Link>
       </div>
 
-      {/* Main Navigation */}
-      <nav className="flex flex-col gap-8">
-        <div>
-          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 pl-4 opacity-50">
-            Main Interface
+      {/* Navigation */}
+      <nav className="flex flex-col lg:gap-8 w-full">
+        <div className="w-full">
+          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 pl-4 opacity-40 hidden lg:block">
+            Mission Directives
           </p>
-          <div className="space-y-1.5">
+          {/* Mobile view merged for bottom bar */}
+          <div className="flex lg:hidden w-full justify-around items-center">
+            {[...mainNav, ...secondaryNav].map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`nav-link-premium group relative ${currentPath === item.path ? 'active' : ''}`}
+                title={item.label}
+              >
+                <span className="text-xl relative z-10 transition-transform group-hover:scale-110">{item.icon}</span>
+                {currentPath === item.path && (
+                  <div className="absolute inset-0 bg-primary/10 rounded-2xl lg:hidden blur-xl animate-pulse"></div>
+                )}
+              </Link>
+            ))}
+          </div>
+
+          {/* Desktop view - Mission Directives */}
+          <div className="hidden lg:flex flex-col space-y-1.5 w-full">
             {mainNav.map((item) => (
               <Link
                 key={item.path}
                 to={item.path}
-                className={`nav-link-premium ${currentPath === item.path ? 'active' : ''}`}
+                className={`nav-link-premium group relative ${currentPath === item.path ? 'active' : ''}`}
+                title={item.label}
               >
-                <span className="text-xl">{item.icon}</span>
-                <span>{item.label}</span>
+                <span className="text-xl relative z-10 transition-transform group-hover:scale-110">{item.icon}</span>
+                <span className="relative z-10">{item.label}</span>
               </Link>
             ))}
           </div>
         </div>
 
-        <div>
-          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 pl-4 opacity-50">
-            Resources
+        {/* Desktop view - Intelligence section */}
+        <div className="w-full hidden lg:block">
+          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 pl-4 opacity-40">
+            Intelligence
           </p>
           <div className="space-y-1.5">
             {secondaryNav.map((item) => (
               <Link
                 key={item.path}
                 to={item.path}
-                className={`nav-link-premium ${currentPath === item.path ? 'active' : ''}`}
+                className={`nav-link-premium group ${currentPath === item.path ? 'active' : ''}`}
               >
-                <span className="text-xl">{item.icon}</span>
-                <span>{item.label}</span>
+                <span className="text-xl group-hover:scale-110 transition-transform">{item.icon}</span>
+                <span className="font-bold">{item.label}</span>
               </Link>
             ))}
           </div>
         </div>
       </nav>
 
-      {/* Status Footer Card */}
-      <div className="mt-auto">
-        <div className="relative p-6 rounded-[2rem] overflow-hidden group">
-          {/* Background decorative elements */}
-          <div className="absolute inset-0 bg-primary/5 group-hover:bg-primary/10 transition-colors duration-500"></div>
-          <div className="absolute -right-4 -top-4 w-16 h-16 bg-primary/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-700"></div>
+      {/* Status Footer - Hidden on mobile */}
+      <div className="mt-auto hidden lg:block pt-6">
+        <div className="relative p-6 rounded-[2.5rem] bg-slate-900 overflow-hidden group border border-white/5">
+          <div className="absolute -right-4 -top-4 w-20 h-20 bg-primary/20 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-1000"></div>
 
           <div className="relative z-10">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center text-primary shadow-sm">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-8 h-8 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
                 <MdOutlineShield className="text-lg" />
               </div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-primary">Secure Node</span>
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-white block">Uplink State</span>
+                <span className="text-[8px] font-bold text-primary uppercase">Authenticated</span>
+              </div>
             </div>
 
             <div className="space-y-3">
-              <div className="flex justify-between items-center text-[10px] font-bold">
-                <span className="text-muted-foreground uppercase">Stability</span>
+              <div className="flex justify-between items-center text-[10px] font-black">
+                <span className="text-white/40 uppercase tracking-widest">Network Stability</span>
                 <span className="text-primary">99.9%</span>
               </div>
-              <div className="h-1 w-full bg-primary/10 rounded-full overflow-hidden">
-                <div className="h-full bg-primary w-[90%] rounded-full"></div>
+              <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                <div className="h-full bg-primary w-[94%] rounded-full shadow-[0_0_8px_rgba(var(--primary-rgb),0.5)]"></div>
               </div>
             </div>
 
-            <button className="w-full mt-5 py-2.5 rounded-xl bg-white text-primary text-[10px] font-black uppercase tracking-widest shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
-              System Logs
+            <button className="w-full mt-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white text-[9px] font-black uppercase tracking-[0.2em] border border-white/10 transition-all">
+              Security Protocol
             </button>
           </div>
         </div>
 
-        <p className="text-center text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-6 opacity-40">
-          v1.0.48-Beta <br /> 2026 TevaGuard Core
+        <p className="text-center text-[8px] font-black text-muted-foreground uppercase tracking-[0.3em] mt-8 opacity-40">
+          v1.0.48-Beta <br /> TevaGuard Sentinel
         </p>
       </div>
     </aside>

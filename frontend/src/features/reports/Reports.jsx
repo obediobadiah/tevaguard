@@ -16,7 +16,8 @@ import {
   MdInfo,
   MdNotificationsActive,
   MdOutlineAnalytics,
-  MdChevronRight
+  MdChevronRight,
+  MdFilterList
 } from 'react-icons/md';
 
 const Reports = () => {
@@ -25,7 +26,8 @@ const Reports = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [filterType, setFilterType] = useState('all');
+  const [filterStatus, setFilterStatus] = useState('all');
 
   useEffect(() => {
     const fetchReports = async () => {
@@ -40,7 +42,7 @@ const Reports = () => {
               status: 'verified',
               severity: 'high',
               timestamp: new Date(Date.now() - 1800000).toISOString(),
-              reporter: 'Park Ranger Delta'
+              reporter_name: 'Park Ranger Delta'
             },
             {
               id: 2,
@@ -50,7 +52,7 @@ const Reports = () => {
               status: 'under_investigation',
               severity: 'medium',
               timestamp: new Date(Date.now() - 86400000).toISOString(),
-              reporter: 'Field Scout 7'
+              reporter_name: 'Field Scout 7'
             },
             {
               id: 3,
@@ -60,7 +62,7 @@ const Reports = () => {
               location: { name: 'Eastern River Basin', lat: -1.6934, lng: 29.2586 },
               status: 'pending',
               timestamp: new Date(Date.now() - 172800000).toISOString(),
-              reporter: 'Bio-Sentinel Node'
+              reporter_name: 'Bio-Sentinel Node'
             },
             {
               id: 4,
@@ -70,7 +72,7 @@ const Reports = () => {
               location: { name: 'Southern Wildlife Path', lat: -1.6534, lng: 29.2186 },
               status: 'verified',
               timestamp: new Date(Date.now() - 259200000).toISOString(),
-              reporter: 'Alpha Vanguard'
+              reporter_name: 'Alpha Vanguard'
             },
             {
               id: 5,
@@ -80,7 +82,7 @@ const Reports = () => {
               location: { name: 'Central Visitor Area', lat: -1.6734, lng: 29.2386 },
               status: 'resolved',
               timestamp: new Date(Date.now() - 345600000).toISOString(),
-              reporter: 'Sector Liaison'
+              reporter_name: 'Sector Liaison'
             },
           ];
 
@@ -102,10 +104,18 @@ const Reports = () => {
       report.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
       report.location.name.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesFilter = filter === 'all' || report.type === filter || report.status === filter;
+    const matchesType = filterType === 'all' || report.type === filterType;
+    const matchesStatus = filterStatus === 'all' || report.status === filterStatus;
 
-    return matchesSearch && matchesFilter;
+    return matchesSearch && matchesType && matchesStatus;
   });
+
+  const summaryStats = [
+    { label: 'Total Intel', value: reports.length, icon: <MdOutlineAnalytics className="text-xl" />, color: 'text-primary' },
+    { label: 'Thermal Events', value: reports.filter(r => r.type === 'fire').length, icon: <MdLocalFireDepartment className="text-xl" />, color: 'text-error' },
+    { label: 'Bio-Breach', value: reports.filter(r => r.type === 'poaching').length, icon: <MdPets className="text-xl" />, color: 'text-secondary' },
+    { label: 'In Analysis', value: reports.filter(r => r.status === 'pending').length, icon: <MdAccessTime className="text-xl" />, color: 'text-info' },
+  ];
 
   const getReportTypeIcon = (type, size = 'normal') => {
     const className = size === 'large' ? 'text-3xl' : 'text-xl';
@@ -160,142 +170,144 @@ const Reports = () => {
   }
 
   return (
-    <div className="space-y-10 pb-12">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 animate-visible">
+    <div className="space-y-6 lg:space-y-10 pb-12">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 animate-visible">
         <div>
-          <h1 className="text-3xl font-black font-display text-foreground tracking-tight mb-2 uppercase">
-            Field <span className="text-primary">Intelligence</span>
-          </h1>
-          <p className="text-muted-foreground font-medium">Archive of satellite and community verified environmental incident reports</p>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
+            <p className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.4em] text-primary italic">Global Intelligence Feed</p>
+          </div>
+          <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Field <span className="text-primary italic">Intelligence</span> Reports</h1>
         </div>
         <button
           onClick={() => navigate('/reports/new')}
-          className="btn-premium py-3 px-8 rounded-2xl flex items-center gap-2 group shadow-xl shadow-primary/20"
+          className="w-full lg:w-auto btn-premium py-3.5 lg:py-4 px-8 lg:px-10 rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-primary/20 flex items-center justify-center gap-3 group active:scale-95 transition-all"
         >
-          <MdAdd className="text-xl group-hover:rotate-90 transition-transform" />
-          <span className="uppercase tracking-widest text-xs font-black">Submit Intelligence</span>
+          <MdAdd className="text-xl lg:text-2xl group-hover:rotate-90 transition-transform duration-500" />
+          Submit New Intel
         </button>
       </div>
 
       {/* Summary Matrix Area */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-visible" style={{ animationDelay: '0.1s' }}>
-        {[
-          { label: 'Verified Cases', count: reports.filter(r => r.status === 'verified').length, icon: <MdVerified />, color: 'var(--success)' },
-          { label: 'Global Alerts', count: reports.length, icon: <MdNotificationsActive />, color: 'var(--primary)' },
-          { label: 'Active Scans', count: reports.filter(r => r.status === 'under_investigation').length, icon: <MdSearch />, color: 'var(--warning)' },
-          { label: 'Neutralized', count: reports.filter(r => r.status === 'resolved').length, icon: <MdInfo />, color: 'var(--info)' }
-        ].map((stat, idx) => (
-          <div key={idx} className="bg-white shadow-xl shadow-black/[0.02] p-6 rounded-[2rem] border border-border/10 flex items-center gap-4 group hover:scale-[1.02] transition-transform">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center text-xl transition-all group-hover:scale-110" style={{ backgroundColor: `${stat.color}10`, color: stat.color }}>
-              {stat.icon}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 animate-visible" style={{ animationDelay: '0.1s' }}>
+        {summaryStats.map((stat, index) => (
+          <div key={index} className="bg-white p-5 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] border border-border/50 shadow-xl shadow-black/[0.02] group hover:-translate-y-1 transition-all duration-500">
+            <div className="flex justify-between items-start mb-4 lg:mb-6">
+              <div className={`p-2.5 lg:p-3 rounded-xl lg:rounded-2xl bg-slate-50 ${stat.color} shadow-sm group-hover:scale-110 transition-transform`}>
+                {stat.icon}
+              </div>
+              <div className="h-1.5 w-8 lg:w-10 bg-slate-100 rounded-full overflow-hidden">
+                <div className={`h-full ${stat.color.replace('text-', 'bg-')} w-2/3 opacity-30`}></div>
+              </div>
             </div>
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">{stat.label}</p>
-              <h4 className="text-2xl font-black font-display text-foreground m-0">{stat.count}</h4>
+            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">{stat.label}</p>
+            <div className="flex items-baseline gap-2">
+              <h3 className="text-2xl lg:text-3xl font-black font-display text-foreground tracking-tight m-0">{stat.value}</h3>
+              <span className="text-[10px] font-black text-success uppercase">+{Math.floor(Math.random() * 10)}%</span>
             </div>
           </div>
         ))}
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-white shadow-xl shadow-black/[0.03] p-8 rounded-[2rem] border border-border/10 animate-visible" style={{ animationDelay: '0.2s' }}>
-        <div className="flex flex-col lg:flex-row md:items-center gap-6">
-          <div className="relative flex-1 group">
+      <div className="bg-white shadow-xl shadow-black/[0.03] p-5 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] border border-border/10 animate-visible" style={{ animationDelay: '0.2s' }}>
+        <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 items-center">
+          <div className="relative flex-1 w-full lg:w-auto">
+            <MdSearch className="absolute left-4 lg:left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-xl lg:text-2xl" />
             <input
               type="text"
-              placeholder="Query intelligence database..."
+              placeholder="Scan report database (location, type, description...)"
+              className="w-full bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-4 pl-12 lg:pl-16 pr-6 focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-medium transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-50 border border-border/50 rounded-2xl py-3.5 px-12 focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all shadow-sm font-medium"
             />
-            <MdSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-xl group-focus-within:text-primary transition-colors" />
           </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="flex items-center gap-2 text-[10px] font-black text-muted-foreground uppercase tracking-widest mr-2">
-              <MdFilterAlt className="text-lg text-primary/60" />
-              Sectors:
+          <div className="flex gap-3 lg:gap-4 w-full lg:w-auto">
+            <div className="relative flex-1 lg:flex-none">
+              <MdFilterList className="absolute left-4 top-1/2 -translate-y-1/2 text-primary" />
+              <select
+                className="w-full lg:w-auto bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-4 pl-10 pr-10 focus:ring-4 focus:ring-primary/10 text-[10px] lg:text-xs font-black uppercase tracking-widest appearance-none cursor-pointer"
+                value={filterType}
+                onChange={(e) => setFilterType(e.target.value)}
+              >
+                <option value="all">Every Vector</option>
+                <option value="fire">Thermal</option>
+                <option value="deforestation">Vegetation</option>
+                <option value="pollution">Chemical</option>
+                <option value="poaching">Biometry</option>
+              </select>
             </div>
-            <select
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              className="bg-slate-50 border border-border/50 rounded-2xl py-3 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-[10px] font-black uppercase tracking-widest appearance-none cursor-pointer hover:bg-white transition-all shadow-sm min-w-[200px]"
-            >
-              <option value="all">Global Matrix</option>
-              <option value="fire">Thermal Breach</option>
-              <option value="deforestation">Vegetation Extraction</option>
-              <option value="pollution">Liquid Contaminant</option>
-              <option value="poaching">Fauna Intrusion</option>
-              <option value="verified">Verified Intel</option>
-              <option value="under_investigation">Investigation Active</option>
-              <option value="pending">Awaiting Sync</option>
-              <option value="resolved">Neutralized Cases</option>
-            </select>
+            <div className="relative flex-1 lg:flex-none">
+              <select
+                className="w-full lg:w-auto bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 lg:px-8 focus:ring-4 focus:ring-primary/10 text-[10px] lg:text-xs font-black uppercase tracking-widest appearance-none cursor-pointer"
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+              >
+                <option value="all">Any Protocol</option>
+                <option value="pending">Analysis</option>
+                <option value="verified">Verified</option>
+                <option value="rejected">Discarded</option>
+              </select>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Intel Grid */}
       {filteredReports.length === 0 ? (
-        <div className="bg-white shadow-xl p-24 text-center rounded-[3rem] animate-visible border border-border/10" style={{ animationDelay: '0.3s' }}>
-          <div className="w-24 h-24 bg-muted/20 border border-dashed border-border/50 rounded-full flex items-center justify-center mx-auto mb-8 text-muted-foreground/30">
-            <MdInfo className="text-5xl" />
+        <div className="py-20 text-center animate-visible">
+          <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
+            <MdInfo className="text-4xl text-muted-foreground/30" />
           </div>
-          <h3 className="text-2xl font-black font-display text-foreground mb-4 uppercase tracking-tight">Archive Empty</h3>
-          <p className="text-muted-foreground mb-12 font-medium italic text-lg max-w-lg mx-auto">No records matching these encryption keys were found in the intelligence vault.</p>
-          <button
-            onClick={() => { setSearchTerm(''); setFilter('all'); }}
-            className="btn-outline !bg-muted/10 !border-none py-4 px-12 uppercase tracking-widest text-[11px] font-black rounded-2xl hover:!bg-muted"
-          >
-            Reset Master Matrix
-          </button>
+          <h3 className="text-xl font-black uppercase tracking-widest text-foreground">No reports detected</h3>
+          <p className="text-muted-foreground mt-2 font-medium">Clear your sensor filters to reset the scanner</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 animate-visible" style={{ animationDelay: '0.3s' }}>
-          {filteredReports.map(report => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 animate-visible" style={{ animationDelay: '0.3s' }}>
+          {filteredReports.map((report) => (
             <div
               key={report.id}
               onClick={() => navigate(`/reports/${report.id}`)}
-              className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.03)] rounded-[2.5rem] overflow-hidden group border border-border/10 hover:border-primary/30 hover:shadow-2xl hover:shadow-primary/5 transition-all duration-500 flex flex-col cursor-pointer relative"
+              className="group bg-white rounded-[2rem] lg:rounded-[2.5rem] overflow-hidden border border-border/30 hover:border-primary/50 shadow-2xl shadow-black/[0.02] hover:shadow-primary/5 transition-all duration-500 cursor-pointer relative"
             >
-              <div className="p-8 pb-4 border-b border-border/5 flex justify-between items-start bg-slate-50/30">
-                <div className="flex items-center gap-5">
-                  <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center shadow-xl group-hover:scale-110 group-hover:bg-primary group-hover:text-white transition-all duration-500">
-                    {getReportTypeIcon(report.type)}
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-black font-display text-foreground m-0 group-hover:text-primary transition-colors leading-tight mb-1 uppercase tracking-tight">
-                      {report.type} Transmission
-                    </h3>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <MdLocationOn className="text-primary text-lg" />
-                      <span className="text-[10px] font-black uppercase tracking-widest">{report.location.name}</span>
+              <div className="p-6 lg:p-10">
+                <div className="flex justify-between items-start mb-6 lg:mb-8">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-xl lg:rounded-2xl bg-slate-50 flex items-center justify-center text-2xl lg:text-3xl shadow-sm group-hover:scale-110 group-hover:rotate-3 transition-transform duration-500">
+                      {getReportTypeIcon(report.type)}
+                    </div>
+                    <div>
+                      <h3 className="text-lg lg:text-xl font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors">{report.type} protocol</h3>
+                      <div className="flex items-center gap-1.5 text-muted-foreground mt-1">
+                        <MdLocationOn className="text-primary text-sm lg:text-base" />
+                        <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest">{report.location.name}</span>
+                      </div>
                     </div>
                   </div>
+                  {getStatusBadge(report.status)}
                 </div>
-                {getStatusBadge(report.status)}
-              </div>
 
-              <div className="p-8 flex-1 flex flex-col">
-                <p className="text-muted-foreground text-sm font-medium leading-relaxed mb-8 flex-1 line-clamp-3 italic">
-                  "{report.description}"
-                </p>
+                <div className="relative p-5 lg:p-6 bg-slate-50/50 rounded-2xl lg:rounded-3xl border border-border/10 mb-6 lg:mb-8">
+                  <p className="text-xs lg:text-sm text-muted-foreground font-medium leading-relaxed m-0 line-clamp-2 italic">
+                    "{report.description}"
+                  </p>
+                </div>
 
-                <div className="grid grid-cols-2 gap-y-4 pt-8 border-t border-border/10">
-                  <div className="flex items-center gap-3 text-muted-foreground">
-                    <MdAccessTime className="text-xl text-primary/60" />
-                    <span className="text-[10px] font-black uppercase tracking-widest">{new Date(report.timestamp).toLocaleDateString()}</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-muted-foreground justify-end">
-                    <MdPerson className="text-xl text-primary/60" />
-                    <span className="text-[10px] font-black uppercase tracking-widest truncate max-w-[120px]">{report.reporter}</span>
-                  </div>
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-6 lg:pt-8 border-t border-border/50">
                   <div className="flex items-center gap-3">
-                    <div className={`w-2 h-2 rounded-full ${report.severity === 'high' ? 'bg-error animate-pulse' : report.severity === 'medium' ? 'bg-warning' : 'bg-info'}`}></div>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground line-clamp-1">{report.severity} Impact Level</span>
+                    <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-slate-900 flex items-center justify-center border-2 border-white shadow-lg overflow-hidden">
+                      <div className="w-full h-full bg-primary/20 flex items-center justify-center text-white text-[10px] lg:text-xs font-black">
+                        {report.reporter_name.charAt(0)}
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground m-0 leading-none mb-0.5">Tactical Officer</p>
+                      <p className="text-[10px] lg:text-xs font-bold text-foreground m-0 leading-none">{report.reporter_name}</p>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-end group-hover:translate-x-1 transition-transform">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-1">Open Logic <MdChevronRight className="text-lg" /></span>
+                  <div className="text-right">
+                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground m-0 leading-none mb-0.5">Timestamp</p>
+                    <p className="text-[10px] lg:text-xs font-bold text-foreground m-0 leading-none">{new Date(report.timestamp).toLocaleDateString()}</p>
                   </div>
                 </div>
               </div>
@@ -305,21 +317,31 @@ const Reports = () => {
       )}
 
       {/* Footer Insight */}
-      <div className="bg-white shadow-2xl p-12 rounded-[3.5rem] border border-border/10 relative overflow-hidden animate-visible" style={{ animationDelay: '0.4s' }}>
-        <div className="absolute top-0 right-0 w-1/3 h-full bg-gradient-to-l from-primary/[0.03] to-transparent"></div>
-        <div className="relative z-10 flex flex-col md:flex-row gap-10 items-center">
-          <div className="w-24 h-24 rounded-[2rem] bg-primary/5 flex items-center justify-center text-primary text-5xl flex-shrink-0 animate-pulse-soft">
-            <MdNotificationsActive />
-          </div>
-          <div className="text-center md:text-left flex-1">
-            <h4 className="text-3xl font-black font-display text-foreground mb-3 uppercase tracking-tight">Intelligence Matrix</h4>
-            <p className="text-muted-foreground font-medium leading-relaxed m-0 max-w-2xl text-lg italic">
-              "Every intelligence byte strengthens our biosystem firewall. Field operatives are requested to provide high-fidelity visual documentation for rapid confirmation."
+      <div className="bg-white shadow-2xl p-6 lg:p-12 rounded-[2rem] lg:rounded-[3.5rem] border border-border/10 relative overflow-hidden animate-visible" style={{ animationDelay: '0.4s' }}>
+        <div className="absolute top-0 right-0 w-48 lg:w-96 h-48 lg:h-96 bg-primary/5 rounded-full blur-[60px] lg:blur-[100px] -mr-24 lg:-mr-48 -mt-24 lg:-mt-48"></div>
+        <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12">
+          <div className="max-w-2xl text-center lg:text-left">
+            <div className="flex items-center justify-center lg:justify-start gap-3 mb-6">
+              <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl bg-primary flex items-center justify-center text-white shadow-xl shadow-primary/30">
+                <MdOutlineAnalytics className="text-xl lg:text-2xl" />
+              </div>
+              <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.4em] text-primary italic">Global Intelligence Node</h4>
+            </div>
+            <h2 className="text-2xl lg:text-4xl font-black font-display text-foreground uppercase tracking-tight mb-4 lg:mb-6 leading-tight">Crowdsourced <span className="text-primary italic">Planetary Monitoring</span></h2>
+            <p className="text-sm lg:text-lg text-muted-foreground font-medium leading-[1.7] m-0">
+              The TevaGuard intelligence feed aggregates real-time field data from thousands of designated sectors. Every update reinforces our planetary preservation matrix.
             </p>
           </div>
-          <button className="btn-premium py-4 px-12 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] shadow-xl shadow-primary/20 whitespace-nowrap">
-            Access Mainframe
-          </button>
+          <div className="flex gap-4 lg:gap-6 flex-wrap justify-center">
+            <div className="bg-slate-50 px-6 lg:px-10 py-5 lg:py-8 rounded-[1.5rem] lg:rounded-[2.5rem] border border-border/50 text-center hover:border-primary/30 transition-colors">
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Grid Uptime</p>
+              <p className="text-xl lg:text-3xl font-black font-display text-primary m-0 tracking-tight">99.9%</p>
+            </div>
+            <div className="bg-slate-900 px-6 lg:px-10 py-5 lg:py-8 rounded-[1.5rem] lg:rounded-[2.5rem] text-center shadow-2xl">
+              <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">Active Nodes</p>
+              <p className="text-xl lg:text-3xl font-black font-display text-white m-0 tracking-tight">12.4K</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>

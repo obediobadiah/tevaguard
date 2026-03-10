@@ -81,6 +81,10 @@ async def api_root():
 # Serve the React app and other static files
 @app.get("/{full_path:path}")
 async def serve_app(full_path: str):
+    # Prevent SPA fallback from capturing API routes
+    if full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="API route not found")
+    
     # 1. If the path is empty (root), serve index.html
     if not full_path:
         index_path = os.path.join("static", "index.html")

@@ -117,10 +117,6 @@ async def create_alert(
     # Convert the Pydantic model to dict and remove None values
     alert_data = alert.dict(exclude_unset=True)
     
-    # Handle the images list by converting to JSON
-    if "images" in alert_data and alert_data["images"] is not None:
-        alert_data["images"] = json.dumps(alert_data["images"])
-    
     # Create DB model
     db_alert = AlertModel(
         **alert_data,
@@ -152,17 +148,6 @@ async def update_alert(
     # Update fields from request
     update_data = alert_update.dict(exclude_unset=True)
     
-    # Handle the images list by converting to JSON
-    if "images" in update_data and update_data["images"] is not None:
-        update_data["images"] = json.dumps(update_data["images"])
-    
-    # Handle verification and resolution details
-    if "verification_details" in update_data and update_data["verification_details"] is not None:
-        update_data["verification_details"] = json.dumps(update_data["verification_details"])
-    
-    if "resolution_details" in update_data and update_data["resolution_details"] is not None:
-        update_data["resolution_details"] = json.dumps(update_data["resolution_details"])
-    
     for key, value in update_data.items():
         setattr(db_alert, key, value)
     
@@ -193,7 +178,7 @@ async def update_alert_status(
             "verificationDate": datetime.utcnow().isoformat(),
             "notes": status_update.notes
         }
-        db_alert.verification_details = json.dumps(verification_details)
+        db_alert.verification_details = verification_details
     
     elif status_update.status == "resolved":
         resolution_details = {
@@ -201,7 +186,7 @@ async def update_alert_status(
             "resolutionDate": datetime.utcnow().isoformat(),
             "notes": status_update.notes
         }
-        db_alert.resolution_details = json.dumps(resolution_details)
+        db_alert.resolution_details = resolution_details
     
     db.commit()
     db.refresh(db_alert)

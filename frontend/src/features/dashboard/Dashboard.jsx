@@ -116,13 +116,13 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="space-y-10 pb-20 relative">
+    <div className="space-y-6 lg:space-y-10 pb-20 relative">
       {/* Background Accent Blobs */}
       <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-[120px] pointer-events-none"></div>
       <div className="absolute bottom-[-5%] left-[-5%] w-[30%] h-[30%] bg-secondary/5 rounded-full blur-[100px] pointer-events-none"></div>
 
       {/* 1. Stats Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
         <StatCard title="Total Alerts" value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={8.5} />
         <StatCard title="Protected" value={stats.monitoredAreas} icon={<MdPublic />} link="/map" trend={2.1} />
         <StatCard title="Field Intel" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={15.3} />
@@ -131,47 +131,47 @@ const Dashboard = () => {
 
       {/* 2. Map Section - The "Centerpiece" */}
       <div className="animate-on-scroll">
-        <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4 mb-4 px-2">
+        <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-6 mb-4 px-2">
           <div>
             <div className="flex items-center gap-3 mb-1">
               <div className="w-1.5 h-6 bg-primary rounded-full"></div>
-              <h3 className="text-2xl font-black font-display text-foreground tracking-tight m-0">
+              <h3 className="text-xl lg:text-2xl font-black font-display text-foreground tracking-tight m-0">
                 Planetary <span className="text-primary">Watch</span>
               </h3>
             </div>
-            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest pl-4">Live Satellite Stream & AI Analysis</p>
+            <p className="text-[10px] lg:text-xs font-bold text-muted-foreground uppercase tracking-widest pl-4">Live Satellite Stream & AI Analysis</p>
           </div>
-          <Link to="/map" className="btn-outline glass px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest no-underline flex items-center gap-2 hover:bg-primary hover:text-white transition-all">
+          <Link to="/map" className="btn-outline glass px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest no-underline flex items-center gap-2 hover:bg-primary hover:text-white transition-all w-full md:w-auto text-center justify-center">
             Open Advanced Interface <MdChevronRight className="text-base" />
           </Link>
         </div>
 
-        <div className="relative group">
+        <div className="relative group overflow-hidden rounded-[2.2rem]">
           <div className="absolute -inset-1 bg-gradient-to-r from-primary to-secondary rounded-[2.5rem] opacity-5 group-hover:opacity-15 blur-lg transition duration-1000"></div>
-          <div className="relative glass-card p-1.5 h-[520px] rounded-[2.2rem] overflow-hidden border border-border/50 shadow-2xl">
+          <div className="relative glass-card p-1.5 h-[350px] lg:h-[520px] rounded-[2.2rem] overflow-hidden border border-border/50 shadow-2xl">
             <EcosystemMap />
 
-            {/* Status Overlay */}
-            <div className="absolute bottom-10 left-10 z-10 p-5 rounded-[2rem] border border-white/20 shadow-2xl animate-float"
+            {/* Status Overlay - Hidden on small mobile */}
+            <div className="absolute bottom-6 left-6 lg:bottom-10 lg:left-10 z-10 p-3 lg:p-5 rounded-2xl lg:rounded-[2rem] border border-white/20 shadow-2xl animate-float hidden sm:block"
               style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(16px)' }}>
-              <div className="flex items-center gap-4">
-                <div className="relative flex h-4 w-4">
+              <div className="flex items-center gap-3 lg:gap-4">
+                <div className="relative flex h-3 w-3 lg:h-4 lg:w-4">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-4 w-4 bg-primary shadow-sm shadow-primary/50"></span>
+                  <span className="relative inline-flex rounded-full h-3 w-3 lg:h-4 lg:w-4 bg-primary shadow-sm shadow-primary/50"></span>
                 </div>
                 <div>
-                  <p className="text-xs font-black uppercase tracking-widest text-foreground m-0 leading-none mb-1">Sector V4 Active</p>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase leading-none m-0">All nodes operational</p>
+                  <p className="text-[9px] lg:text-xs font-black uppercase tracking-widest text-foreground m-0 leading-none mb-1">Sector V4 Active</p>
+                  <p className="text-[8px] lg:text-[10px] font-bold text-muted-foreground uppercase leading-none m-0">All nodes operational</p>
                 </div>
               </div>
             </div>
 
             {/* AI Insight Badge */}
-            <div className="absolute top-10 right-10 z-10 px-4 py-2.5 rounded-2xl border border-white/20 shadow-xl"
+            <div className="absolute top-6 right-6 lg:top-10 lg:right-10 z-10 px-3 py-1.5 lg:px-4 lg:py-2.5 rounded-xl lg:rounded-2xl border border-white/20 shadow-xl"
               style={{ background: 'rgba(15,0,33,0.8)', backdropFilter: 'blur(12px)' }}>
-              <div className="flex items-center gap-3">
-                <MdInsights className="text-primary-light text-xl" />
-                <span className="text-[10px] font-black text-white uppercase tracking-widest">AI analysis enabled</span>
+              <div className="flex items-center gap-2 lg:gap-3">
+                <MdInsights className="text-primary-light text-lg lg:text-xl" />
+                <span className="text-[8px] lg:text-[10px] font-black text-white uppercase tracking-widest whitespace-nowrap">AI analysis active</span>
               </div>
             </div>
           </div>
@@ -179,12 +179,12 @@ const Dashboard = () => {
       </div>
 
       {/* 3. Operational Grid - Row 1: Alerts & Weather */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
         <div className="lg:col-span-8 flex flex-col">
           <div className="flex justify-between items-center mb-6 px-2">
-            <h3 className="text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 m-0">
-              <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-500 shadow-sm">
-                <MdNotifications className="text-2xl" />
+            <h3 className="text-lg lg:text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 m-0">
+              <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-500 shadow-sm">
+                <MdNotifications className="text-xl lg:text-2xl" />
               </div>
               Field Alerts
             </h3>
@@ -192,31 +192,31 @@ const Dashboard = () => {
               Security Hub <MdChevronRight className="text-lg group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
-          <div className="flex-1 min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
+          <div className="flex-1 min-h-[300px] lg:min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
             <AlertSummary />
           </div>
         </div>
 
-        <div className="lg:col-span-4 flex flex-col">
-          <h3 className="text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 mb-6 px-2">
-            <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center text-primary shadow-sm">
-              <MdWbSunny className="text-2xl" />
+        <div className="lg:col-span-4 flex flex-col mt-4 lg:mt-0">
+          <h3 className="text-lg lg:text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 mb-6 px-2">
+            <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-green-50 flex items-center justify-center text-primary shadow-sm">
+              <MdWbSunny className="text-xl lg:text-2xl" />
             </div>
             Environment
           </h3>
-          <div className="flex-1 h-full">
+          <div className="flex-1 h-full min-h-[300px]">
             <WeatherWidget />
           </div>
         </div>
       </div>
 
       {/* 4. Operational Grid - Row 2: Reports & Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
         <div className="lg:col-span-8 flex flex-col">
           <div className="flex justify-between items-center mb-6 px-2">
-            <h3 className="text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 m-0">
-              <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center text-orange-500 shadow-sm">
-                <MdOutlineReportProblem className="text-2xl" />
+            <h3 className="text-lg lg:text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 m-0">
+              <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-orange-50 flex items-center justify-center text-orange-500 shadow-sm">
+                <MdOutlineReportProblem className="text-xl lg:text-2xl" />
               </div>
               Recent Intel
             </h3>
@@ -224,19 +224,19 @@ const Dashboard = () => {
               Archive <MdChevronRight className="text-lg group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
-          <div className="flex-1 min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
+          <div className="flex-1 min-h-[300px] lg:min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
             <RecentReports />
           </div>
         </div>
 
-        <div className="lg:col-span-4 flex flex-col">
-          <h3 className="text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 mb-6 px-2">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-500 shadow-sm">
-              <MdInsights className="text-2xl" />
+        <div className="lg:col-span-4 flex flex-col mt-4 lg:mt-0">
+          <h3 className="text-lg lg:text-xl font-black font-display text-foreground tracking-tight flex items-center gap-3 mb-6 px-2">
+            <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-500 shadow-sm">
+              <MdInsights className="text-xl lg:text-2xl" />
             </div>
             Network
           </h3>
-          <div className="flex-1 h-full min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
+          <div className="flex-1 h-full min-h-[300px] lg:min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
             <ActivityFeed />
           </div>
         </div>
@@ -244,32 +244,32 @@ const Dashboard = () => {
 
       {/* 5. Tactical Actions Card - Full Width or Floating */}
       <div className="animate-on-scroll">
-        <div className="p-8 rounded-[3rem] bg-foreground text-white relative overflow-hidden shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8">
-          <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
+        <div className="p-6 lg:p-12 rounded-[2.5rem] lg:rounded-[3.5rem] bg-foreground text-white relative overflow-hidden shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12">
+          <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none hidden lg:block">
             <MdOutlineSpeed className="text-[12rem]" />
           </div>
 
-          <div className="relative z-10 max-w-lg">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-primary/20 rounded-2xl flex items-center justify-center text-primary-light">
-                <MdOutlineSpeed className="text-2xl" />
+          <div className="relative z-10 max-w-lg text-center lg:text-left">
+            <div className="flex items-center justify-center lg:justify-start gap-3 mb-4">
+              <div className="w-10 h-10 lg:w-12 lg:h-12 bg-primary/20 rounded-2xl flex items-center justify-center text-primary-light">
+                <MdOutlineSpeed className="text-xl lg:text-2xl" />
               </div>
-              <h4 className="text-2xl font-black font-display tracking-tight m-0">Tactical Control Terminal</h4>
+              <h4 className="text-xl lg:text-2xl font-black font-display tracking-tight m-0 uppercase lg:normal-case">Tactical Control Terminal</h4>
             </div>
-            <p className="text-sm text-white/60 font-medium m-0 leading-relaxed">
+            <p className="text-xs lg:text-sm text-white/60 font-medium m-0 leading-relaxed max-w-md mx-auto lg:mx-0">
               Instantly deploy monitoring assets or submit urgent field intelligence.
-              The Tactical Control Terminal provides direct uplink to the global reporting network.
+              Providing a direct uplink to the global reporting network.
             </p>
           </div>
 
-          <div className="relative z-10 grid grid-cols-2 gap-4 w-full md:w-auto h-full">
-            <Link to="/reports/new" className="bg-white/10 hover:bg-white/20 p-6 rounded-3xl transition-all no-underline text-center border border-white/5 group hover:-translate-y-1">
-              <MdOutlineReportProblem className="text-3xl mx-auto mb-3 text-primary-light" />
-              <div className="text-[11px] font-black uppercase tracking-[0.2em]">Deploy Report</div>
+          <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-4 w-full md:w-auto">
+            <Link to="/reports/new" className="bg-white/10 hover:bg-white/20 p-5 lg:p-8 rounded-[2rem] lg:rounded-3xl transition-all no-underline text-center border border-white/5 group hover:-translate-y-1 block">
+              <MdOutlineReportProblem className="text-2xl lg:text-3xl mx-auto mb-3 text-primary-light" />
+              <div className="text-[9px] lg:text-[11px] font-black uppercase tracking-[0.2em] whitespace-nowrap">Deploy Report</div>
             </Link>
-            <Link to="/alerts" className="bg-white/10 hover:bg-white/20 p-6 rounded-3xl transition-all no-underline text-center border border-white/5 group hover:-translate-y-1">
-              <MdWarning className="text-3xl mx-auto mb-3 text-red-400" />
-              <div className="text-[11px] font-black uppercase tracking-[0.2em]">Manage Alerts</div>
+            <Link to="/alerts" className="bg-white/10 hover:bg-white/20 p-5 lg:p-8 rounded-[2rem] lg:rounded-3xl transition-all no-underline text-center border border-white/5 group hover:-translate-y-1 block">
+              <MdWarning className="text-2xl lg:text-3xl mx-auto mb-3 text-red-400" />
+              <div className="text-[9px] lg:text-[11px] font-black uppercase tracking-[0.2em] whitespace-nowrap">Manage Alerts</div>
             </Link>
           </div>
         </div>

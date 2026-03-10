@@ -80,17 +80,17 @@ const Education = () => {
   const activeContent = educationalContent[activeCategory];
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-12 animate-visible">
-      <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-8">
+    <div className="max-w-7xl mx-auto px-4 lg:px-6 py-8 lg:py-12 animate-visible">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-10 lg:mb-16 gap-8">
         <div className="max-w-2xl">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-12 h-1 h-1 shadow-sm bg-primary rounded-full"></div>
-            <span className="text-xs font-black uppercase tracking-[0.3em] text-primary">Intelligence & Education</span>
+            <span className="text-[10px] lg:text-xs font-black uppercase tracking-[0.3em] text-primary">Intelligence & Education</span>
           </div>
-          <h1 className="text-5xl md:text-6xl font-black font-display text-foreground m-0 uppercase tracking-tight">
+          <h1 className="text-3xl lg:text-5xl font-black font-display text-foreground m-0 uppercase tracking-tight">
             Planetary <span className="text-primary italic">Academy</span>
           </h1>
-          <p className="text-xl text-muted-foreground mt-4 font-medium leading-relaxed">
+          <p className="text-base lg:text-xl text-muted-foreground mt-4 font-medium leading-relaxed">
             Equipping the next generation of environmental sentinels with critical geospatial and biological intelligence.
           </p>
         </div>
@@ -108,38 +108,40 @@ const Education = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-12">
-        {/* Navigation Sidebar */}
-        <div className="lg:col-span-1 space-y-3">
-          <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-6 block ml-2">Intelligence Modules</h3>
-          {categories.map(category => (
-            <button
-              key={category.id}
-              className={`w-full group p-4 rounded-3xl transition-all duration-500 border flex flex-col items-start gap-1 ${activeCategory === category.id
-                  ? 'bg-primary border-primary text-white shadow-2xl shadow-primary/20 -translate-y-1'
+      <div className="flex flex-col lg:grid lg:grid-cols-4 gap-8 lg:gap-12">
+        {/* Navigation Sidebar - Horizontal on mobile, Vertical on desktop */}
+        <div className="lg:col-span-1">
+          <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:mb-6 block ml-2">Intelligence Modules</h3>
+          <div className="flex lg:flex-col gap-3 overflow-x-auto no-scrollbar pb-4 lg:pb-0">
+            {categories.map(category => (
+              <button
+                key={category.id}
+                className={`flex-shrink-0 w-[200px] lg:w-full group p-4 rounded-3xl transition-all duration-500 border flex flex-col items-start gap-1 ${activeCategory === category.id
+                  ? 'bg-primary border-primary text-white shadow-2xl shadow-primary/20 lg:-translate-y-1'
                   : 'bg-white border-transparent text-muted-foreground hover:bg-muted/50'
-                }`}
-              onClick={() => setActiveCategory(category.id)}
-            >
-              <div className="flex items-center gap-4 w-full">
-                <span className={`text-2xl transition-transform group-hover:scale-110 ${activeCategory === category.id ? 'text-white' : 'text-primary'}`}>
-                  {category.icon}
-                </span>
-                <span className="font-black font-display uppercase tracking-tight text-sm">
-                  {category.label}
-                </span>
-              </div>
-              <p className={`text-[9px] font-bold uppercase tracking-widest mt-2 ml-10 text-left ${activeCategory === category.id ? 'text-white/60' : 'text-muted-foreground/40'}`}>
-                {category.description}
-              </p>
-            </button>
-          ))}
+                  }`}
+                onClick={() => setActiveCategory(category.id)}
+              >
+                <div className="flex items-center gap-3 lg:gap-4 w-full">
+                  <span className={`text-xl lg:text-2xl transition-transform group-hover:scale-110 ${activeCategory === category.id ? 'text-white' : 'text-primary'}`}>
+                    {category.icon}
+                  </span>
+                  <span className="font-black font-display uppercase tracking-tight text-xs lg:text-sm">
+                    {category.label}
+                  </span>
+                </div>
+                <p className={`text-[8px] lg:text-[9px] font-bold uppercase tracking-widest mt-2 ml-8 lg:ml-10 text-left line-clamp-1 ${activeCategory === category.id ? 'text-white/60' : 'text-muted-foreground/40'}`}>
+                  {category.description}
+                </p>
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Main Content Area */}
-        <div className="lg:col-span-3 space-y-12">
+        <div className="lg:col-span-3 space-y-8 lg:space-y-12">
           {/* Featured Module Header */}
-          <div className="relative rounded-[3rem] overflow-hidden group min-h-[500px] flex items-end">
+          <div className="relative rounded-[2.5rem] lg:rounded-[3.5rem] overflow-hidden group min-h-[300px] lg:min-h-[500px] flex items-end">
             <div className="absolute inset-0 z-0">
               <img
                 src={activeContent.image}
@@ -149,12 +151,12 @@ const Education = () => {
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
             </div>
 
-            <div className="relative z-10 p-12 w-full">
-              <div className="bg-white/10 backdrop-blur-md border border-white/20 p-8 rounded-[2.5rem] max-w-2xl">
-                <h2 className="text-4xl font-black font-display text-white mb-4 uppercase tracking-tight leading-none">
+            <div className="relative z-10 p-6 lg:p-12 w-full">
+              <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 lg:p-8 rounded-[2rem] lg:rounded-[2.5rem] max-w-2xl">
+                <h2 className="text-2xl lg:text-4xl font-black font-display text-white mb-3 lg:mb-4 uppercase tracking-tight leading-none">
                   {activeContent.title}
                 </h2>
-                <p className="text-white/80 text-lg leading-relaxed mb-0">
+                <p className="text-white/80 text-sm lg:text-lg leading-relaxed mb-0">
                   {activeContent.description}
                 </p>
               </div>

@@ -51,9 +51,9 @@ export const authAPI = {
 
 // Alert APIs
 export const alertAPI = {
-  getAlerts: (params) => api.get('/api/alerts', { params }),
+  getAlerts: (params) => api.get('/api/alerts/', { params }),
   getAlert: (id) => api.get(`/api/alerts/${id}`),
-  createAlert: (alertData) => api.post('/api/alerts', alertData),
+  createAlert: (alertData) => api.post('/api/alerts/', alertData),
   updateAlert: (id, alertData) => api.put(`/api/alerts/${id}`, alertData),
   deleteAlert: (id) => api.delete(`/api/alerts/${id}`),
   updateAlertStatus: (id, statusData) => api.patch(`/api/alerts/${id}/status`, statusData),
@@ -75,9 +75,9 @@ export const reportAPI = {
 
 // Protected Areas APIs
 export const protectedAreaAPI = {
-  getProtectedAreas: () => api.get('/api/protected-areas'),
+  getProtectedAreas: () => api.get('/api/protected-areas/'),
   getProtectedArea: (id) => api.get(`/api/protected-areas/${id}`),
-  createProtectedArea: (areaData) => api.post('/api/protected-areas', areaData),
+  createProtectedArea: (areaData) => api.post('/api/protected-areas/', areaData),
   updateProtectedArea: (id, areaData) => api.put(`/api/protected-areas/${id}`, areaData),
   deleteProtectedArea: (id) => api.delete(`/api/protected-areas/${id}`),
   getGeoJSON: () => api.get('/api/protected-areas/geojson/all'),

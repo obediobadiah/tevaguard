@@ -230,7 +230,7 @@ h6 {
 
 /* Dashboard specific Layout updates */
 .sidebar-premium {
-  @apply fixed left-4 top-4 bottom-4 w-64 glass shadow-2xl rounded-[2rem] p-6 z-50 flex flex-col gap-8;
+  @apply fixed left-4 top-4 bottom-4 w-64 glass shadow-2xl rounded-[2rem] p-6 z-[1001] flex flex-col gap-8;
 }
 
 .dashboard-main {

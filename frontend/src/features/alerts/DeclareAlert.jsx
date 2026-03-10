@@ -14,6 +14,7 @@ import {
     MdCheckCircle,
     MdNotificationsActive
 } from 'react-icons/md';
+import { alertAPI } from '../../utils/api';
 
 const DeclareAlert = () => {
     const navigate = useNavigate();
@@ -38,35 +39,25 @@ const DeclareAlert = () => {
         if (id) {
             setIsEdit(true);
             setLoading(true);
-            // Simulating a fetch of the specific alert details
-            setTimeout(() => {
-                const mockAlerts = [
-                    {
-                        id: '1',
-                        type: 'fire',
-                        severity: 'high',
-                        description: 'Active forest fire detected via satellite in the northern section. Multiple thermal anomalies identified.',
-                        location: { name: 'Northern Virunga Forest', lat: -1.6834, lng: 29.2486 },
-                        status: 'active',
-                        source: 'NASA FIRMS',
-                        timestamp: new Date().toISOString()
-                    },
-                    {
-                        id: '2',
-                        type: 'deforestation',
-                        severity: 'medium',
-                        description: 'Suspicious vegetation loss detected over 5 hectares. Logistical patterns suggest unauthorized clearing.',
-                        location: { name: 'Western Forest Border', lat: -1.6634, lng: 29.2286 },
-                        status: 'active',
-                        source: 'Global Forest Watch',
-                        timestamp: new Date(Date.now() - 86400000).toISOString()
-                    }
-                ];
-
-                const alertToEdit = mockAlerts.find(a => a.id === id) || mockAlerts[0];
-                setFormData(alertToEdit);
-                setLoading(false);
-            }, 1000);
+            const fetchAlert = async () => {
+                try {
+                    const response = await alertAPI.getAlert(id);
+                    const a = response.data;
+                    setFormData({
+                        ...a,
+                        location: {
+                            name: a.region || a.location_name || '',
+                            lat: a.latitude || -1.6834,
+                            lng: a.longitude || 29.2486
+                        }
+                    });
+                    setLoading(false);
+                } catch (error) {
+                    console.error("Failed to fetch alert", error);
+                    setLoading(false);
+                }
+            };
+            fetchAlert();
         }
     }, [id]);
 
@@ -118,11 +109,28 @@ const DeclareAlert = () => {
         setLoading(true);
 
         try {
-            // Simulate API call
-            await new Promise(resolve => setTimeout(resolve, 2000));
+            const payload = {
+                type: formData.type,
+                severity: formData.severity,
+                description: formData.description,
+                status: formData.status,
+                source: formData.source,
+                location_name: formData.location.name,
+                latitude: formData.location.lat,
+                longitude: formData.location.lng,
+                timestamp: formData.timestamp || new Date().toISOString()
+            };
+
+            if (isEdit) {
+                await alertAPI.updateAlert(id, payload);
+            } else {
+                await alertAPI.createAlert(payload);
+            }
+
             setSuccess(true);
             setTimeout(() => navigate('/alerts'), 3000);
         } catch (error) {
+            console.error("Submit error:", error);
             setErrors({ submit: 'Uplink failure. Protocol aborted.' });
         } finally {
             setLoading(false);
@@ -148,61 +156,61 @@ const DeclareAlert = () => {
     }
 
     return (
-        <div className="max-w-4xl mx-auto px-6 py-12 animate-visible">
+        <div className="max-w-4xl mx-auto px-4 lg:px-6 py-8 lg:py-12 animate-visible">
             {/* Header */}
-            <div className="flex items-center justify-between mb-12">
+            <div className="flex items-center justify-between mb-8 lg:mb-12">
                 <button
                     onClick={() => navigate('/alerts')}
-                    className="w-12 h-12 bg-white shadow-xl rounded-2xl flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-90 border border-border/50"
+                    className="w-10 h-10 lg:w-12 lg:h-12 bg-white shadow-xl rounded-xl lg:rounded-2xl flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-90 border border-border/50"
                 >
-                    <MdChevronLeft className="text-3xl" />
+                    <MdChevronLeft className="text-2xl lg:text-3xl" />
                 </button>
                 <div className="text-right">
-                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1 pl-1">Threat Assessment Matrix</p>
-                    <h1 className="text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight">
-                        {isEdit ? 'Modify Incident' : 'Declare <span className="text-primary italic">Global Risk</span>'}
+                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1 pl-1">Threat Assessment Matrix</p>
+                    <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">
+                        {isEdit ? 'Modify Incident' : <><span className="hidden sm:inline">Declare</span> Global Risk</>}
                     </h1>
                 </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-8 pb-12">
+            <form onSubmit={handleSubmit} className="space-y-6 lg:space-y-8 pb-12">
                 {/* Core Parameters */}
-                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2.5rem] p-10 border border-border/30 relative overflow-hidden">
+                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary via-secondary to-primary opacity-50"></div>
 
-                    <div className="flex items-center gap-3 mb-10">
-                        <div className="w-1.5 h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-sm font-black text-foreground uppercase tracking-widest">Incident Classification</h3>
+                    <div className="flex items-center gap-3 mb-8 lg:mb-10">
+                        <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
+                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Incident Classification</h3>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
                         <div className="space-y-3">
-                            <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Threat Biome</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Threat Biome</label>
                             <div className="relative">
                                 <select
                                     name="type"
                                     value={formData.type}
                                     onChange={handleInputChange}
-                                    className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
+                                    className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
                                 >
                                     <option value="fire">Thermal / Fire Breach</option>
                                     <option value="deforestation">Vegetation Extraction</option>
                                     <option value="pollution">Chemical Contaminant</option>
                                     <option value="poaching">Biometry Alert (Poaching)</option>
                                 </select>
-                                <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
-                                    <MdOutlineAnalytics className="text-xl" />
+                                <div className="absolute right-4 lg:right-5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground/50">
+                                    <MdOutlineAnalytics className="text-xl lg:text-2xl" />
                                 </div>
                             </div>
                         </div>
 
                         <div className="space-y-3">
-                            <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Impact Severity</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Impact Severity</label>
                             <select
                                 name="severity"
                                 value={formData.severity}
                                 onChange={handleInputChange}
-                                className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
+                                className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
                             >
                                 <option value="low">Minimal Ecosystem Impact</option>
                                 <option value="medium">Standard Operational Risk</option>
@@ -213,10 +221,10 @@ const DeclareAlert = () => {
                 </div>
 
                 {/* Intelligence Briefing */}
-                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2.5rem] p-10 border border-border/30">
-                    <div className="flex items-center gap-3 mb-10">
-                        <div className="w-1.5 h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-sm font-black text-foreground uppercase tracking-widest">Tactical Briefing</h3>
+                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
+                    <div className="flex items-center gap-3 mb-8 lg:mb-10">
+                        <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
+                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Tactical Briefing</h3>
                     </div>
 
                     <textarea
@@ -224,88 +232,88 @@ const DeclareAlert = () => {
                         value={formData.description}
                         onChange={handleInputChange}
                         rows="5"
-                        className="w-full bg-slate-50 border border-border/50 rounded-[2rem] py-6 px-8 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-medium shadow-sm transition-all placeholder:text-muted-foreground/30"
+                        className="w-full bg-slate-50 border border-border/50 rounded-[1.5rem] lg:rounded-[2rem] py-5 lg:py-6 px-6 lg:px-8 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-medium shadow-sm transition-all placeholder:text-muted-foreground/30 leading-relaxed"
                         placeholder="Provide comprehensive details of the detected anomaly, scale of impact, and immediate environmental stressors..."
                     ></textarea>
-                    {errors.description && <p className="mt-3 text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.description}</p>}
+                    {errors.description && <p className="mt-3 text-[9px] lg:text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.description}</p>}
                 </div>
 
                 {/* Geospatial locator */}
-                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2.5rem] p-10 border border-border/30">
-                    <div className="flex items-center gap-3 mb-10">
-                        <div className="w-1.5 h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-sm font-black text-foreground uppercase tracking-widest">Geospatial Locator</h3>
+                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
+                    <div className="flex items-center gap-3 mb-8 lg:mb-10">
+                        <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
+                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Geospatial Locator</h3>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 mb-6 lg:mb-8">
                         <div className="space-y-3">
-                            <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Sector Identifier</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Sector Identifier</label>
                             <div className="relative">
                                 <input
                                     type="text"
                                     name="location.name"
                                     value={formData.location.name}
                                     onChange={handleInputChange}
-                                    className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-12 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-bold shadow-sm transition-all"
+                                    className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-12 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all"
                                     placeholder="e.g. Sector-V Grid 24/B"
                                 />
-                                <MdLocationOn className="absolute left-5 top-1/2 -translate-y-1/2 text-primary text-xl" />
+                                <MdLocationOn className="absolute left-4 lg:left-5 top-1/2 -translate-y-1/2 text-primary text-xl lg:text-2xl" />
                             </div>
-                            {errors['location.name'] && <p className="mt-1 text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors['location.name']}</p>}
+                            {errors['location.name'] && <p className="mt-2 text-[9px] lg:text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors['location.name']}</p>}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-2 gap-3 lg:gap-4">
                             <div className="space-y-3">
-                                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Satellite LAT</label>
+                                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Satellite LAT</label>
                                 <input
                                     type="number"
                                     step="0.0001"
                                     name="location.lat"
                                     value={formData.location.lat}
                                     onChange={handleInputChange}
-                                    className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-mono shadow-sm"
+                                    className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-4 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-mono shadow-sm"
                                 />
                             </div>
                             <div className="space-y-3">
-                                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Satellite LNG</label>
+                                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Satellite LNG</label>
                                 <input
                                     type="number"
                                     step="0.0001"
                                     name="location.lng"
                                     value={formData.location.lng}
                                     onChange={handleInputChange}
-                                    className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-mono shadow-sm"
+                                    className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-4 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-mono shadow-sm"
                                 />
                             </div>
                         </div>
                     </div>
 
-                    <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/10 flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-primary text-2xl shadow-sm">
+                    <div className="p-5 lg:p-6 bg-primary/5 rounded-[1.5rem] lg:rounded-[2rem] border border-primary/10 flex items-center gap-4">
+                        <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-[1rem] lg:rounded-2xl bg-white flex items-center justify-center text-primary text-xl lg:text-2xl shadow-sm flex-shrink-0">
                             <MdLocationOn />
                         </div>
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-widest text-primary/70 m-0">Synchronized Targeting</p>
-                            <p className="text-xs font-bold text-foreground mt-0.5">Coordinates will be cross-referenced with satellite telemetry.</p>
+                            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary/70 m-0">Synchronized Targeting</p>
+                            <p className="text-[11px] lg:text-xs font-bold text-foreground mt-0.5 leading-tight">Coordinates will be cross-referenced with satellite telemetry.</p>
                         </div>
                     </div>
                 </div>
 
                 {/* Operational Status */}
-                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2.5rem] p-10 border border-border/30">
-                    <div className="flex items-center gap-3 mb-10">
-                        <div className="w-1.5 h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-sm font-black text-foreground uppercase tracking-widest">Operational Protocol</h3>
+                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
+                    <div className="flex items-center gap-3 mb-8 lg:mb-10">
+                        <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
+                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Operational Protocol</h3>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
                         <div className="space-y-3">
-                            <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Initial Intel State</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Initial Intel State</label>
                             <select
                                 name="status"
                                 value={formData.status}
                                 onChange={handleInputChange}
-                                className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
+                                className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
                             >
                                 <option value="active">Immediate Active</option>
                                 <option value="investigating">Processing Analysis</option>
@@ -314,13 +322,13 @@ const DeclareAlert = () => {
                             </select>
                         </div>
                         <div className="space-y-3">
-                            <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Intelligence Relay</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Intelligence Relay</label>
                             <input
                                 type="text"
                                 name="source"
                                 value={formData.source}
                                 onChange={handleInputChange}
-                                className="w-full bg-slate-50 border border-border/50 rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-bold shadow-sm"
+                                className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm"
                                 placeholder="Source Uplink (Satellite/Drone)"
                             />
                         </div>
@@ -328,38 +336,39 @@ const DeclareAlert = () => {
                 </div>
 
                 {/* Footer Actions */}
-                <div className="flex flex-col sm:flex-row justify-between items-center bg-white shadow-2xl shadow-black/[0.05] p-8 rounded-[2.5rem] border border-border/30 gap-6">
-                    <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-success/10 rounded-2xl flex items-center justify-center text-success">
-                            <MdOutlineAnalytics className="text-2xl" />
+                <div className="flex flex-col sm:flex-row justify-between items-center bg-white shadow-2xl shadow-black/[0.05] p-6 lg:p-8 rounded-[2rem] lg:rounded-[2.5rem] border border-border/30 gap-6">
+                    <div className="flex items-center gap-4 w-full sm:w-auto">
+                        <div className="w-10 h-10 lg:w-12 lg:h-12 bg-success/10 rounded-xl lg:rounded-2xl flex items-center justify-center text-success flex-shrink-0">
+                            <MdOutlineAnalytics className="text-xl lg:text-2xl" />
                         </div>
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground m-0">Link Integrity</p>
-                            <p className="text-xs font-bold text-success m-0">Secure Uplink Verified</p>
+                            <p className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground m-0">Link Integrity</p>
+                            <p className="text-[11px] lg:text-xs font-bold text-success m-0">Secure Uplink Verified</p>
                         </div>
                     </div>
 
-                    <div className="flex gap-4 w-full sm:w-auto">
+                    <div className="flex gap-3 lg:gap-4 w-full sm:w-auto">
                         <button
                             type="button"
                             onClick={() => navigate('/alerts')}
-                            className="flex-1 sm:flex-none btn-outline glass py-4 px-10 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] !border-none !bg-muted/30 hover:!bg-muted"
+                            className="flex-1 sm:flex-none btn-outline glass py-3 lg:py-4 px-6 lg:px-10 rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] !border-none !bg-muted/30 hover:!bg-muted transition-all"
                         >
-                            Abort Protocol
+                            Abort
                         </button>
                         <button
                             type="submit"
                             disabled={loading}
-                            className="flex-1 sm:flex-none btn-premium py-4 px-12 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] shadow-2xl shadow-primary/30 active:scale-95 transition-all"
+                            className="flex-[2] sm:flex-none btn-premium py-3 lg:py-4 px-8 lg:px-12 rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] shadow-xl shadow-primary/30 active:scale-95 transition-all"
                         >
                             {loading ? (
-                                <div className="flex items-center gap-3">
+                                <div className="flex items-center justify-center gap-3">
                                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                                    Synchronizing...
+                                    <span className="hidden lg:inline">Synchronizing...</span>
+                                    <span className="lg:hidden">Sync...</span>
                                 </div>
                             ) : (
-                                <div className="flex items-center gap-2">
-                                    Initiate Sector Lock <MdSend className="text-lg" />
+                                <div className="flex items-center justify-center gap-2">
+                                    {isEdit ? 'Save Changes' : 'Initiate Sector Lock'} <MdSend className="text-lg" />
                                 </div>
                             )}
                         </button>

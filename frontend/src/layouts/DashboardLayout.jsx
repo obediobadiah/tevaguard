@@ -17,7 +17,7 @@ const DashboardLayout = ({ children }) => {
       <div className="dashboard-main">
         <Topbar onLogout={logout} />
 
-        <main className="mt-8 animate-visible">
+        <main className="animate-visible">
           {children}
         </main>
       </div>
