@@ -70,6 +70,8 @@ export const mapAPI = {
 export const reportAPI = {
   getReportTemplates: () => api.get('/api/reports'),
   generateReport: (reportData) => api.post('/api/reports', reportData),
+  listReports: () => api.get('/api/reports/list'),
+  getReport: (id) => api.get(`/api/reports/${id}`),
   getStatistics: (params) => api.get('/api/reports/statistics', { params }),
 };
 

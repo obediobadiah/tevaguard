@@ -1,4 +1,7 @@
 import React from 'react';
+import {
+  MdChevronRight,
+} from 'react-icons/md';
 
 const partners = [
   {
@@ -35,49 +38,45 @@ const partners = [
 
 const Partners = () => {
   return (
-    <section className="py-24 px-[5%] relative">
-      {/* Background image with overlay */}
-      <div className="absolute inset-0 z-0">
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-5"
-          style={{ backgroundImage: "url('/images/landing/ecosystem-network.jpg')" }}
-        ></div>
-      </div>
+    <section className="py-48 px-[8%] relative bg-white overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute top-0 left-0 w-[40%] h-[40%] bg-primary/5 rounded-full blur-[140px] -ml-[20%] -mt-[10%] opacity-50"></div>
 
-      <div className="max-w-6xl mx-auto relative z-10">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl font-bold mb-4 text-primary">Trusted by Leading Organizations</h2>
-          <p className="text-xl text-text-light max-w-3xl mx-auto">
-            TevaGuard powers conservation efforts for organizations around the world
+      <div className="max-w-7xl mx-auto relative z-10">
+        <div className="text-center mb-32 animate-on-scroll">
+          <div className="flex items-center justify-center gap-3 mb-6 opacity-60">
+            <div className="w-1.5 h-4 bg-primary rounded-full"></div>
+            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Integration Partners</span>
+          </div>
+          <h2 className="text-5xl md:text-8xl font-black mb-8 text-foreground font-display tracking-tight uppercase leading-none">Nexus of <span className="text-primary italic">Alliance</span></h2>
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed italic opacity-70">
+            "TevaGuard synchronizes planetary defense with the world's most formidable
+            conservation directives and ecological research institutions."
           </p>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-10 items-center">
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-16 items-center">
           {partners.map((partner) => (
             <div
               key={partner.id}
-              className="flex justify-center items-center p-6 grayscale hover:grayscale-0 transition-all duration-300 hover:scale-110"
+              className="group relative flex justify-center items-center p-8 transition-all duration-700 hover:scale-110"
             >
+              <div className="absolute inset-0 bg-primary/5 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity blur-xl"></div>
               <img
                 src={partner.logo}
                 alt={partner.name}
-                className="max-h-16 max-w-full object-contain"
+                className="max-h-12 max-w-full object-contain grayscale opacity-30 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-700 relative z-10"
               />
             </div>
           ))}
         </div>
 
-        <div className="mt-16 text-center">
-          <p className="text-text-light mb-6">Join hundreds of organizations making a difference with TevaGuard</p>
-          <a
-            href="#!"
-            className="inline-flex items-center text-primary font-medium hover:underline"
-          >
-            Become a Partner
-            <svg className="ml-2 w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M12.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd"></path>
-            </svg>
-          </a>
+        <div className="mt-32 text-center animate-on-scroll">
+          <button className="px-10 py-5 rounded-2xl bg-slate-900 text-white hover:bg-primary transition-all shadow-2xl active:scale-95 text-[11px] font-black uppercase tracking-[0.3em] flex items-center gap-3 mx-auto">
+            Become a Nexus Partner
+            <MdChevronRight className="text-xl" />
+          </button>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-8 opacity-40 italic">System Interoperability Priority: Alpha</p>
         </div>
       </div>
     </section>

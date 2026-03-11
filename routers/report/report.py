@@ -172,27 +172,12 @@ async def list_reports(
     current_user: UserModel = Depends(get_current_active_user)
 ):
     """Get a list of reports for the current user."""
-    reports = db.query(ReportModel).filter(ReportModel.created_by_id == current_user.id).order_by(ReportModel.created_at.desc()).all()
+    if current_user.is_superuser:
+        reports = db.query(ReportModel).order_by(ReportModel.created_at.desc()).all()
+    else:
+        reports = db.query(ReportModel).filter(ReportModel.created_by_id == current_user.id).order_by(ReportModel.created_at.desc()).all()
     
     return [report.to_dict() for report in reports]
-
-@router.get("/{report_id}")
-async def get_report(
-    report_id: int,
-    db: Session = Depends(get_db),
-    current_user: UserModel = Depends(get_current_active_user)
-):
-    """Get a specific report by ID."""
-    report = db.query(ReportModel).filter(ReportModel.id == report_id).first()
-    
-    if not report:
-        raise HTTPException(status_code=404, detail="Report not found")
-    
-    # Check if user has access to this report
-    if report.created_by_id != current_user.id and not current_user.is_superuser:
-        raise HTTPException(status_code=403, detail="Not authorized to access this report")
-    
-    return report.to_dict()
 
 @router.get("/statistics")
 async def get_statistics(
@@ -272,4 +257,23 @@ async def get_statistics(
         },
         "generated_at": now.isoformat(),
         "area_id": area_id
-    } 
+    }
+
+@router.get("/{report_id}")
+async def get_report(
+    report_id: int,
+    db: Session = Depends(get_db),
+    current_user: UserModel = Depends(get_current_active_user)
+):
+    """Get a specific report by ID."""
+    report = db.query(ReportModel).filter(ReportModel.id == report_id).first()
+    
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    
+    # Check if user has access to this report
+    if report.created_by_id != current_user.id and not current_user.is_superuser:
+        raise HTTPException(status_code=403, detail="Not authorized to access this report")
+    
+    return report.to_dict()
+ 

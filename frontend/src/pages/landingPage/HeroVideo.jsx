@@ -3,20 +3,18 @@ import React from 'react';
 const HeroVideo = () => {
   return (
     <div className="absolute inset-0 overflow-hidden z-0">
-      {/* Static image background */}
       <div className="absolute inset-0 transition-opacity duration-1000 opacity-100">
-        {/* Using the aerial river image with railway bridge */}
         <div className="absolute inset-0 bg-cover bg-center">
-          <img 
-            src="/images/landing/premium_photo-1661963174486-3c967378b1b8.avif" 
-            alt="Aerial view of a river with railway bridge and green landscape"
-            className="w-full h-full object-cover"
-            style={{ objectPosition: 'center' }}
+          <img
+            src="/images/landing/hero-cinematic.png"
+            alt="Cinematic aerial view of a lush, vibrant rainforest"
+            className="w-full h-full object-cover scale-110 animate-pulse-soft"
+            style={{ objectPosition: 'center', animationDuration: '20s' }}
           />
         </div>
-        
-        {/* Overlay gradient - keeping the same colors from the original */}
-        <div className="absolute inset-0 bg-gradient-to-r from-secondary/80 to-primary/60"></div>
+
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-primary-dark/40 to-background/90"></div>
+        <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent"></div>
       </div>
     </div>
   );

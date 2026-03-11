@@ -22,8 +22,8 @@ const StatCard = ({ title, value, icon, color, link, trend }) => {
 
         {trend !== undefined && trend !== null && (
           <div className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] lg:text-xs font-black border transition-colors duration-500 ${trend > 0
-              ? 'bg-success/10 text-success border-success/20'
-              : 'bg-error/10 text-error border-error/20'
+            ? 'bg-success/10 text-success border-success/20'
+            : 'bg-error/10 text-error border-error/20'
             }`}>
             {trend > 0 ? `↑ ${trend}%` : `↓ ${Math.abs(trend)}%`}
           </div>
