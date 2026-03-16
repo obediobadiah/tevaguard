@@ -12,9 +12,9 @@ import {
 } from 'react-icons/md';
 import { reportAPI } from '../utils/api';
 
-const RecentReports = () => {
-  const [reports, setReports] = useState([]);
-  const [loading, setLoading] = useState(true);
+const RecentReports = ({ initialReports }) => {
+  const [reports, setReports] = useState(initialReports || []);
+  const [loading, setLoading] = useState(!initialReports);
   const [error, setError] = useState(null);
 
   // Mock data function
@@ -51,13 +51,19 @@ const RecentReports = () => {
   };
 
   useEffect(() => {
+    if (initialReports && initialReports.length > 0) {
+      setReports(initialReports.slice(0, 3));
+      setLoading(false);
+      return;
+    }
+
     const fetchReports = async () => {
       try {
         setLoading(true);
 
         try {
           // Try to fetch reports from API
-          const response = await reportAPI.getReportTemplates();
+          const response = await reportAPI.listReports();
 
           if (Array.isArray(response.data)) {
             setReports(response.data.slice(0, 3));
@@ -72,6 +78,7 @@ const RecentReports = () => {
             setReports(getMockReports());
           }
         } catch (err) {
+          console.error("Failed to fetch reports:", err);
           setReports(getMockReports());
         }
         setError(null);
@@ -83,7 +90,7 @@ const RecentReports = () => {
     };
 
     fetchReports();
-  }, []);
+  }, [initialReports]);
 
   const getStatusConfig = (status) => {
     switch (status) {

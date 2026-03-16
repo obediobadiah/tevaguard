@@ -25,12 +25,21 @@ class Report(Base):
     created_by = relationship("User", back_populates="reports")
 
     def to_dict(self):
+        params = self.parameters
+        if params and isinstance(params, str):
+            try:
+                params = json.loads(params)
+            except:
+                params = {}
+        elif not params:
+            params = {}
+            
         return {
             "id": self.id,
             "report_type": self.report_type,
             "title": self.title,
             "description": self.description,
-            "parameters": json.loads(self.parameters) if self.parameters else {},
+            "parameters": params,
             "start_date": self.start_date.isoformat() if self.start_date else None,
             "end_date": self.end_date.isoformat() if self.end_date else None,
             "created_by_id": self.created_by_id,

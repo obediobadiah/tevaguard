@@ -12,12 +12,18 @@ import {
 } from 'react-icons/md';
 import { alertAPI } from '../utils/api';
 
-const AlertSummary = () => {
-  const [alerts, setAlerts] = useState([]);
-  const [loading, setLoading] = useState(true);
+const AlertSummary = ({ initialAlerts }) => {
+  const [alerts, setAlerts] = useState(initialAlerts || []);
+  const [loading, setLoading] = useState(!initialAlerts);
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (initialAlerts && initialAlerts.length > 0) {
+      setAlerts(initialAlerts);
+      setLoading(false);
+      return;
+    }
+
     const fetchAlerts = async () => {
       try {
         setLoading(true);
@@ -28,19 +34,23 @@ const AlertSummary = () => {
           } else if (response.data?.items) {
             setAlerts(response.data.items);
           } else {
+            // Fallback mock data
             setAlerts([
               { id: 1, type: 'fire', severity: 'high', description: 'Wildfire detected in northern ridge', timestamp: new Date().toISOString(), location_name: 'Northern Ridge' },
               { id: 2, type: 'deforestation', severity: 'medium', description: 'Illegal logging near eastern border', timestamp: new Date(Date.now() - 86400000).toISOString(), location_name: 'Eastern Border' },
               { id: 3, type: 'pollution', severity: 'low', description: 'Water contamination levels rising near delta', timestamp: new Date(Date.now() - 172800000).toISOString(), location_name: 'River Delta' },
-              { id: 4, type: 'deforestation', severity: 'medium', description: 'Illegal logging near eastern border', timestamp: new Date(Date.now() - 86400000).toISOString(), location_name: 'Eastern Border' },
             ]);
           }
         } catch (err) {
-          setAlerts([
-            { id: 1, type: 'fire', severity: 'high', description: 'Wildfire detected in northern ridge', timestamp: new Date().toISOString(), location_name: 'Northern Ridge' },
-            { id: 2, type: 'deforestation', severity: 'medium', description: 'Illegal logging near eastern border', timestamp: new Date(Date.now() - 86400000).toISOString(), location_name: 'Eastern Border' },
-            { id: 3, type: 'pollution', severity: 'low', description: 'Water contamination levels rising near delta', timestamp: new Date(Date.now() - 172800000).toISOString(), location_name: 'River Delta' }
-          ]);
+          console.error("Failed to fetch alerts:", err);
+          // Only show mock if we don't have any data
+          if (alerts.length === 0) {
+            setAlerts([
+              { id: 1, type: 'fire', severity: 'high', description: 'Wildfire detected in northern ridge', timestamp: new Date().toISOString(), location_name: 'Northern Ridge' },
+              { id: 2, type: 'deforestation', severity: 'medium', description: 'Illegal logging near eastern border', timestamp: new Date(Date.now() - 86400000).toISOString(), location_name: 'Eastern Border' },
+              { id: 3, type: 'pollution', severity: 'low', description: 'Water contamination levels rising near delta', timestamp: new Date(Date.now() - 172800000).toISOString(), location_name: 'River Delta' }
+            ]);
+          }
         }
       } catch (err) {
         setError('Failed to load alerts');
@@ -49,7 +59,7 @@ const AlertSummary = () => {
       }
     };
     fetchAlerts();
-  }, []);
+  }, [initialAlerts]);
 
   const severityConfig = {
     high: { bg: 'rgba(211,47,47,0.1)', color: '#d32f2f', border: 'rgba(211,47,47,0.2)', dot: '#d32f2f' },

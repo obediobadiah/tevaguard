@@ -21,6 +21,7 @@ from routers.alert.alert import router as alert_router
 from routers.ecosystem.protected_area import router as protected_area_router
 from routers.map.map import router as map_router
 from routers.report.report import router as report_router
+from routers.dashboard.dashboard import router as dashboard_router
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -63,6 +64,7 @@ app.include_router(alert_router)
 app.include_router(protected_area_router)
 app.include_router(map_router)
 app.include_router(report_router)
+app.include_router(dashboard_router)
 
 # Health check endpoint
 @app.get("/api/health")

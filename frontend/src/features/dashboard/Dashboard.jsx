@@ -23,16 +23,25 @@ import WeatherWidget from '../../components/WeatherWidget.jsx';
 import ActivityFeed from '../../components/ActivityFeed.jsx';
 
 // Import API utilities
-import { alertAPI, protectedAreaAPI } from '../../utils/api';
+import { dashboardAPI } from '../../utils/api';
 
 const Dashboard = () => {
   const [stats, setStats] = useState({
     activeAlerts: 0,
     monitoredAreas: 0,
     reportsSubmitted: 0,
-    ecosystemsProtected: 0
+    ecosystemsProtected: 0,
+    trends: {
+      activeAlerts: 0,
+      monitoredAreas: 0,
+      reportsSubmitted: 0,
+      ecosystemsProtected: 0
+    }
   });
 
+  const [intel, setIntel] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -40,44 +49,44 @@ const Dashboard = () => {
     const fetchDashboardData = async () => {
       try {
         setLoading(true);
-        try {
-          // Fetch alerts count
-          const alertsResponse = await alertAPI.getAlerts({ status: 'active' });
-          let activeAlertsCount = 0;
-          if (Array.isArray(alertsResponse.data)) {
-            activeAlertsCount = alertsResponse.data.length;
-          } else if (alertsResponse.data?.items) {
-            activeAlertsCount = alertsResponse.data.items.length;
-          } else if (alertsResponse.data?.count !== undefined) {
-            activeAlertsCount = alertsResponse.data.count;
-          }
+        const response = await dashboardAPI.getSummary();
+        const data = response.data;
 
-          // Fetch protected areas count
-          const areasResponse = await protectedAreaAPI.getProtectedAreas();
-          let areasCount = 0;
-          let ecosystemTypes = new Set();
-          if (Array.isArray(areasResponse.data)) {
-            areasCount = areasResponse.data.length;
-            areasResponse.data.forEach(area => {
-              if (area?.ecosystem_types) {
-                area.ecosystem_types.split(',').forEach(type => ecosystemTypes.add(type.trim()));
-              }
-            });
+        setStats({
+          activeAlerts: data.stats.activeAlerts,
+          monitoredAreas: data.stats.monitoredAreas,
+          reportsSubmitted: data.stats.reportsSubmitted,
+          ecosystemsProtected: data.stats.ecosystemsProtected,
+          trends: data.stats.trends || {
+            activeAlerts: 8.5,
+            monitoredAreas: 2.1,
+            reportsSubmitted: 15.3,
+            ecosystemsProtected: 4.2
           }
+        });
 
-          setStats({
-            activeAlerts: activeAlertsCount || 8,
-            monitoredAreas: areasCount || 5,
-            reportsSubmitted: 12,
-            ecosystemsProtected: ecosystemTypes.size || 4
-          });
-        } catch (err) {
-          setStats({ activeAlerts: 8, monitoredAreas: 5, reportsSubmitted: 12, ecosystemsProtected: 4 });
-        }
+        setIntel(data.intel || []);
+        setAlerts(data.alerts || []);
+        setActivities(data.activities || []);
         setLoading(false);
       } catch (err) {
-        setError('Failed to load dashboard data');
+        console.error('Failed to load dashboard data:', err);
+        setError('Failed to load dashboard data. Please check your connection.');
         setLoading(false);
+
+        // Fallback to mock data on error so UI doesn't look empty during development
+        setStats({
+          activeAlerts: 8,
+          monitoredAreas: 5,
+          reportsSubmitted: 12,
+          ecosystemsProtected: 4,
+          trends: {
+            activeAlerts: 8.5,
+            monitoredAreas: 2.1,
+            reportsSubmitted: 15.3,
+            ecosystemsProtected: 4.2
+          }
+        });
       }
     };
 
@@ -123,10 +132,10 @@ const Dashboard = () => {
 
       {/* 1. Stats Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-        <StatCard title="Total Alerts" value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={8.5} />
-        <StatCard title="Protected" value={stats.monitoredAreas} icon={<MdPublic />} link="/map" trend={2.1} />
-        <StatCard title="Field Intel" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={15.3} />
-        <StatCard title="Vitality" value="92%" icon={<MdOutlineEco />} link="/education" trend={4.2} />
+        <StatCard title="Total Alerts" value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={stats.trends.activeAlerts} />
+        <StatCard title="Protected" value={stats.monitoredAreas} icon={<MdPublic />} link="/map" trend={stats.trends.monitoredAreas} />
+        <StatCard title="Field Intel" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={stats.trends.reportsSubmitted} />
+        <StatCard title="Vitality" value={`${stats.ecosystemsProtected} Biomes`} icon={<MdOutlineEco />} link="/education" trend={stats.trends.ecosystemsProtected} />
       </div>
 
       {/* 2. Map Section - The "Centerpiece" */}
@@ -193,7 +202,7 @@ const Dashboard = () => {
             </Link>
           </div>
           <div className="flex-1 min-h-[300px] lg:min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
-            <AlertSummary />
+            <AlertSummary initialAlerts={alerts} />
           </div>
         </div>
 
@@ -225,7 +234,7 @@ const Dashboard = () => {
             </Link>
           </div>
           <div className="flex-1 min-h-[300px] lg:min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
-            <RecentReports />
+            <RecentReports initialReports={intel} />
           </div>
         </div>
 
@@ -237,7 +246,7 @@ const Dashboard = () => {
             Network
           </h3>
           <div className="flex-1 h-full min-h-[300px] lg:min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
-            <ActivityFeed />
+            <ActivityFeed initialActivities={activities} />
           </div>
         </div>
       </div>

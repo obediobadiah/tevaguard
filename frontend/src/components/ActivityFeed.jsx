@@ -8,11 +8,11 @@ import {
   MdOutlineSettings
 } from 'react-icons/md';
 
-const ActivityFeed = () => {
+const ActivityFeed = ({ initialActivities }) => {
   // Mock activity data
-  const activities = [
+  const mockActivities = [
     {
-      id: 1,
+      id: 'm1',
       type: 'alert',
       description: 'New deforestation alert detected in Virunga National Park',
       time: '10 minutes ago',
@@ -21,7 +21,7 @@ const ActivityFeed = () => {
       icon: <MdNotifications />
     },
     {
-      id: 2,
+      id: 'm2',
       type: 'user',
       user: 'Maria Chen',
       description: 'Submitted a new field report',
@@ -31,7 +31,7 @@ const ActivityFeed = () => {
       icon: <MdUpload />
     },
     {
-      id: 3,
+      id: 'm3',
       type: 'system',
       description: 'Satellite imagery update completed',
       time: '2 hours ago',
@@ -40,6 +40,53 @@ const ActivityFeed = () => {
       icon: <MdSync />
     }
   ];
+
+  const formatTime = (timestamp) => {
+    if (!timestamp) return 'Just now';
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffInSeconds = Math.floor((now - date) / 1000);
+
+    if (diffInSeconds < 60) return 'Just now';
+    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
+    if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
+    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  };
+
+  const getActivities = () => {
+    if (!initialActivities || initialActivities.length === 0) {
+      return mockActivities;
+    }
+
+    return initialActivities.map(activity => {
+      let color = '#2196f3'; // Default system color
+      let bg = 'rgba(33,150,243,0.1)';
+      let icon = <MdSync />;
+
+      if (activity.type === 'alert') {
+        color = activity.severity === 'high' ? '#d32f2f' : '#ff9800';
+        bg = activity.severity === 'high' ? 'rgba(211,47,47,0.1)' : 'rgba(255,152,0,0.1)';
+        icon = <MdNotifications />;
+      } else if (activity.type === 'user') {
+        color = '#528540';
+        bg = 'rgba(82,133,64,0.1)';
+        icon = <MdUpload />;
+      }
+
+      return {
+        id: activity.id,
+        type: activity.type,
+        user: activity.user,
+        description: activity.description,
+        time: formatTime(activity.timestamp),
+        color,
+        bg,
+        icon
+      };
+    });
+  };
+
+  const activities = getActivities();
 
   return (
     <div className="rounded-[2rem] overflow-hidden transition-all duration-300"

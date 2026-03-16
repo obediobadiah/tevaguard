@@ -477,7 +477,7 @@ const Map = () => {
                   <div>
                     <h3 className="text-[9px] lg:text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:ml-1">Imaging Mode</h3>
                     <div className="grid grid-cols-3 gap-2 lg:gap-3">
-                      {[{ id: 'streets', label: 'Vector', icon: <MdMapIcon /> }, { id: 'satellite', label: 'Spectral', icon: <MdSatelliteAlt /> }, { id: 'terrain', label: 'Topo', icon: <MdTerrain /> }].map(type => (
+                      {[{ id: 'streets', label: 'Streets', icon: <MdMapIcon /> }, { id: 'satellite', label: 'Satellite', icon: <MdSatelliteAlt /> }, { id: 'terrain', label: 'Terrain', icon: <MdTerrain /> }].map(type => (
                         <button key={type.id} className={`p-3 lg:p-4 rounded-[1.5rem] lg:rounded-3xl text-center transition-all flex flex-col items-center gap-2 group border ${mapType === type.id ? 'bg-primary/5 border-primary/20 text-primary shadow-sm' : 'bg-muted/30 border-transparent hover:bg-muted/50 text-muted-foreground'}`} onClick={() => setMapType(type.id)}>
                           <span className="text-xl lg:text-2xl transition-transform group-hover:scale-110">{type.icon}</span>
                           <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest">{type.label}</span>

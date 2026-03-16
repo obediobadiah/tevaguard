@@ -85,4 +85,9 @@ export const protectedAreaAPI = {
   getGeoJSON: () => api.get('/api/protected-areas/geojson/all'),
 };
 
-export default api; 
+// Dashboard APIs
+export const dashboardAPI = {
+  getSummary: () => api.get('/api/dashboard/summary'),
+};
+
+export default api;
