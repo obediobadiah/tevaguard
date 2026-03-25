@@ -97,7 +97,7 @@ const DeclareAlert = () => {
 
     const validateForm = () => {
         const newErrors = {};
-        if (!formData.description) newErrors.description = 'Operational briefing required';
+        if (!formData.description) newErrors.description = 'Description is required';
         if (!formData.location.name) newErrors['location.name'] = 'Sector identifier required';
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -131,7 +131,7 @@ const DeclareAlert = () => {
             setTimeout(() => navigate('/alerts'), 3000);
         } catch (error) {
             console.error("Submit error:", error);
-            setErrors({ submit: 'Uplink failure. Protocol aborted.' });
+            setErrors({ submit: 'Failed to create alert. Please try again.' });
         } finally {
             setLoading(false);
         }
@@ -144,11 +144,11 @@ const DeclareAlert = () => {
                     <div className="w-24 h-24 bg-primary rounded-full flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-primary/20 animate-bounce">
                         <MdCheckCircle className="text-5xl text-white" />
                     </div>
-                    <h2 className="text-4xl font-black font-display text-foreground mb-4 uppercase tracking-tight">Protocol Authenticated</h2>
-                    <p className="text-xl text-muted-foreground mb-12 font-medium">The threat vector has been successfully integrated into the global monitoring matrix.</p>
+                    <h2 className="text-4xl font-black font-display text-foreground mb-4 uppercase tracking-tight">Alert Created</h2>
+                    <p className="text-xl text-muted-foreground mb-12 font-medium">Your alert has been successfully submitted to the global monitoring network.</p>
                     <div className="flex items-center justify-center gap-3 text-primary font-black uppercase tracking-widest text-xs">
                         <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
-                        Finalizing Matrix Synchronization...
+                        Saving...
                     </div>
                 </div>
             </div>
@@ -166,15 +166,15 @@ const DeclareAlert = () => {
                     <MdChevronLeft className="text-2xl lg:text-3xl" />
                 </button>
                 <div className="text-right">
-                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1 pl-1">Threat Assessment Matrix</p>
+                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1 pl-1">Alert Details</p>
                     <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">
-                        {isEdit ? 'Modify Incident' : <><span className="hidden sm:inline">Declare</span> Global Risk</>}
+                        {isEdit ? 'Edit Alert' : <><span className="hidden sm:inline">Report</span> New Alert</>}
                     </h1>
                 </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6 lg:space-y-8 pb-12">
-                {/* Core Parameters */}
+                {/* Alert Information */}
                 <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary via-secondary to-primary opacity-50"></div>
 
@@ -185,7 +185,7 @@ const DeclareAlert = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
                         <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Threat Biome</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Alert Type</label>
                             <div className="relative">
                                 <select
                                     name="type"
@@ -213,18 +213,18 @@ const DeclareAlert = () => {
                                 className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
                             >
                                 <option value="low">Minimal Ecosystem Impact</option>
-                                <option value="medium">Standard Operational Risk</option>
+                                <option value="medium">Medium Risk</option>
                                 <option value="high">Critical Sector Breakdown</option>
                             </select>
                         </div>
                     </div>
                 </div>
 
-                {/* Intelligence Briefing */}
+                {/* Additional Details */}
                 <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
                     <div className="flex items-center gap-3 mb-8 lg:mb-10">
                         <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Tactical Briefing</h3>
+                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Description</h3>
                     </div>
 
                     <textarea
@@ -233,7 +233,7 @@ const DeclareAlert = () => {
                         onChange={handleInputChange}
                         rows="5"
                         className="w-full bg-slate-50 border border-border/50 rounded-[1.5rem] lg:rounded-[2rem] py-5 lg:py-6 px-6 lg:px-8 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-medium shadow-sm transition-all placeholder:text-muted-foreground/30 leading-relaxed"
-                        placeholder="Provide comprehensive details of the detected anomaly, scale of impact, and immediate environmental stressors..."
+                        placeholder="Describe what you observed and where it happened..."
                     ></textarea>
                     {errors.description && <p className="mt-3 text-[9px] lg:text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.description}</p>}
                 </div>
@@ -293,7 +293,7 @@ const DeclareAlert = () => {
                             <MdLocationOn />
                         </div>
                         <div>
-                            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary/70 m-0">Synchronized Targeting</p>
+                            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary/70 m-0">Location</p>
                             <p className="text-[11px] lg:text-xs font-bold text-foreground mt-0.5 leading-tight">Coordinates will be cross-referenced with satellite telemetry.</p>
                         </div>
                     </div>
@@ -303,12 +303,12 @@ const DeclareAlert = () => {
                 <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
                     <div className="flex items-center gap-3 mb-8 lg:mb-10">
                         <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Operational Protocol</h3>
+                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Status</h3>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
                         <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Initial Intel State</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Initial Status</label>
                             <select
                                 name="status"
                                 value={formData.status}
@@ -322,7 +322,7 @@ const DeclareAlert = () => {
                             </select>
                         </div>
                         <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Intelligence Relay</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Description</label>
                             <input
                                 type="text"
                                 name="source"

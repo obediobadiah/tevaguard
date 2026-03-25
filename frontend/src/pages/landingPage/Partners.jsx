@@ -46,12 +46,11 @@ const Partners = () => {
         <div className="text-center mb-32 animate-on-scroll">
           <div className="flex items-center justify-center gap-3 mb-6 opacity-60">
             <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Integration Partners</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Our Partners</span>
           </div>
-          <h2 className="text-5xl md:text-8xl font-black mb-8 text-foreground font-display tracking-tight uppercase leading-none">Nexus of <span className="text-primary italic">Alliance</span></h2>
+          <h2 className="text-5xl md:text-8xl font-black mb-8 text-foreground font-display tracking-tight uppercase leading-none">Working With <span className="text-primary italic">Leaders</span></h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed italic opacity-70">
-            "TevaGuard synchronizes planetary defense with the world's most formidable
-            conservation directives and ecological research institutions."
+            TevaGuard works with the world's best conservation organizations to protect nature worldwide.
           </p>
         </div>
 

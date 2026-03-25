@@ -1,16 +1,59 @@
+# Web Framework & Server
 fastapi==0.115.8
 uvicorn==0.34.0
+starlette==0.45.3
+
+# Database & ORM
 sqlalchemy==2.0.38
+alembic==1.14.1
+psycopg2-binary==2.9.10
+
+# Data Validation & Serialization
 pydantic==1.10.19
-pydantic[email]
+geojson==3.2.0
+
+# Authentication & Security
 python-jose==3.3.0
 passlib==1.7.4
 bcrypt==4.0.1
-python-multipart==0.0.6
-python-dotenv==1.0.0
+cryptography==46.0.5
 email-validator==2.0.0
-geojson==3.2.0
-alembic==1.14.1
-psycopg2-binary==2.9.10  # For PostgreSQL support
-aiofiles==23.1.0  # For serving static files
-requests==2.31.0  # For making HTTP requests to external APIs 
+
+# HTTP & Network
+requests==2.31.0
+httpx==0.28.1
+aiofiles==23.1.0
+
+# Geospatial & GIS
+Shapely==2.1.2
+numpy==2.4.3
+
+# Background Task Scheduling
+APScheduler==3.10.4
+pytz==2026.1.post1
+tzlocal==5.3.1
+
+# Environment Configuration
+python-dotenv==1.0.0
+python-multipart==0.0.6
+
+# Google Cloud & Earth Engine
+earthengine-api==1.7.18
+google-cloud-storage==3.10.0
+google-api-python-client==2.193.0
+google-auth==2.49.1
+google-auth-httplib2==0.3.0
+google-auth-oauthlib==1.2.0
+google-cloud-core==2.5.0
+googleapis-common-protos==1.73.0
+
+# Utilities
+click==8.3.1
+pyparsing==3.3.2
+typing_extensions==4.15.0
+
+# Dependencies (auto-installed)
+# - anyio, certifi, cffi, charset-normalizer, dnspython
+# - ecdsa, h11, httpcore, httplib2, idna, Mako, MarkupSafe
+# - packaging, proto-plus, protobuf, pyasn1, pyasn1_modules
+# - pycparser, rsa, setuptools, six, urllib3, wheel 

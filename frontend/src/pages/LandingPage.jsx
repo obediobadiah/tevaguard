@@ -64,7 +64,7 @@ const LandingPage = () => {
 
   const handleGetStarted = () => {
     login();
-    navigate('/dashboard');
+    navigate('/login');
   };
 
   // Feature cards data
@@ -153,8 +153,8 @@ const LandingPage = () => {
         <nav className="hidden lg:block bg-white/5 border border-white/10 rounded-full px-8 py-3 backdrop-blur-md">
           <ul className="flex items-center gap-12 list-none m-0">
             <li><a href="#features" className="text-[11px] uppercase tracking-[0.2em] font-black text-muted-foreground hover:text-primary transition-all duration-300 no-underline">Features</a></li>
-            <li><a href="#about" className="text-[11px] uppercase tracking-[0.2em] font-black text-muted-foreground hover:text-primary transition-all duration-300 no-underline">Intelligence</a></li>
-            <li><a href="#data" className="text-[11px] uppercase tracking-[0.2em] font-black text-muted-foreground hover:text-primary transition-all duration-300 no-underline">Nexus</a></li>
+            <li><a href="#about" className="text-[11px] uppercase tracking-[0.2em] font-black text-muted-foreground hover:text-primary transition-all duration-300 no-underline">About</a></li>
+            <li><a href="#data" className="text-[11px] uppercase tracking-[0.2em] font-black text-muted-foreground hover:text-primary transition-all duration-300 no-underline">Data Sources</a></li>
           </ul>
         </nav>
         <div className="flex items-center gap-6">
@@ -162,7 +162,7 @@ const LandingPage = () => {
             onClick={handleGetStarted}
             className="btn-premium py-2.5 px-8 text-[11px] uppercase tracking-[0.2em] font-black"
           >
-            Authenticate
+            Sign In
           </button>
         </div>
       </header>
@@ -179,21 +179,20 @@ const LandingPage = () => {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
                 </span>
-                PLANETARY PROTECTION MATRIX ACTIVE
+REAL-TIME PROTECTION ACTIVE
               </div>
-              <h1 className="text-7xl md:text-[9rem] font-black mb-8 text-white leading-[0.8] font-display drop-shadow-2xl tracking-[-0.05em]">
-                DEFEND <br /> THE <span className="text-primary italic">PULSE</span>
+              <h1 className="text-6xl md:text-[8rem] font-black mb-6 text-white leading-[0.9] font-display drop-shadow-2xl tracking-[-0.05em]">
+                PROTECT OUR <br /> <span className="text-primary italic">PLANET</span>
               </h1>
-              <p className="text-xl md:text-2xl mb-12 text-white/70 max-w-xl leading-relaxed drop-shadow-md font-medium">
-                Autonomous biospheric surveillance and real-time environmental
-                intelligence to safeguard Earth's final frontiers.
+              <p className="text-lg md:text-xl mb-10 text-white/80 max-w-xl leading-relaxed drop-shadow-md font-medium">
+                Watch for environmental threats in real-time. Get alerts. Take action. Join thousands protecting Earth's ecosystems.
               </p>
               <div className="flex flex-wrap gap-6">
                 <button
                   onClick={handleGetStarted}
                   className="btn-premium group py-5 px-10 text-[12px] uppercase tracking-[0.3em]"
                 >
-                  Initiate Uplink
+                  Get Started
                   <MdChevronRight className="text-2xl group-hover:translate-x-1 transition-transform" />
                 </button>
                 <a
@@ -201,30 +200,26 @@ const LandingPage = () => {
                   className="px-10 py-5 rounded-2xl border border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all backdrop-blur-md font-black text-[10px] uppercase tracking-[0.3em] flex items-center gap-3 active:scale-95"
                 >
                   <MdPlayArrow className="text-2xl" />
-                  Observation
+                  Watch Demo
                 </a>
               </div>
             </div>
 
             <div className={`transform transition-all duration-1000 delay-300 hidden lg:block ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
-              <div className="glass-card p-12 relative overflow-hidden group !rounded-[3.5rem] !bg-black/40 !backdrop-blur-[40px] border-white/10 shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
-                {/* <div className="absolute top-0 right-0 p-12 opacity-5 group-hover:scale-110 transition-transform duration-1000">
-                  <MdPublic className="text-[20rem] text-primary" />
-                </div> */}
-
+              <div className="glass-card p-10 relative overflow-hidden group !rounded-[2.5rem] !bg-black/40 !backdrop-blur-[40px] border-white/10 shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
                 <div className="relative z-10">
-                  <div className="flex items-center gap-3 mb-8 opacity-50">
+                  <div className="flex items-center gap-3 mb-6 opacity-60">
                     <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-                    <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white italic">Live Telemetry</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white italic">Live Data</span>
                   </div>
-                  <h2 className="text-4xl font-black text-white mb-10 font-display tracking-tight leading-none uppercase">Sentinel <br /> Core Status</h2>
+                  <h2 className="text-3xl font-black text-white mb-8 font-display tracking-tight leading-tight uppercase">What's <br /> Happening Now</h2>
 
-                  <div className="space-y-8">
+                  <div className="space-y-6">
                     {[
-                      { label: 'Orbital Reconnaissance', val: 'Active', color: 'text-primary' },
-                      { label: 'Neural Threat Mapping', val: '98.4%', color: 'text-primary' },
-                      { label: 'Biosphere Connectivity', val: 'Syncing', color: 'text-secondary' },
-                      { label: 'Encryption Protocol', val: 'L-12', color: 'text-primary' }
+                      { label: 'Satellites Active', val: '24/7', color: 'text-primary' },
+                      { label: 'Detection Rate', val: '98.4%', color: 'text-primary' },
+                      { label: 'Global Network', val: 'Connected', color: 'text-secondary' },
+                      { label: 'Data Secure', val: '✓ Yes', color: 'text-primary' }
                     ].map((item, index) => (
                       <div key={index} className="flex justify-between items-center group/item hover:translate-x-2 transition-transform duration-500">
                         <span className="text-[11px] font-black uppercase tracking-widest text-white/40">{item.label}</span>
@@ -258,29 +253,31 @@ const LandingPage = () => {
           <div className="text-center mb-24 animate-on-scroll">
             <div className="flex items-center justify-center gap-3 mb-6 opacity-60">
               <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-              <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Platform Capacities</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Key Features</span>
             </div>
-            <h2 className="text-5xl md:text-8xl font-black mb-6 text-foreground font-display tracking-tight uppercase leading-none">Modular <span className="text-primary italic">Defense</span> Units</h2>
+            <h2 className="text-5xl md:text-8xl font-black mb-6 text-foreground font-display tracking-tight uppercase leading-none">Powerful <span className="text-primary italic">Tools</span></h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed italic opacity-70">
-              "Tactical environmental monitoring powered by global dataset fusion and autonomous algorithmic analysis."
+              Everything you need to monitor and protect Earth's ecosystems.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
             {features.map((feature, index) => (
               <div
                 key={index}
-                className="group relative p-10 bg-slate-50 hover:bg-white rounded-[3rem] border border-transparent hover:border-primary/20 shadow-xl shadow-black/[0.02] hover:shadow-primary/5 transition-all duration-700 cursor-pointer"
+                className="group relative h-full p-8 lg:p-10 bg-gradient-to-br from-white to-slate-50 hover:from-primary/5 hover:to-white rounded-[2rem] lg:rounded-[2.5rem] border border-white hover:border-primary/30 shadow-lg hover:shadow-xl hover:shadow-primary/10 transition-all duration-500 cursor-pointer overflow-hidden"
                 style={{ transitionDelay: `${feature.delay}ms` }}
               >
-                <div className="w-20 h-20 rounded-[1.5rem] bg-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-border/50 flex items-center justify-center text-4xl mb-10 group-hover:scale-110 group-hover:-rotate-3 transition-all duration-700 relative overflow-hidden">
-                  <div className={`absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity`}></div>
-                  <span className="relative z-10">{feature.icon}</span>
-                </div>
-                <h3 className="text-2xl font-black mb-6 text-foreground font-display tracking-tight uppercase leading-none">{feature.title}</h3>
-                <p className="text-muted-foreground mb-10 leading-relaxed font-medium text-[15px] italic opacity-60 group-hover:opacity-100 transition-opacity leading-[1.8]">"{feature.description}"</p>
-                <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.3em] font-black text-primary p-0 transition-all hover:gap-5">
-                  Engagement <MdChevronRight className="text-lg" />
+                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700"></div>
+                <div className="relative z-10 flex flex-col h-full">
+                  <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-[1.25rem] lg:rounded-[1.5rem] bg-white border border-primary/20 shadow-md flex items-center justify-center text-3xl lg:text-4xl mb-6 lg:mb-8 group-hover:scale-110 group-hover:bg-primary/10 group-hover:border-primary/40 transition-all duration-500">
+                    {feature.icon}
+                  </div>
+                  <h3 className="text-xl lg:text-2xl font-black mb-4 text-foreground font-display tracking-tight leading-tight group-hover:text-primary transition-colors duration-300">{feature.title}</h3>
+                  <p className="text-sm lg:text-base text-muted-foreground mb-6 lg:mb-8 leading-relaxed font-medium opacity-75 group-hover:opacity-100 transition-opacity duration-300 flex-grow">{feature.description}</p>
+                  <div className="flex items-center gap-2 text-[11px] lg:text-[12px] uppercase tracking-[0.15em] font-black text-primary group-hover:gap-3 transition-all duration-300 pt-4 border-t border-primary/10">
+                    Learn More <MdChevronRight className="text-base lg:text-lg group-hover:translate-x-1 transition-transform duration-300" />
+                  </div>
                 </div>
               </div>
             ))}
@@ -300,24 +297,22 @@ const LandingPage = () => {
             <div className="animate-on-scroll">
               <div className="flex items-center gap-3 mb-8 opacity-60">
                 <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-                <span className="text-[10px] font-black uppercase tracking-[0.5em] text-white italic">Mission Parameters</span>
+                <span className="text-[10px] font-black uppercase tracking-[0.5em] text-white">About Us</span>
               </div>
-              <h2 className="text-6xl md:text-8xl font-black mb-10 text-white font-display tracking-tight leading-none uppercase">Biospheric <br />Command <span className="text-primary italic">Center</span></h2>
-              <p className="text-xl mb-12 text-white/50 leading-relaxed font-medium italic max-w-lg">
-                "TevaGuard represents the synthesis of open-source intelligence and
-                conservation radicalism. We don't just monitor the environment;
-                we defend it through numerical transparency."
+              <h2 className="text-4xl md:text-6xl font-black mb-8 text-white font-display tracking-tight leading-tight uppercase">Smart Monitoring <span className="text-primary italic">Dashboard</span></h2>
+              <p className="text-lg mb-10 text-white/70 leading-relaxed font-medium max-w-xl">
+                TevaGuard brings together data, technology, and people to protect nature. We provide real-time monitoring and easy-to-understand insights to help everyone make a difference.
               </p>
 
               <div className="grid sm:grid-cols-2 gap-8 mt-16">
                 {[
-                  { icon: <MdOutlineVolunteerActivism />, title: 'Open Protocol', desc: 'Sovereign data for global advocates.' },
-                  { icon: <MdMonitorHeart />, title: 'Live Nexus', desc: 'Neural connectivity across biomes.' }
+                  { icon: <MdOutlineVolunteerActivism />, title: 'Open Data', desc: 'Everyone can see and use our data.' },
+                  { icon: <MdMonitorHeart />, title: 'Real-Time Updates', desc: 'Get instant alerts and stay informed.' }
                 ].map((stat, i) => (
-                  <div key={i} className="p-8 rounded-[2.5rem] bg-white/5 border border-white/10 backdrop-blur-xl group hover:border-primary/40 transition-all duration-500">
-                    <div className="text-4xl text-primary mb-6 group-hover:scale-110 transition-transform">{stat.icon}</div>
-                    <h3 className="text-lg font-black text-white mb-3 uppercase tracking-tight">{stat.title}</h3>
-                    <p className="text-[13px] text-white/40 leading-relaxed font-medium">"{stat.desc}"</p>
+                  <div key={i} className="p-7 rounded-[2rem] bg-white/10 border border-white/10 backdrop-blur-xl group hover:border-primary/40 transition-all duration-500">
+                    <div className="text-3xl text-primary mb-4 group-hover:scale-110 transition-transform">{stat.icon}</div>
+                    <h3 className="text-base font-black text-white mb-2 uppercase tracking-tight">{stat.title}</h3>
+                    <p className="text-[13px] text-white/60 leading-relaxed font-medium">{stat.desc}</p>
                   </div>
                 ))}
               </div>
@@ -354,23 +349,23 @@ const LandingPage = () => {
           <div className="text-center mb-24">
             <div className="flex items-center justify-center gap-3 mb-6 opacity-60">
               <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-              <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Integration Nexus</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Data Integration</span>
             </div>
-            <h2 className="text-5xl md:text-8xl font-black mb-10 text-foreground font-display tracking-tight leading-none uppercase text-center mx-auto">Universal <br /> <span className="text-primary italic">Sync</span> Map</h2>
+            <h2 className="text-5xl md:text-8xl font-black mb-10 text-foreground font-display tracking-tight leading-none uppercase text-center mx-auto">Global <br /> <span className="text-primary italic">Data Sources</span></h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed italic opacity-60">
-              "Fusing high-fidelity orbital imagery with terrestrial sensor arrays for a unified biospheric operating picture."
+              We combine satellite imagery and environmental data from trusted sources worldwide.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 lg:gap-8">
             {dataSources.map((source, index) => (
-              <div key={index} className="group relative p-10 text-center bg-white rounded-[2.5rem] border border-transparent hover:border-primary/20 shadow-2xl shadow-black/[0.04] hover:-translate-y-2 transition-all duration-700 cursor-pointer overflow-hidden">
-                <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                <div className="text-5xl mb-8 text-primary group-hover:scale-110 transition-transform relative z-10">
-                  {source.icon}
+              <div key={index} className="group relative p-8 lg:p-10 text-center h-full bg-gradient-to-br from-white to-slate-50 hover:from-secondary/5 hover:to-white rounded-[2rem] lg:rounded-[2.5rem] border border-white hover:border-secondary/30 shadow-lg hover:shadow-xl hover:shadow-secondary/10 transition-all duration-500 cursor-pointer overflow-hidden">
+                <div className="absolute top-0 right-0 w-28 h-28 bg-secondary/5 rounded-full -mr-14 -mt-14 group-hover:scale-150 transition-transform duration-700"></div>
+                <div className="relative z-10 flex flex-col h-full items-center justify-start">
+                  <div className="text-5xl lg:text-6xl mb-6 lg:mb-8 text-secondary group-hover:scale-125 group-hover:-rotate-6 transition-all duration-500">{source.icon}</div>
+                  <h3 className="text-base lg:text-lg font-black mb-3 font-display uppercase tracking-tight text-foreground group-hover:text-secondary transition-colors duration-300">{source.title}</h3>
+                  <p className="text-[12px] lg:text-[13px] text-muted-foreground leading-relaxed font-medium opacity-70 group-hover:opacity-100 transition-opacity">{source.description}</p>
                 </div>
-                <h3 className="text-lg font-black mb-3 font-display uppercase tracking-tight relative z-10">{source.title}</h3>
-                <p className="text-[11px] font-black uppercase tracking-widest opacity-30 relative z-10 group-hover:opacity-60 transition-opacity">{source.description}</p>
               </div>
             ))}
           </div>
@@ -394,7 +389,7 @@ const LandingPage = () => {
                 <h3 className="text-4xl font-black uppercase tracking-[-0.05em] font-display">TEVA<span className="text-primary italic">GUARD</span></h3>
               </div>
               <p className="text-3xl text-white/30 max-w-md leading-[1.4] mb-12 font-medium italic">
-                Defending the pulse of our planet through <span className="text-white opacity-80">radical data transparency</span> and community engagement.
+                Protecting Earth's ecosystems through data, technology, and <span className="text-white opacity-80">community action</span>.
               </p>
               <div className="flex gap-4">
                 {['Twitter', 'LinkedIn', 'GitHub'].map(s => (
@@ -408,9 +403,9 @@ const LandingPage = () => {
 
             <div className="lg:col-span-3 grid grid-cols-2 md:grid-cols-3 gap-16">
               <div>
-                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] mb-10 text-white opacity-30 italic">Protocol Nexus</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] mb-10 text-white opacity-30 italic">Main Links</h4>
                 <ul className="space-y-6 list-none p-0 m-0">
-                  {['Capacities', 'Intelligence', 'SyncNexus', 'Security'].map(l => (
+                  {['Features', 'Dashboard', 'Documentation', 'Support'].map(l => (
                     <li key={l}><Link to="#!" className="text-white/40 hover:text-primary transition-all duration-300 no-underline text-[15px] font-black uppercase tracking-tight flex items-center gap-2 group hover:gap-4">
                       {l} <MdChevronRight className="opacity-0 group-hover:opacity-100 transition-opacity" />
                     </Link></li>
@@ -419,9 +414,9 @@ const LandingPage = () => {
               </div>
 
               <div>
-                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] mb-10 text-white opacity-30 italic">Biosphere Data</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] mb-10 text-white opacity-30 italic">Data Resources</h4>
                 <ul className="space-y-6 list-none p-0 m-0">
-                  {['ORBIT-S', 'TERRA-G', 'HYDRO-X', 'FLORA-7'].map(l => (
+                  {['Monitor', 'Analyze', 'Report', 'Learn'].map(l => (
                     <li key={l}><Link to="#!" className="text-white/40 hover:text-primary transition-all duration-300 no-underline text-[15px] font-black uppercase tracking-tight flex items-center gap-2 group hover:gap-4">
                       {l} <MdChevronRight className="opacity-0 group-hover:opacity-100 transition-opacity" />
                     </Link></li>
@@ -430,10 +425,10 @@ const LandingPage = () => {
               </div>
 
               <div className="col-span-2 md:col-span-1">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] mb-10 text-white opacity-30 italic">Terminal Access</h4>
-                <p className="text-white/30 mb-10 text-sm font-medium leading-relaxed italic">Subscribe to the weekly planetary health briefing.</p>
+                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] mb-10 text-white opacity-30 italic">Newsletter</h4>
+                <p className="text-white/30 mb-10 text-sm font-medium leading-relaxed italic">Get updates on environmental alerts and conservation news.</p>
                 <div className="relative group/input">
-                  <input type="email" placeholder="AUTHENTICATE EMAIL" className="w-full bg-white/5 border border-white/10 rounded-[1.5rem] px-6 py-5 text-[10px] font-black tracking-widest text-white focus:outline-none focus:border-primary transition-all group-hover/input:border-white/20" />
+                  <input type="email" placeholder="ENTER YOUR EMAIL" className="w-full bg-white/5 border border-white/10 rounded-[1.5rem] px-6 py-5 text-[10px] font-black tracking-widest text-white focus:outline-none focus:border-primary transition-all group-hover/input:border-white/20" />
                   <button className="absolute right-2 top-2 bottom-2 bg-primary text-white px-5 rounded-2xl hover:bg-primary-hover transition-all shadow-2xl active:scale-95">
                     <MdChevronRight className="text-2xl" />
                   </button>
@@ -443,11 +438,11 @@ const LandingPage = () => {
           </div>
 
           <div className="pt-16 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8 text-[10px] font-black uppercase tracking-[0.5em] text-white/20">
-            <p>&copy; 2024 TEVAGUARD CORE. ALL PLANETARY RIGHTS PROTECTED.</p>
+            <p>&copy; 2024 TEVAGUARD. ALL RIGHTS PROTECTED.</p>
             <div className="flex gap-12">
-              <a href="#!" className="hover:text-white transition-colors no-underline">Privacy.exe</a>
-              <a href="#!" className="hover:text-white transition-colors no-underline">Terms.sys</a>
-              <a href="#!" className="hover:text-white transition-colors no-underline">Certs.io</a>
+              <a href="#!" className="hover:text-white transition-colors no-underline">Privacy</a>
+              <a href="#!" className="hover:text-white transition-colors no-underline">Terms</a>
+              <a href="#!" className="hover:text-white transition-colors no-underline">Contact</a>
             </div>
           </div>
         </div>

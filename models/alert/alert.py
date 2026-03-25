@@ -1,39 +1,55 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Float, Text, JSON
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    DateTime,
+    Float,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.sql import func
-from sqlalchemy.orm import relationship
+from sqlalchemy.dialects.postgresql import JSONB
 from db.database import Base
+
 
 class Alert(Base):
     __tablename__ = "alerts"
 
-    id = Column(Integer, primary_key=True, index=True)
-    type = Column(String, index=True)  # fire, deforestation, pollution, poaching
-    severity = Column(String, index=True)  # low, medium, high
+    __table_args__ = (
+        UniqueConstraint(
+            "type", "latitude", "longitude", "timestamp", name="_alert_location_time_uc"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    type = Column(
+        String, primary_key=True, index=True
+    )  # fire, deforestation, pollution, poaching
+    severity = Column(String, index=True)  # Low, Medium, High, Critical
+    confidence = Column(Float, nullable=True)  # e.g., NASA FIRMS confidence
     description = Column(Text)
     timestamp = Column(DateTime(timezone=True), server_default=func.now())
-    
+
     # Location details
     location_name = Column(String)
+    region = Column(String, index=True)  # Province or state name
     latitude = Column(Float)
     longitude = Column(Float)
-    
+
     # Status information
-    status = Column(String, index=True, default="active")  # active, investigating, verified, resolved
+    status = Column(
+        String, index=True, default="active"
+    )  # active, investigating, verified, resolved
     source = Column(String)  # NASA FIRMS, Global Forest Watch, Community Report, etc.
-    affected_area = Column(String, nullable=True)  # Size of affected area with unit (e.g., "12.5 hectares")
-    
-    # Relationships
-    created_by_id = Column(Integer, ForeignKey("users.id"))
-    created_by = relationship("User", back_populates="alerts", foreign_keys=[created_by_id])
-    
-    assigned_to_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    assigned_to = relationship("User", back_populates="assigned_alerts", foreign_keys=[assigned_to_id])
-    
+    affected_area = Column(
+        String, nullable=True
+    )  # Size of affected area with unit (e.g., "12.5 hectares")
+
     # Optional JSON fields for additional data
-    images = Column(JSON, nullable=True)  # Array of image URLs
-    verification_details = Column(JSON, nullable=True)  # Verification metadata
-    resolution_details = Column(JSON, nullable=True)  # Resolution metadata
-    
+    images = Column(JSONB, nullable=True)  # Array of image URLs
+    verification_details = Column(JSONB, nullable=True)  # Verification metadata
+    resolution_details = Column(JSONB, nullable=True)  # Resolution metadata
+
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), onupdate=func.now()) 
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())

@@ -24,11 +24,11 @@ const VideoTour = () => {
           <div className="animate-on-scroll">
             <div className="flex items-center gap-3 mb-8 opacity-60">
               <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-              <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Instructional Intel</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">How It Works</span>
             </div>
-            <h2 className="text-5xl md:text-[5.5rem] font-black mb-10 text-foreground font-display tracking-tight leading-[0.9] uppercase italic">Watch <br /> The <span className="text-primary">Nexus</span> in <br /> Action</h2>
+            <h2 className="text-5xl md:text-[5.5rem] font-black mb-10 text-foreground font-display tracking-tight leading-[0.9] uppercase italic">See <br /> TevaGuard <br /> In <span className="text-primary">Action</span></h2>
             <p className="text-xl text-muted-foreground mb-12 font-medium leading-[1.8] italic opacity-70 max-w-lg">
-              "Witness the integration of orbital reconnaissance and terrestrial sensor fusion. A comprehensive briefing on our biospheric defense protocols."
+              Watch how our platform monitors ecosystems and alerts communities to environmental threats in real-time.
             </p>
             <button
               onClick={openModal}
@@ -37,7 +37,7 @@ const VideoTour = () => {
               <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <MdPlayArrow className="text-xl" />
               </div>
-              Launch Briefing
+              Watch Now
             </button>
           </div>
 
@@ -46,7 +46,7 @@ const VideoTour = () => {
             <div className="aspect-square lg:aspect-video rounded-[3.5rem] overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.15)] border-[12px] border-white relative group cursor-pointer" onClick={openModal}>
               <img
                 src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80"
-                alt="Tactical Briefing Preview"
+                alt="Environmental Monitoring"
                 className="w-full h-full object-cover grayscale-[40%] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-1000"
               />
               <div className="absolute inset-0 bg-black/40 flex items-center justify-center backdrop-blur-[2px] group-hover:backdrop-blur-0 transition-all duration-700">
@@ -59,8 +59,8 @@ const VideoTour = () => {
               </div>
 
               <div className="absolute bottom-10 left-10 p-6 bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl text-white">
-                <p className="text-[10px] font-black uppercase tracking-widest opacity-60 m-0">Protocol Trailer</p>
-                <p className="font-black italic m-0">v2.4 Synthetic Overlook</p>
+                <p className="text-[10px] font-black uppercase tracking-widest opacity-60 m-0">Demo Video</p>
+                <p className="font-black italic m-0">TevaGuard Platform Tour</p>
               </div>
             </div>
           </div>
@@ -71,18 +71,18 @@ const VideoTour = () => {
       {isOpen && (
         <div className="fixed inset-0 bg-slate-950/95 z-[2000] flex items-center justify-center p-6 backdrop-blur-2xl">
           <div className="relative w-full max-w-6xl animate-visible">
-            <button
-              onClick={closeModal}
-              className="absolute -top-16 right-0 text-white/40 hover:text-white transition-all duration-500 flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.4em]"
-            >
-              Close Intel <MdClose className="text-2xl" />
-            </button>
+              <button
+                onClick={closeModal}
+                className="absolute -top-16 right-0 text-white/40 hover:text-white transition-all duration-500 flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.4em]"
+              >
+                Close <MdClose className="text-2xl" />
+              </button>
             <div className="bg-black rounded-[2.5rem] overflow-hidden shadow-[0_100px_150px_rgba(0,0,0,0.8)] border border-white/10 aspect-video">
               <iframe
                 width="100%"
                 height="100%"
                 src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1"
-                title="TevaGuard Protocol Briefing"
+                title="TevaGuard Platform Tour"
                 frameBorder="0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen

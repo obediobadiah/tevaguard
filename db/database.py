@@ -9,18 +9,19 @@ load_dotenv()
 
 # Database connection URL
 # Get from environment variable or use PostgreSQL database
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost/tevaguard")
+DATABASE_URL = os.getenv(
+    "DATABASE_URL", "postgresql://postgres:postgres@localhost/tevaguard"
+)
 
 # Create SQLAlchemy engine
-engine = create_engine(
-    DATABASE_URL
-)
+engine = create_engine(DATABASE_URL)
 
 # Create session factory
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 # Create base class for models
 Base = declarative_base()
+
 
 # Dependency to get database session
 def get_db():

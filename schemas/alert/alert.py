@@ -50,11 +50,13 @@ class AlertStatusUpdate(BaseModel):
 # Schema for alert in responses
 class Alert(AlertBase):
     id: int
-    created_by_id: int
+    created_by_id: Optional[int] = None
     assigned_to_id: Optional[int] = None
+    confidence: Optional[float] = None
     
     verification_details: Optional[Dict[str, Any]] = None
     resolution_details: Optional[Dict[str, Any]] = None
+
     
     created_at: datetime
     updated_at: Optional[datetime] = None

@@ -21,6 +21,7 @@ var/
 *.egg
 venv/
 .env
+gee_exports/
 
 # Node.js
 node_modules/

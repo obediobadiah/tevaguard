@@ -15,14 +15,14 @@ import {
 const Sidebar = ({ currentPath }) => {
   const mainNav = [
     { path: '/dashboard', icon: <MdDashboard />, label: 'Dashboard' },
-    { path: '/map', icon: <MdMap />, label: 'Interactive Map' },
-    { path: '/alerts', icon: <MdWarning />, label: 'Field Alerts' },
-    { path: '/reports', icon: <MdReport />, label: 'Rapports' },
+    { path: '/map', icon: <MdMap />, label: 'Map' },
+    { path: '/alerts', icon: <MdWarning />, label: 'Alerts' },
+    { path: '/reports', icon: <MdReport />, label: 'Reports' },
   ];
 
   const secondaryNav = [
-    { path: '/education', icon: <MdMenuBook />, label: 'Educational' },
-    { path: '/settings', icon: <MdOutlineSettings />, label: 'Configuration' },
+    { path: '/education', icon: <MdMenuBook />, label: 'Learn' },
+    { path: '/settings', icon: <MdOutlineSettings />, label: 'Settings' },
   ];
 
   return (
@@ -38,7 +38,7 @@ const Sidebar = ({ currentPath }) => {
               TEVA<span className="text-primary italic">GUARD</span>
             </h1>
             <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.4em] mt-1.5 ml-1 opacity-50">
-              Surveillance Core
+              Monitoring
             </p>
           </div>
         </Link>
@@ -48,7 +48,7 @@ const Sidebar = ({ currentPath }) => {
       <nav className="flex flex-col lg:gap-8 w-full">
         <div className="w-full">
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 pl-4 opacity-40 hidden lg:block">
-            Mission Directives
+            Main Menu
           </p>
           {/* Mobile view merged for bottom bar */}
           <div className="flex lg:hidden w-full justify-around items-center">
@@ -86,7 +86,7 @@ const Sidebar = ({ currentPath }) => {
         {/* Desktop view - Intelligence section */}
         <div className="w-full hidden lg:block">
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 pl-4 opacity-40">
-            Intelligence
+            More
           </p>
           <div className="space-y-1.5">
             {secondaryNav.map((item) => (
@@ -114,14 +114,14 @@ const Sidebar = ({ currentPath }) => {
                 <MdOutlineShield className="text-lg" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-white block">Uplink State</span>
-                <span className="text-[8px] font-bold text-primary uppercase">Authenticated</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-white block">Connection Status</span>
+                <span className="text-[8px] font-bold text-primary uppercase">Connected</span>
               </div>
             </div>
 
             <div className="space-y-3">
               <div className="flex justify-between items-center text-[10px] font-black">
-                <span className="text-white/40 uppercase tracking-widest">Network Stability</span>
+                <span className="text-white/40 uppercase tracking-widest">System Stability</span>
                 <span className="text-primary">99.9%</span>
               </div>
               <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
@@ -130,13 +130,13 @@ const Sidebar = ({ currentPath }) => {
             </div>
 
             <button className="w-full mt-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white text-[9px] font-black uppercase tracking-[0.2em] border border-white/10 transition-all">
-              Security Protocol
+              Settings
             </button>
           </div>
         </div>
 
         <p className="text-center text-[8px] font-black text-muted-foreground uppercase tracking-[0.3em] mt-8 opacity-40">
-          v1.0.48-Beta <br /> TevaGuard Sentinel
+          v1.0.48-Beta <br /> TevaGuard
         </p>
       </div>
     </aside>

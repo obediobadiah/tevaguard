@@ -17,8 +17,6 @@ class User(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
     # Relationships
-    alerts = relationship("Alert", back_populates="created_by", foreign_keys="Alert.created_by_id")
-    assigned_alerts = relationship("Alert", back_populates="assigned_to", foreign_keys="Alert.assigned_to_id")
     reports = relationship("Report", back_populates="created_by")
 
 class UserPreference(Base):

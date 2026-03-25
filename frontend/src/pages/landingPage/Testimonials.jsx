@@ -80,12 +80,11 @@ const Testimonials = () => {
         <div className="text-center mb-32 animate-on-scroll">
           <div className="flex items-center justify-center gap-3 mb-6 opacity-60">
             <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Operative Intelligence</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Success Stories</span>
           </div>
-          <h2 className="text-5xl md:text-8xl font-black mb-8 text-foreground font-display tracking-tight uppercase leading-none">Field <span className="text-primary italic">Reports</span></h2>
+          <h2 className="text-5xl md:text-8xl font-black mb-8 text-foreground font-display tracking-tight uppercase leading-none">What <span className="text-primary italic">People Say</span></h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed italic opacity-70">
-            "Direct transmission from high-value operatives and biospheric researchers
-            utilizing the TevaGuard matrix."
+            Hear real stories from conservation experts around the world.
           </p>
         </div>
 

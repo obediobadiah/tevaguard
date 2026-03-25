@@ -3,7 +3,7 @@ const path = require('path');
 const cors = require('cors');
 
 const app = express();
-const PORT = process.env.PORT || 8000;
+const PORT = process.env.PORT || 8080;
 
 // Middleware
 app.use(cors());
@@ -19,10 +19,10 @@ app.get('/api/alerts', (req, res) => {
       severity: 'high',
       description: 'Active forest fire detected via satellite',
       timestamp: new Date().toISOString(),
-      location: { 
+      location: {
         name: 'Northern Virunga Forest',
-        lat: -1.6834, 
-        lng: 29.2486 
+        lat: -1.6834,
+        lng: 29.2486
       },
       status: 'active',
       source: 'NASA FIRMS'
@@ -33,10 +33,10 @@ app.get('/api/alerts', (req, res) => {
       severity: 'medium',
       description: 'Deforestation activity detected over 5 hectares',
       timestamp: new Date(Date.now() - 86400000).toISOString(),
-      location: { 
+      location: {
         name: 'Western Forest Border',
-        lat: -1.6634, 
-        lng: 29.2286 
+        lat: -1.6634,
+        lng: 29.2286
       },
       status: 'active',
       source: 'Global Forest Watch'
@@ -47,16 +47,16 @@ app.get('/api/alerts', (req, res) => {
       severity: 'medium',
       description: 'Water pollution detected in river system',
       timestamp: new Date(Date.now() - 172800000).toISOString(),
-      location: { 
+      location: {
         name: 'Eastern River Basin',
-        lat: -1.6934, 
-        lng: 29.2586 
+        lat: -1.6934,
+        lng: 29.2586
       },
       status: 'investigating',
       source: 'Community Report'
     }
   ];
-  
+
   res.json(alerts);
 });
 
@@ -105,7 +105,7 @@ app.get('/api/reports', (req, res) => {
       reporter: 'Environmental Researcher'
     }
   ];
-  
+
   res.json(reports);
 });
 

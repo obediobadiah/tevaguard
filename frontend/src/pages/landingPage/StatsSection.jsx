@@ -112,11 +112,11 @@ const StatsSection = () => {
         <div className="text-center mb-24 animate-on-scroll">
           <div className="flex items-center justify-center gap-3 mb-6 opacity-60">
             <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-white italic">Operational Impact</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-white italic">Our Impact</span>
           </div>
-          <h2 className="text-5xl md:text-8xl font-black mb-6 text-white font-display tracking-tight uppercase leading-none">Global <span className="text-primary italic">Bio-Stats</span></h2>
+          <h2 className="text-5xl md:text-8xl font-black mb-6 text-white font-display tracking-tight uppercase leading-none">By The <span className="text-primary italic">Numbers</span></h2>
           <p className="text-xl text-white/40 max-w-2xl mx-auto font-medium leading-relaxed italic opacity-70">
-            "Real-time quantification of our planetary defense initiatives across all monitored sectors."
+            Helping protect Earth's biodiversity with real-time monitoring and data.
           </p>
         </div>
 
@@ -124,7 +124,7 @@ const StatsSection = () => {
           {stats.map((stat) => (
             <div key={stat.id} className="group relative bg-white/5 backdrop-blur-3xl rounded-[2.5rem] p-10 border border-white/5 hover:border-primary/30 transition-all duration-700 shadow-2xl">
               <div className="absolute -top-1 px-6 py-1 bg-primary text-[8px] font-black uppercase tracking-widest text-white rounded-full opacity-0 group-hover:opacity-100 transition-all duration-500 transform -translate-y-2 group-hover:translate-y-0">
-                Uplink Verified
+                Latest Data
               </div>
 
               <div className="w-20 h-20 rounded-[1.5rem] bg-white/5 border border-white/10 flex items-center justify-center mb-10 group-hover:scale-110 transition-transform duration-700 group-hover:bg-primary/10 group-hover:border-primary/20">

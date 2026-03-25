@@ -176,7 +176,7 @@ const Alerts = () => {
             </div>
           </div>
           <div className="text-center group">
-            <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight">Syncing Threat Matrix</h3>
+            <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight">Loading Alerts</h3>
             <div className="flex items-center justify-center gap-2 mt-2">
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0s' }}></span>
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0.2s' }}></span>
@@ -199,63 +199,74 @@ const Alerts = () => {
   }
 
   return (
-    <div className="space-y-6 lg:space-y-10 pb-12">
-      {/* Tactical Header */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 animate-visible">
+    <div className="space-y-8 lg:space-y-12 pb-20 relative">
+      {/* Background Accents */}
+      <div className="absolute top-[-10%] right-[5%] w-[45%] h-[45%] bg-error/8 rounded-full blur-[120px] pointer-events-none animate-pulse-soft"></div>
+      <div className="absolute bottom-[2%] left-[-5%] w-[35%] h-[35%] bg-warning/6 rounded-full blur-[120px] pointer-events-none animate-pulse-soft" style={{ animationDelay: '2s' }}></div>
+
+      {/* Header Section */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 relative z-10">
         <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <p className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.4em] text-primary italic">Live Threat Matrix</p>
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-1.5 h-6 lg:h-8 bg-error rounded-full"></div>
+            <p className="text-xs lg:text-sm font-black uppercase tracking-wider text-error">Environmental Threats</p>
           </div>
-          <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Global <span className="text-primary italic">Risk</span> Assessment</h1>
+          <h1 className="text-3xl lg:text-5xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">Active <span className="text-error italic">Alerts</span></h1>
+          <p className="text-muted-foreground mt-2 font-medium text-sm">Monitor and manage environmental threats in real-time</p>
         </div>
-        <div className="flex gap-3 lg:gap-4 w-full lg:w-auto">
+        <div className="flex gap-3 lg:gap-4 w-full lg:w-auto flex-col sm:flex-row">
           <button
             onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
-            className="flex-1 lg:flex-none h-12 lg:h-14 w-12 lg:w-14 bg-white rounded-xl lg:rounded-2xl text-muted-foreground hover:text-primary transition-all flex items-center justify-center shadow-xl border border-border/10 active:scale-95 group"
+            className="flex items-center justify-center gap-2 px-6 lg:px-8 py-3 lg:py-4 rounded-[1.5rem] lg:rounded-2xl bg-white hover:bg-slate-50 border border-border shadow-lg hover:shadow-xl transition-all font-black text-xs uppercase tracking-wider text-foreground group"
           >
-            {viewMode === 'grid' ? <MdFilterAlt className="text-xl lg:text-2xl group-hover:rotate-12" /> : <MdFilterAlt className="text-xl lg:text-2xl rotate-90 group-hover:rotate-[102deg]" />}
+            {viewMode === 'grid' ? '⊞ Grid' : '☰ List'}
           </button>
           <button
             onClick={() => navigate('/alerts/new')}
-            className="flex-[3] lg:flex-none btn-premium px-8 lg:px-10 rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-primary/20 flex items-center justify-center gap-3 group active:scale-95"
+            className="flex items-center justify-center gap-2 px-6 lg:px-8 py-3 lg:py-4 rounded-[1.5rem] lg:rounded-2xl bg-error text-white hover:bg-error-dark shadow-lg shadow-error/20 hover:shadow-xl hover:shadow-error/30 transition-all font-black text-xs uppercase tracking-wider group"
           >
-            <MdAdd className="text-xl lg:text-2xl group-hover:rotate-90 transition-transform duration-500" />
-            Declare Threat
+            <MdAdd className="text-lg group-hover:rotate-90 transition-transform duration-500" />
+            Report Alert
           </button>
         </div>
       </div>
 
-      {/* Strategic Summary Matrix */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 animate-visible" style={{ animationDelay: '0.1s' }}>
+      {/* Alert Type Summary - Enhanced Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-6">
         {[
-          { type: 'fire', label: 'Thermal Signal', icon: <MdLocalFireDepartment />, color: 'text-error', bg: 'bg-error/10' },
-          { type: 'deforestation', label: 'Vegetation Loss', icon: <MdOutlineForest />, color: 'text-warning', bg: 'bg-warning/10' },
-          { type: 'pollution', label: 'Chemical Load', icon: <MdWater />, color: 'text-info', bg: 'bg-info/10' },
-          { type: 'poaching', label: 'Fauna Breach', icon: <MdPets />, color: 'text-secondary', bg: 'bg-secondary/10' }
+          { type: 'fire', label: 'Fires', icon: <MdLocalFireDepartment />, color: 'text-error', bg: 'bg-error/10', borderColor: 'border-error/20' },
+          { type: 'deforestation', label: 'Deforestation', icon: <MdOutlineForest />, color: 'text-warning', bg: 'bg-warning/10', borderColor: 'border-warning/20' },
+          { type: 'pollution', label: 'Pollution', icon: <MdWater />, color: 'text-info', bg: 'bg-info/10', borderColor: 'border-info/20' },
+          { type: 'poaching', label: 'Wildlife', icon: <MdPets />, color: 'text-secondary', bg: 'bg-secondary/10', borderColor: 'border-secondary/20' },
+          { type: 'other', label: 'Other', icon: <MdWarning />, color: 'text-primary', bg: 'bg-primary/10', borderColor: 'border-primary/20' },
         ].map((stat, idx) => {
           const count = alerts.filter(a => a.type === stat.type && a.status !== 'resolved').length;
           const activeCount = alerts.filter(a => a.type === stat.type && a.status === 'active').length;
 
           return (
-            <div key={idx} className="bg-white p-5 lg:p-7 rounded-[1.5rem] lg:rounded-[2.5rem] border border-border/50 shadow-xl shadow-black/[0.02] group hover:-translate-y-1.5 transition-all duration-500 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-slate-50 rounded-full -mr-12 -mt-12 group-hover:scale-150 transition-transform duration-700 opacity-50"></div>
+            <div key={idx} className="group relative h-full p-6 lg:p-8 bg-gradient-to-br from-white to-slate-50 hover:from-slate-50 hover:to-white rounded-[1.75rem] lg:rounded-[2.25rem] border border-white hover:border-slate-200 shadow-lg hover:shadow-xl transition-all duration-500 overflow-hidden cursor-pointer hover:-translate-y-1">
+              {/* Animated background gradient */}
+              <div className={`absolute top-0 right-0 w-24 h-24 ${stat.bg} rounded-full -mr-12 -mt-12 group-hover:scale-150 transition-transform duration-700`}></div>
 
-              <div className="flex justify-between items-start mb-5 lg:mb-7 relative z-10">
-                <div className={`w-12 h-12 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl flex items-center justify-center text-xl lg:text-2xl shadow-sm transition-all duration-500 group-hover:scale-110 ${stat.bg} ${stat.color}`}>
-                  {stat.icon}
+              <div className="relative z-10 flex flex-col h-full">
+                {/* Icon and Active Count */}
+                <div className="flex justify-between items-start mb-6">
+                  <div className={`w-14 h-14 lg:w-16 lg:h-16 rounded-2xl lg:rounded-3xl flex items-center justify-center text-2xl lg:text-3xl shadow-lg group-hover:scale-110 transition-transform duration-300 ${stat.bg} ${stat.color}`}>
+                    {stat.icon}
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[9px] lg:text-[10px] font-black text-muted-foreground opacity-50 uppercase tracking-wider leading-none mb-1">Currently</p>
+                    <p className={`text-lg lg:text-xl font-black ${stat.color}`}>{activeCount}</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-[10px] font-black text-muted-foreground opacity-40 uppercase tracking-widest leading-none mb-1">Active</p>
-                  <p className={`text-xs font-black uppercase ${stat.color}`}>{activeCount} Nodes</p>
-                </div>
-              </div>
 
-              <div className="relative z-10">
-                <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">{stat.label}</p>
-                <div className="flex items-baseline gap-2">
-                  <h3 className="text-2xl lg:text-4xl font-black font-display text-foreground tracking-tight m-0">{count.toString().padStart(2, '0')}</h3>
-                  <span className="text-[10px] font-black text-primary opacity-40 uppercase tracking-tighter">Total Vectors</span>
+                {/* Label and Total Count */}
+                <div className="flex-grow">
+                  <p className="text-xs lg:text-sm font-bold text-muted-foreground mb-2 opacity-70 group-hover:text-primary transition-colors uppercase tracking-wider">{stat.label}</p>
+                  <div className="flex items-baseline gap-2">
+                    <h3 className="text-3xl lg:text-4xl font-black font-display text-foreground tracking-tight m-0 group-hover:text-primary transition-colors">{count.toString().padStart(2, '0')}</h3>
+                    <span className="text-xs font-bold text-muted-foreground opacity-40">total</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -263,7 +274,7 @@ const Alerts = () => {
         })}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-6 xl:grid-cols-5 gap-2 lg:gap-3 animate-visible" style={{ animationDelay: '0.15s' }}>
+      {/* <div className="grid grid-cols-2 lg:grid-cols-6 xl:grid-cols-5 gap-2 lg:gap-3 animate-visible" style={{ animationDelay: '0.15s' }}>
         {protectedAreas.map((area, idx) => {
           const areaName = area.properties.name.toLowerCase();
           const areaAlerts = alerts.filter(a => (a.region || a.location_name || '').toLowerCase().includes(areaName));
@@ -294,119 +305,91 @@ const Alerts = () => {
             </div>
           );
         })}
-      </div>
+      </div> */}
 
-      {/* Intelligence Filters */}
-      <div className="bg-white shadow-xl shadow-black/[0.03] p-5 lg:p-8 rounded-[1.5rem] lg:rounded-[2.5rem] border border-border/10 animate-visible" style={{ animationDelay: '0.2s' }}>
-        <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 items-center">
-          <div className="relative flex-1 w-full group">
-            <MdSearch className="absolute left-4 lg:left-6 top-1/2 -translate-y-1/2 text-muted-foreground text-xl lg:text-2xl group-focus-within:text-primary transition-colors" />
+      {/* Enhanced Filter Section */}
+      <div className="relative group">
+        <div className="absolute -inset-1 bg-gradient-to-r from-error via-warning to-error rounded-[2.5rem] opacity-0 group-hover:opacity-5 blur-lg transition-all duration-700"></div>
+        <div className="relative space-y-5 p-6 lg:p-8 bg-white rounded-[2rem] lg:rounded-[2.5rem] border border-border/10 shadow-lg">
+          {/* Search Bar */}
+          <div className="relative group">
+            <MdSearch className="absolute left-4 lg:left-6 top-1/2 -translate-y-1/2 text-muted-foreground text-lg lg:text-xl group-focus-within:text-error transition-colors" />
             <input
               type="text"
-              placeholder="Scan threat identifiers (description, location, status...)"
+              placeholder="Search by location, type, or status..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-5 pl-14 lg:pl-16 pr-6 focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold transition-all placeholder:opacity-50"
+              className="w-full bg-slate-50 hover:bg-white border-none rounded-[1.5rem] lg:rounded-2xl py-3.5 lg:py-4.5 pl-12 lg:pl-14 pr-6 focus:ring-2 focus:ring-error/30 text-xs lg:text-sm font-bold transition-all placeholder:opacity-60"
             />
           </div>
 
-          <div className="flex flex-col gap-3 lg:gap-4 w-full lg:w-auto">
-            <div className="flex flex-col sm:flex-row gap-3 lg:gap-4 w-full lg:w-auto">
-              <div className="relative flex-1 sm:flex-none">
-                <select
-                  value={filterType}
-                  onChange={(e) => setFilterType(e.target.value)}
-                  className="w-full lg:w-48 bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-5 px-6 lg:px-8 focus:ring-4 focus:ring-primary/10 text-[10px] lg:text-xs font-black uppercase tracking-widest appearance-none cursor-pointer hover:bg-white transition-all shadow-sm"
-                >
-                  <option value="all">Every Vector</option>
-                  <option value="fire">Thermal</option>
-                  <option value="deforestation">Vegetation</option>
-                  <option value="pollution">Chemical</option>
-                  <option value="poaching">Biometry</option>
-                </select>
-              </div>
+          {/* Filter Row 1 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-4">
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className="bg-slate-50 hover:bg-white border-none rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 focus:ring-2 focus:ring-error/30 text-xs lg:text-sm font-bold appearance-none cursor-pointer transition-all"
+            >
+              <option value="all">All Types</option>
+              <option value="fire">Fire</option>
+              <option value="deforestation">Deforestation</option>
+              <option value="pollution">Pollution</option>
+              <option value="poaching">Wildlife</option>
+            </select>
 
-              <div className="relative flex-1 sm:flex-none">
-                <select
-                  value={filterSeverity}
-                  onChange={(e) => setFilterSeverity(e.target.value)}
-                  className="w-full lg:w-48 bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-5 px-6 lg:px-8 focus:ring-4 focus:ring-primary/10 text-[10px] lg:text-xs font-black uppercase tracking-widest appearance-none cursor-pointer hover:bg-white transition-all shadow-sm"
-                >
-                  <option value="all">Any Severity</option>
-                  <option value="high">Critical</option>
-                  <option value="medium">Elevated</option>
-                  <option value="low">Standard</option>
-                </select>
-              </div>
+            <select
+              value={filterSeverity}
+              onChange={(e) => setFilterSeverity(e.target.value)}
+              className="bg-slate-50 hover:bg-white border-none rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 focus:ring-2 focus:ring-error/30 text-xs lg:text-sm font-bold appearance-none cursor-pointer transition-all"
+            >
+              <option value="all">All Severity</option>
+              <option value="high">High Risk</option>
+              <option value="medium">Medium Risk</option>
+              <option value="low">Low Risk</option>
+            </select>
 
-              <div className="relative flex-1 sm:flex-none">
-                <select
-                  value={filterArea}
-                  onChange={(e) => setFilterArea(e.target.value)}
-                  className="w-full lg:w-48 bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-5 px-6 lg:px-8 focus:ring-4 focus:ring-primary/10 text-[10px] lg:text-xs font-black uppercase tracking-widest appearance-none cursor-pointer hover:bg-white transition-all shadow-sm"
-                >
-                  <option value="all">Any Sector</option>
-                  {protectedAreas.map((feature, i) => (
-                    <option key={i} value={feature.properties.name}>{feature.properties.name}</option>
-                  ))}
-                </select>
-              </div>
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              className="bg-slate-50 hover:bg-white border-none rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 focus:ring-2 focus:ring-error/30 text-xs lg:text-sm font-bold appearance-none cursor-pointer transition-all"
+            >
+              <option value="all">All Status</option>
+              <option value="active">Active</option>
+              <option value="investigating">In Review</option>
+              <option value="verified">Verified</option>
+              <option value="resolved">Resolved</option>
+            </select>
 
-              <div className="relative flex-1 sm:flex-none">
-                <select
-                  value={filterStatus}
-                  onChange={(e) => setFilterStatus(e.target.value)}
-                  className="w-full lg:w-48 bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-5 px-6 lg:px-8 focus:ring-4 focus:ring-primary/10 text-[10px] lg:text-xs font-black uppercase tracking-widest appearance-none cursor-pointer hover:bg-white transition-all shadow-sm"
-                >
-                  <option value="all">Any Status</option>
-                  <option value="active">Active State</option>
-                  <option value="investigating">Processing</option>
-                  <option value="verified">Verified</option>
-                  <option value="resolved">Neutralized</option>
-                </select>
-              </div>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-3 lg:gap-4 w-full lg:w-auto">
-              {/* Date and Time Filters */}
-              <div className="relative flex-1 sm:flex-none w-full sm:w-1/2 lg:w-auto">
-                <input
-                  type="date"
-                  value={filterDate}
-                  onChange={(e) => setFilterDate(e.target.value)}
-                  className="w-full lg:w-48 bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-5 px-6 lg:px-8 focus:ring-4 focus:ring-primary/10 text-[10px] lg:text-xs font-black uppercase tracking-widest appearance-none cursor-pointer hover:bg-white transition-all shadow-sm text-foreground"
-                />
-              </div>
-              <div className="relative flex-1 sm:flex-none w-full sm:w-1/2 lg:w-auto">
-                <input
-                  type="time"
-                  step="1"
-                  value={filterTime}
-                  onChange={(e) => setFilterTime(e.target.value)}
-                  className="w-full lg:w-48 bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-5 px-6 lg:px-8 focus:ring-4 focus:ring-primary/10 text-[10px] lg:text-xs font-black uppercase tracking-widest appearance-none cursor-pointer hover:bg-white transition-all shadow-sm text-foreground"
-                />
-              </div>
-              <div className="relative flex-1 sm:flex-none w-full sm:w-1/2 lg:w-auto">
-                <button
-                  onClick={() => { setSearchTerm(''); setFilterType('all'); setFilterStatus('all'); setFilterSeverity('all'); setFilterArea('all'); setFilterDate(''); setFilterTime(''); }}
-                  className="bg-primary text-[10px] lg:text-xs text-white lg:rounded-2xl py-3.5 lg:py-5 px-6 lg:px-8 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all"
-                >
-                  Reset Filter
-                </button>
-              </div>
-            </div>
+            <select
+              value={filterArea}
+              onChange={(e) => setFilterArea(e.target.value)}
+              className="bg-slate-50 hover:bg-white border-none rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 focus:ring-2 focus:ring-error/30 text-xs lg:text-sm font-bold appearance-none cursor-pointer transition-all"
+            >
+              <option value="all">All Areas</option>
+              {protectedAreas.map((feature, i) => (
+                <option key={i} value={feature.properties.name}>{feature.properties.name}</option>
+              ))}
+            </select>
+
+            <button
+              onClick={() => { setSearchTerm(''); setFilterType('all'); setFilterStatus('all'); setFilterSeverity('all'); setFilterArea('all'); setFilterDate(''); setFilterTime(''); }}
+              className="bg-error hover:bg-error-dark text-white rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 text-xs lg:text-sm font-black uppercase tracking-wider transition-all"
+            >
+              Reset
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Main Content Node */}
+      {/* Alerts Grid */}
       {filteredAlerts.length === 0 ? (
         <div className="py-24 lg:py-32 text-center animate-visible">
           <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner overflow-hidden relative">
             <div className="absolute inset-0 bg-primary/5 animate-ping"></div>
             <MdNotificationsActive className="text-4xl text-muted-foreground/30 relative z-10" />
           </div>
-          <h3 className="text-xl lg:text-2xl font-black uppercase tracking-widest text-foreground m-0">No Threats Detected</h3>
-          <p className="text-muted-foreground mt-3 font-medium text-sm lg:text-base italic">Grid monitoring operational. All sectors green-lit.</p>
+          <h3 className="text-xl lg:text-2xl font-black uppercase tracking-widest text-foreground m-0">No Alerts Found</h3>
+          <p className="text-muted-foreground mt-3 font-medium text-sm lg:text-base italic">No alerts match your search and filter criteria.</p>
         </div>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-10 animate-visible" style={{ animationDelay: '0.3s' }}>
@@ -428,7 +411,7 @@ const Alerts = () => {
                 </div>
 
                 <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors mb-2">
-                  {alert.type} protocol
+                  {alert.type.charAt(0).toUpperCase() + alert.type.slice(1)} Alert
                 </h3>
                 <div className="flex items-center gap-2 text-muted-foreground pb-8">
                   <MdLocationOn className="text-primary text-xl" />
@@ -447,7 +430,7 @@ const Alerts = () => {
 
                 <div className="space-y-4 pt-8 border-t border-border/50">
                   <div className="flex items-center justify-between text-[9px] lg:text-[10px] font-black uppercase tracking-[0.2em]">
-                    <span className="text-muted-foreground opacity-50">Intelligence Relay</span>
+                    <span className="text-muted-foreground opacity-50">Reported On</span>
                     <span className="text-foreground">{alert.source}</span>
                   </div>
                   <div className="flex items-center justify-between text-[9px] lg:text-[10px] font-black uppercase tracking-[0.2em]">
@@ -456,12 +439,12 @@ const Alerts = () => {
                   </div>
                 </div>
 
-                {/* Tactical Actions */}
+                {/* Actions */}
                 <div className="mt-10 pt-10 border-t border-border/50 grid grid-cols-3 gap-3">
                   <button
                     onClick={(e) => { e.stopPropagation(); navigate(`/alerts/${alert.id}`); }}
                     className="h-10 lg:h-12 bg-white rounded-xl lg:rounded-2xl border border-border/50 flex items-center justify-center text-secondary hover:bg-secondary hover:text-white transition-all shadow-sm active:scale-90"
-                    title="View Matrix"
+                    title="View Details"
                   >
                     <MdVisibility className="text-xl" />
                   </button>
@@ -490,10 +473,10 @@ const Alerts = () => {
             <table className="w-full border-collapse min-w-[900px]">
               <thead>
                 <tr className="bg-slate-50 border-b border-border/10">
-                  <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Operational Vector</th>
+                  <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Alert Type</th>
                   <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Risk Status</th>
                   <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Geospatial Locator</th>
-                  <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Intelligence State</th>
+                  <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Status</th>
                   <th className="px-8 lg:px-12 py-8 text-right text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Command</th>
                 </tr>
               </thead>
@@ -558,7 +541,7 @@ const Alerts = () => {
         onPageChange={setCurrentPage}
       />
 
-      {/* Global Intelligence Node */}
+      {/* Alerts List */}
       <div className="bg-slate-900 shadow-2xl p-6 lg:p-14 rounded-[2rem] lg:rounded-[3.5rem] relative overflow-hidden animate-visible" style={{ animationDelay: '0.4s' }}>
         <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-primary/10 to-transparent"></div>
         <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-primary/20 rounded-full blur-[100px]"></div>
@@ -574,7 +557,7 @@ const Alerts = () => {
               <div className="w-1 h-3 bg-primary rounded-full"></div>
               <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white">Advanced Telemetry</span>
             </div>
-            <h4 className="text-2xl lg:text-4xl font-black font-display text-white mb-4 uppercase tracking-tight">Planetary <span className="text-primary italic">Synchronicity</span> Matrix</h4>
+            <h4 className="text-2xl lg:text-4xl font-black font-display text-white mb-4 uppercase tracking-tight">Quick <span className="text-primary italic">Actions</span></h4>
             <p className="text-sm lg:text-lg text-white/40 font-medium leading-relaxed m-0 max-w-2xl italic">
               "Sentinel-core cross-references 12.4M ecosystem identifiers per cycle. All threat declarations undergo triple-vector verification before global escalation to regional field units."
             </p>

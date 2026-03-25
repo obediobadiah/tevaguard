@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, GeoJSON, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, WMSTileLayer, Marker, Popup, GeoJSON, useMap, Circle, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -25,12 +25,15 @@ import {
   MdTerrain,
   MdMap as MdMapIcon,
   MdOutlineForest,
-  MdPets,
+  MdSailing,
+  MdConstruction,
   MdCheckCircle,
   MdAccessTime,
-  MdShare
+  MdShare,
+  MdOutlineDirectionsCar,
+  MdPublic
 } from 'react-icons/md';
-import { alertAPI, protectedAreaAPI } from '../../utils/api';
+import { alertAPI, protectedAreaAPI, mapAPI } from '../../utils/api';
 import Pagination from '../../components/Pagination';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -59,8 +62,18 @@ const alertIcons = {
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
     iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
   }),
-  poaching: new L.Icon({
+  mining: new L.Icon({
     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-violet.png',
+    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+  }),
+  fishing: new L.Icon({
+    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-gold.png',
+    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+  }),
+  inland_fishing_risk: new L.Icon({
+    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-gold.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
     iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
   })
@@ -155,6 +168,41 @@ const Map = () => {
     }
   };
 
+  // Tactical LED Component for alerting
+  const SelectedPulse = ({ alert }) => {
+    const pulseColors = {
+      high: '#ef4444', // Red-500
+      medium: '#f59e0b', // Amber-500
+      low: '#3b82f6' // Blue-500
+    };
+
+    return (
+      <>
+        <Circle
+          center={[alert.location.lat, alert.location.lng]}
+          pathOptions={{
+            fillColor: pulseColors[alert.severity] || '#ffffff',
+            fillOpacity: 0.9,
+            color: 'white',
+            weight: 2
+          }}
+          radius={50}
+        />
+        <Circle
+          center={[alert.location.lat, alert.location.lng]}
+          pathOptions={{
+            fillColor: pulseColors[alert.severity] || '#ffffff',
+            fillOpacity: 0.2,
+            color: pulseColors[alert.severity] || '#ffffff',
+            weight: 1,
+            className: 'animate-pulse'
+          }}
+          radius={500}
+        />
+      </>
+    );
+  };
+
   const [alerts, setAlerts] = useState([]);
   const [protectedAreasGeoJSON, setProtectedAreasGeoJSON] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -220,17 +268,25 @@ const Map = () => {
   const [filterType, setFilterType] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterArea, setFilterArea] = useState('all');
+  const [filterProvince, setFilterProvince] = useState('all');
   const [filterSeverity, setFilterSeverity] = useState('all');
   const [filterDate, setFilterDate] = useState('');
   const [filterTime, setFilterTime] = useState('');
   const [filteredAlerts, setFilteredAlerts] = useState([]);
+  const [provincesGeoJSON, setProvincesGeoJSON] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
-  const [ecosystemTypes, setEcosystemTypes] = useState([
-    { id: 'forest', name: 'Forestry', active: true, icon: <MdOutlineForest className="text-emerald-600" /> },
-    { id: 'wetland', name: 'Aquifer', active: true, icon: <MdWater className="text-blue-500" /> },
-    { id: 'grassland', name: 'Savannah', active: true, icon: <MdTerrain className="text-amber-600" /> },
-    { id: 'marine', name: 'Deep Sea', active: true, icon: <MdMapIcon className="text-cyan-600" /> }
+
+  const DRC_PROVINCES = [
+    "Bas-Uele", "Équateur", "Haut-Katanga", "Haut-Lomami", "Haut-Uele", "Ituri", "Kasaï", "Kasaï-Central", "Kasaï-Oriental", "Kinshasa", "Kongo-Central", "Kwango", "Kwilu", "Lomami", "Lualaba", "Mai-Ndombe", "Maniema", "Mongala", "Nord-Kivu", "Sud-Kivu", "Nord-Ubangi", "Sud-Ubangi", "Sankuru", "Tanganyika", "Tshopo", "Tshuapa"
+  ];
+  const [alertIntelligenceTypes, setAlertIntelligenceTypes] = useState([
+    { id: 'fire', name: 'Thermal Breaches', active: true, icon: <MdLocalFireDepartment className="text-error" /> },
+    { id: 'deforestation', name: 'Forest Loss', active: true, icon: <MdOutlineForest className="text-warning" /> },
+    { id: 'pollution', name: 'Contamination', active: true, icon: <MdWater className="text-info" /> },
+    { id: 'mining', name: 'Illegal Mining', active: true, icon: <MdConstruction className="text-secondary" /> },
+    { id: 'fishing', name: 'Maritime Breach', active: true, icon: <MdSailing className="text-sky-500" /> },
+    { id: 'inland_fishing_risk', name: 'Inland Fishing Risk', active: true, icon: <MdSailing className="text-sky-500" /> }
   ]);
 
   const alertStatuses = [
@@ -241,37 +297,59 @@ const Map = () => {
     { id: 'resolved', label: 'Neutralized' }
   ];
 
-  const mapCenter = [-1.6734, 29.2386];
+  // Center coordinates for the entire Democratic Republic of the Congo (DRC)
+  const mapCenter = [-4.3224, 23.6383];
+  const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        // Fetch alerts and protected areas in parallel
-        const [alertsResponse, geoJSONResponse] = await Promise.all([
+        // Fetch alerts, internal protected areas, and the overarching sovereign DRC national boundary in parallel
+        const [alertsResponse, geoJSONResponse, drcGeoResponse, provincesGeoResponse] = await Promise.all([
           alertAPI.getAlerts({ limit: 100 }),
-          protectedAreaAPI.getGeoJSON()
+          protectedAreaAPI.getGeoJSON(),
+          fetch("https://raw.githubusercontent.com/johan/world.geo.json/master/countries/COD.geo.json").then(res => res.json()).catch(() => null),
+          fetch("https://raw.githubusercontent.com/opendatalabrdc/OSM_Exports/master/data/rd_congo_admin_4_provinces.geojson").then(res => res.json()).catch(() => null)
         ]);
 
-        const sortedAlerts = (alertsResponse.data || []).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-        const realAlerts = sortedAlerts.map(alert => ({
-          ...alert,
-          // Ensure location is in the right format for the map
-          location: {
-            lat: alert.latitude || -1.6734,
-            lng: alert.longitude || 29.2386
-          }
-        }));
+        const sortedAlerts = (alertsResponse.data || [])
+          .map(alert => ({
+            ...alert,
+            location: {
+              lat: alert.latitude || 0,
+              lng: alert.longitude || 0
+            }
+          }))
+          .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
-        setAlerts(realAlerts);
-        setFilteredAlerts(realAlerts);
-        setProtectedAreasGeoJSON(geoJSONResponse.data);
+        setAlerts(sortedAlerts);
+        setFilteredAlerts(sortedAlerts);
 
-        // If we have protected areas, select the first one by default if it's Virunga (or just the first one)
-        if (geoJSONResponse.data?.features?.length > 0) {
-          const virunga = geoJSONResponse.data.features.find(f => f.properties.name.includes("Virunga"));
-          setSelectedArea(virunga || geoJSONResponse.data.features[0]);
+        const dbGeoJSON = geoJSONResponse.data || { type: "FeatureCollection", features: [] };
+
+        // If the DRC geographic boundary fetched successfully, integrate it as the primary Protected Sector!
+        if (drcGeoResponse) {
+          drcGeoResponse.properties = {
+            id: 'drc-national-boundary',
+            name: "Democratic Republic of the Congo",
+            description: "This area is part of the TevaGuard global ecosystem protection network.",
+            status: "Protected",
+            biodiversity_level: "Critical National Priority",
+            ecosystem_types: "forest, wetland, grassland, marine"
+          };
+          // Insert the DRC country outline as the fundamental first layer in the geospatial structure
+          dbGeoJSON.features = [drcGeoResponse];
         }
+
+        setProtectedAreasGeoJSON(dbGeoJSON);
+        if (provincesGeoResponse) {
+          setProvincesGeoJSON(provincesGeoResponse);
+        }
+
+        // Do not aggressively auto-select a single protected sector (like Virunga) 
+        // to allow the user a clean view of the entire country map first.
+        setSelectedArea(null);
 
         setLoading(false);
       } catch (err) {
@@ -285,22 +363,25 @@ const Map = () => {
 
   useEffect(() => {
     const term = searchTerm.toLowerCase();
-    const activeEcos = ecosystemTypes.filter(eco => eco.active).map(eco => eco.id);
+    const activeBreaches = alertIntelligenceTypes.filter(t => t.active).map(t => t.id);
     const filtered = alerts.filter(alert => {
       const regionMatch = (alert.region || alert.location_name || '').toLowerCase().includes(term);
       const descriptionMatch = (alert.description || '').toLowerCase().includes(term);
-      const typeMatch = filterType === 'all' || alert.type === filterType;
+      const typeMatch = (filterType === 'all' || alert.type === filterType) && activeBreaches.includes(alert.type);
       const statusMatch = filterStatus === 'all' || alert.status === filterStatus;
       const severityMatch = filterSeverity === 'all' || alert.severity === filterSeverity;
       const areaMatch = filterArea === 'all' || (alert.region || alert.location_name || '').toLowerCase().includes(filterArea.toLowerCase());
+      const provinceMatch = filterProvince === 'all' || 
+                           (alert.region && alert.region.toLowerCase().includes(filterProvince.toLowerCase())) ||
+                           (!alert.region && (alert.location_name || '').toLowerCase().includes(filterProvince.toLowerCase()));
 
       // Handle array or single string for ecosystem types
       let ecoMatch = true;
       if (alert.ecosystem_type) {
-        ecoMatch = activeEcos.includes(alert.ecosystem_type.toLowerCase());
+        ecoMatch = activeBreaches.includes(alert.ecosystem_type.toLowerCase());
       } else if (alert.ecosystem_types) {
         const types = alert.ecosystem_types.split(',').map(t => t.trim().toLowerCase());
-        ecoMatch = types.some(t => activeEcos.includes(t));
+        ecoMatch = types.some(t => activeBreaches.includes(t));
       }
 
       let matchesDateTime = true;
@@ -321,33 +402,23 @@ const Map = () => {
         }
       }
 
-      return (regionMatch || descriptionMatch) && typeMatch && statusMatch && severityMatch && areaMatch && ecoMatch && matchesDateTime;
+      return (regionMatch || descriptionMatch) && typeMatch && statusMatch && severityMatch && areaMatch && provinceMatch && ecoMatch && matchesDateTime;
     });
     setFilteredAlerts(filtered);
-  }, [alerts, searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterDate, filterTime, ecosystemTypes]);
+  }, [alerts, searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterDate, filterTime, alertIntelligenceTypes]);
 
   // Reset pagination when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterDate, filterTime]);
+  }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterProvince, filterDate, filterTime]);
 
   const totalPages = Math.ceil(filteredAlerts.length / itemsPerPage);
   const paginatedAlerts = filteredAlerts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const filteredGeoJSON = useMemo(() => {
     if (!protectedAreasGeoJSON) return null;
-    const activeEcos = ecosystemTypes.filter(eco => eco.active).map(eco => eco.id);
-    return {
-      ...protectedAreasGeoJSON,
-      features: protectedAreasGeoJSON.features.filter(feature => {
-        const types = feature.properties.ecosystem_types;
-        if (!types) return false;
-        const typesArray = types.split(',').map(t => t.trim().toLowerCase());
-        // If there are no active ecosystem types, or if any of the sector's ecosystems match the active ones
-        return activeEcos.length === 0 ? false : typesArray.some(t => activeEcos.includes(t));
-      })
-    };
-  }, [protectedAreasGeoJSON, ecosystemTypes]);
+    return protectedAreasGeoJSON; // We don't filter the country boundary by alert type
+  }, [protectedAreasGeoJSON]);
 
   const protectedAreaStyle = { fillColor: '#10b981', weight: 2, opacity: 1, color: '#059669', fillOpacity: 0.15 };
 
@@ -357,7 +428,9 @@ const Map = () => {
       case 'fire': return <MdLocalFireDepartment className="text-error" />;
       case 'deforestation': return <MdOutlineForest className="text-warning" />;
       case 'pollution': return <MdWater className="text-info" />;
-      case 'poaching': return <MdPets className="text-secondary" />;
+      case 'fishing':
+      case 'inland_fishing_risk': return <MdSailing className="text-sky-500" />;
+      case 'mining': return <MdConstruction className="text-secondary" />;
       default: return <MdWarning className="text-primary" />;
     }
   };
@@ -367,7 +440,9 @@ const Map = () => {
       case 'fire': return 'bg-error';
       case 'deforestation': return 'bg-warning';
       case 'pollution': return 'bg-info';
-      case 'poaching': return 'bg-secondary';
+      case 'fishing':
+      case 'inland_fishing_risk': return 'bg-sky-500';
+      case 'mining': return 'bg-secondary';
       default: return 'bg-primary';
     }
   };
@@ -393,8 +468,41 @@ const Map = () => {
     }
   };
 
-  const toggleEcosystemType = (id) => {
-    setEcosystemTypes(prev => prev.map(eco => eco.id === id ? { ...eco, active: !eco.active } : eco));
+  const getTacticalIcon = (type, color) => {
+    let shapeHtml = '';
+    // SVG tactical shapes for instant risk identification 
+    switch (type) {
+      case 'fire':
+        shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
+        break;
+      case 'deforestation':
+        shapeHtml = `<path d="M10 2 L18 10 L10 18 L2 10 Z" fill="${color}" stroke="white" stroke-width="2" />`;
+        break;
+      case 'mining':
+        shapeHtml = `<path d="M10 2 L18 6 L18 14 L10 18 L2 14 L2 6 Z" fill="${color}" stroke="white" stroke-width="2" />`;
+        break;
+      case 'fishing':
+      case 'inland_fishing_risk':
+        shapeHtml = `<path d="M10 2 L18 10 C18 16 14 18 10 18 C6 18 2 16 2 10 Z" fill="${color}" stroke="white" stroke-width="2" />`;
+        break;
+      case 'pollution':
+        shapeHtml = `<rect x="3" y="3" width="14" height="14" fill="${color}" stroke="white" stroke-width="2" />`;
+        break;
+      default:
+        shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
+    }
+
+    return L.divIcon({
+      className: 'tactical-icon',
+      html: `<svg width="20" height="20" viewBox="0 0 20 20" style="filter: drop-shadow(0 0 3px ${color}88);">${shapeHtml}</svg>`,
+      iconSize: [20, 20],
+      iconAnchor: [10, 10],
+      popupAnchor: [0, -10]
+    });
+  };
+
+  const toggleAlertIntelligence = (id) => {
+    setAlertIntelligenceTypes(prev => prev.map(t => t.id === id ? { ...t, active: !t.active } : t));
   };
 
   if (loading) {
@@ -416,7 +524,7 @@ const Map = () => {
             </h3>
             <div className="flex items-center justify-center gap-3">
               <div className="h-0.5 w-6 bg-primary/30 rounded-full"></div>
-              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-light">Initializing Neural Geospatial Uplink</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-light">Loading Map...</p>
               <div className="h-0.5 w-6 bg-primary/30 rounded-full"></div>
             </div>
           </div>
@@ -459,10 +567,35 @@ const Map = () => {
               </button>
             </div>
 
-            <div className="p-6 border-b border-white/10 bg-white/5">
+            <div className="p-6 border-b border-white/10 bg-white/5 space-y-4">
               <div className="relative group">
                 <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Scan sectors..." className="w-full bg-muted/50 border border-border/50 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium text-sm" />
                 <MdSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-xl text-muted-foreground group-focus-within:text-primary" />
+              </div>
+
+              <div className="mt-4">
+                <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">DRC Provincial Tactical Filter</label>
+                <select
+                  className="w-full bg-primary/5 border border-primary/20 rounded-2xl py-3 px-4 text-xs font-black text-primary uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
+                  value={filterProvince}
+                  onChange={(e) => {
+                    setFilterProvince(e.target.value);
+                    if (e.target.value !== 'all' && provincesGeoJSON) {
+                      const prov = provincesGeoJSON.features.find(f =>
+                        f.properties.name?.toLowerCase().includes(e.target.value.toLowerCase())
+                      );
+                      if (prov) {
+                        const bounds = L.geoJSON(prov).getBounds();
+                        mapRef.current?.flyToBounds(bounds, { padding: [50, 50], duration: 1.5 });
+                      }
+                    }
+                  }}
+                >
+                  <option value="all">All Provinces</option>
+                  {DRC_PROVINCES.map(p => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -476,9 +609,16 @@ const Map = () => {
                 <div className="space-y-8">
                   <div>
                     <h3 className="text-[9px] lg:text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:ml-1">Imaging Mode</h3>
-                    <div className="grid grid-cols-3 gap-2 lg:gap-3">
-                      {[{ id: 'streets', label: 'Streets', icon: <MdMapIcon /> }, { id: 'satellite', label: 'Satellite', icon: <MdSatelliteAlt /> }, { id: 'terrain', label: 'Terrain', icon: <MdTerrain /> }].map(type => (
-                        <button key={type.id} className={`p-3 lg:p-4 rounded-[1.5rem] lg:rounded-3xl text-center transition-all flex flex-col items-center gap-2 group border ${mapType === type.id ? 'bg-primary/5 border-primary/20 text-primary shadow-sm' : 'bg-muted/30 border-transparent hover:bg-muted/50 text-muted-foreground'}`} onClick={() => setMapType(type.id)}>
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3">
+                      {[
+                        { id: 'streets', label: 'OpenStreet', icon: <MdMapIcon /> },
+                        { id: 'google_streets', label: 'Google Maps', icon: <MdOutlineDirectionsCar /> },
+                        { id: 'google_satellite', label: 'Satellite+', icon: <MdPublic className="text-blue-400" /> },
+                        { id: 'satellite', label: 'Esri World', icon: <MdSatelliteAlt /> },
+                        { id: 'terrain', label: 'Topography', icon: <MdTerrain /> },
+                        { id: 'sentinel2', label: 'ESA S2', icon: <MdSatelliteAlt className="text-warning" /> }
+                      ].map(type => (
+                        <button key={type.id} title={type.id === 'sentinel2' ? "Requires Sentinel Hub Instance ID in .env" : "Map Layer"} className={`p-3 lg:p-4 rounded-[1.5rem] lg:rounded-3xl text-center transition-all flex flex-col items-center gap-2 group border ${mapType === type.id ? 'bg-primary/5 border-primary/20 text-primary shadow-sm' : 'bg-muted/30 border-transparent hover:bg-muted/50 text-muted-foreground'}`} onClick={() => setMapType(type.id)}>
                           <span className="text-xl lg:text-2xl transition-transform group-hover:scale-110">{type.icon}</span>
                           <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest">{type.label}</span>
                         </button>
@@ -486,13 +626,13 @@ const Map = () => {
                     </div>
                   </div>
                   <div>
-                    <h3 className="text-[9px] lg:text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:ml-1">Biomes</h3>
+                    <h3 className="text-[9px] lg:text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:ml-1">Alert Types</h3>
                     <div className="space-y-2 lg:space-y-3">
-                      {ecosystemTypes.map(eco => (
-                        <button key={eco.id} className={`w-full flex items-center p-2 lg:p-3 rounded-2xl transition-all border ${eco.active ? 'bg-primary/5 border-primary/20 shadow-sm' : 'bg-muted/30 border-transparent text-muted-foreground opacity-60'}`} onClick={() => toggleEcosystemType(eco.id)}>
-                          <span className={`w-8 h-8 lg:w-10 lg:h-10 rounded-xl flex items-center justify-center text-lg lg:text-xl mr-3 lg:mr-4 ${eco.active ? 'bg-white shadow-sm' : 'bg-muted/50'}`}>{eco.icon}</span>
-                          <span className="font-bold text-xs lg:text-sm flex-1 text-left">{eco.name}</span>
-                          <div className={`w-4 h-4 lg:w-5 lg:h-5 rounded-full border-2 flex items-center justify-center transition-all ${eco.active ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>{eco.active && <MdCheckCircle className="text-white text-[8px] lg:text-[10px]" />}</div>
+                      {alertIntelligenceTypes.map(type => (
+                        <button key={type.id} className={`w-full flex items-center p-2 lg:p-3 rounded-2xl transition-all border ${type.active ? 'bg-primary/5 border-primary/20 shadow-sm' : 'bg-muted/30 border-transparent text-muted-foreground opacity-60'}`} onClick={() => toggleAlertIntelligence(type.id)}>
+                          <span className={`w-8 h-8 lg:w-10 lg:h-10 rounded-xl flex items-center justify-center text-lg lg:text-xl mr-3 lg:mr-4 ${type.active ? 'bg-white shadow-sm' : 'bg-muted/50'}`}>{type.icon}</span>
+                          <span className="font-bold text-xs lg:text-sm flex-1 text-left">{type.name}</span>
+                          <div className={`w-4 h-4 lg:w-5 lg:h-5 rounded-full border-2 flex items-center justify-center transition-all ${type.active ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>{type.active && <MdCheckCircle className="text-white text-[8px] lg:text-[10px]" />}</div>
                         </button>
                       ))}
                     </div>
@@ -520,7 +660,7 @@ const Map = () => {
               ) : (
                 <div className="space-y-6">
                   <div className="bg-muted/30 p-4 rounded-[1.5rem] border border-border/50">
-                    <h3 className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3 ml-1">Status Protocol</h3>
+                    <h3 className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3 ml-1">Alert Status</h3>
                     <div className="flex flex-wrap gap-2 mb-4">
                       {alertStatuses.map(status => (
                         <button
@@ -548,7 +688,9 @@ const Map = () => {
                           <option value="fire">Fire</option>
                           <option value="deforestation">Deforestation</option>
                           <option value="pollution">Pollution</option>
-                          <option value="poaching">Poaching</option>
+                          <option value="mining">Illegal Mining</option>
+                          <option value="fishing">Maritime Breach</option>
+                          <option value="inland_fishing_risk">Inland Fishing Risk</option>
                         </select>
                       </div>
 
@@ -604,7 +746,7 @@ const Map = () => {
                       </div>
 
                       <div className="grid grid-cols-1 gap-3 mt-3">
-                        <button onClick={() => { setSearchTerm(''); setFilterStatus('all'); setFilterType('all'); setFilterSeverity('all'); setFilterArea('all'); setFilterDate(''); setFilterTime(''); }}
+                        <button onClick={() => { setSearchTerm(''); setFilterStatus('all'); setFilterType('all'); setFilterSeverity('all'); setFilterArea('all'); setFilterProvince('all'); setFilterDate(''); setFilterTime(''); }}
                           className="text-[9px] py-3 px-3 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white lg:text-[10px] font-black uppercase"
                         >
                           Reset Scan
@@ -708,11 +850,30 @@ const Map = () => {
         </div>
 
         <div className="flex-1 relative h-full w-full">
-          <MapContainer center={mapCenter} zoom={12} style={{ height: '100%', width: '100%', minHeight: '1000px' }} zoomControl={false} ref={mapRef}>
+          <MapContainer center={mapCenter} zoom={5} style={{ height: '100%', width: '100%', minHeight: '1000px' }} zoomControl={false} ref={mapRef}>
             <MapInvalidator />
             {mapType === 'streets' && <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />}
             {mapType === 'satellite' && <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution='Esri' />}
             {mapType === 'terrain' && <TileLayer url="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png" attribution='OpenTopoMap' />}
+
+            {/* Google Maps Premium Layers */}
+            {mapType === 'google_streets' && <TileLayer url="https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}" subdomains={['mt0', 'mt1', 'mt2', 'mt3']} attribution='&copy; Google Maps' />}
+            {mapType === 'google_satellite' && <TileLayer url="https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}" subdomains={['mt0', 'mt1', 'mt2', 'mt3']} attribution='&copy; Google Maps Satellite' />}
+
+            {/* ESA Sentinel-2 Web Map Service (WMS) Hook */}
+            {mapType === 'sentinel2' && (
+              <WMSTileLayer
+                url={`https://services.sentinel-hub.com/ogc/wms/${process.env.REACT_APP_SENTINEL_HUB_INSTANCE_ID}`}
+                layers="1_TRUE_COLOR" // Automatically maps to the real optical satellite feed
+                format="image/jpeg" // HUGE SPEED BOOST: JPEG compresses strictly 10x faster than PNG for raw satellite imagery pipelines
+                transparent={false} // Halts the CPU from generating invisible transparency alpha-channels for solid earth tiles
+                version="1.3.0" // CRITICAL FIX: Forces Leaflet to map the axes correctly for Copernicus/ESA EPSG protocols
+                maxcc="20" // Limits visual imagery to blocks with under 20% cloud cover to prevent solid white blocks
+                minZoom={8} // Stops the map from crashing when attempting to render continental scale 10m resolutions
+                maxZoom={16}
+                attribution='&copy; Copernicus Sentinel data, processed by Sentinel Hub'
+              />
+            )}
 
             {filteredGeoJSON && filteredGeoJSON.features.length > 0 && (
               <GeoJSON
@@ -729,11 +890,77 @@ const Map = () => {
               />
             )}
 
-            {filteredAlerts.map((alert) => (
-              <Marker key={alert.id} position={[alert.location.lat, alert.location.lng]} icon={getAlertIcon(alert.type || 'fire')} eventHandlers={{ click: () => { setSelectedAlert(alert); setSelectedArea(null); } }}>
-                <Popup className="premium-popup"><div className="p-1"><div className="font-black font-display uppercase text-[10px] text-primary mb-1">{alert.type} breach</div><div className="text-xs font-bold text-foreground mb-1">{alert.region || alert.location_name}</div><div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{alert.description}"</div></div></Popup>
-              </Marker>
-            ))}
+            {/* Province Highlighting Layer */}
+            {filterProvince !== 'all' && provincesGeoJSON && (
+              <GeoJSON
+                key={`province-highlight-${filterProvince}`}
+                data={provincesGeoJSON.features.filter(f =>
+                  f.properties.name?.toLowerCase().includes(filterProvince.toLowerCase()) ||
+                  f.properties.PROVINCE?.toLowerCase().includes(filterProvince.toLowerCase())
+                )}
+                style={{
+                  fillColor: '#3b82f6',
+                  weight: 3,
+                  opacity: 1,
+                  color: '#1d4ed8',
+                  fillOpacity: 0.2,
+                  dashArray: '10, 10'
+                }}
+              />
+            )}
+
+            {selectedAlert && <SelectedPulse alert={selectedAlert} />}
+
+            {filteredAlerts.map((alert) => {
+              const severityColors = {
+                high: '#ef4444',
+                medium: '#f59e0b',
+                low: '#3b82f6'
+              };
+              const color = severityColors[alert.severity] || '#94a3b8';
+              const isSelected = selectedAlert?.id === alert.id;
+
+              return (
+                <React.Fragment key={alert.id}>
+                  {/* The Sentinel Base: ONLY visible when the intelligence vector is engaged (selected) */}
+                  {isSelected && (
+                    <CircleMarker
+                      center={[alert.location.lat, alert.location.lng]}
+                      radius={16}
+                      pathOptions={{
+                        fillColor: color,
+                        fillOpacity: 0.25,
+                        color: color,
+                        weight: 2,
+                        dashArray: '4, 6'
+                      }}
+                    />
+                  )}
+
+                  {/* The Tactical Signature: Permanent shape-coded marker for all threats */}
+                  <Marker
+                    position={[alert.location.lat, alert.location.lng]}
+                    icon={getTacticalIcon(alert.type, color)}
+                    eventHandlers={{
+                      click: (e) => {
+                        L.DomEvent.stopPropagation(e);
+                        setSelectedAlert(alert);
+                        setSelectedArea(null);
+                      }
+                    }}
+                  >
+                    <Popup className="premium-popup">
+                      <div className="p-1">
+                        <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{alert.type} breach</div>
+                        <div className="text-xs font-bold text-foreground mb-1">{alert.region || alert.location_name}</div>
+                        {alert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">Confidence: {alert.severity}</div>}
+                        <div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{alert.description}"</div>
+                      </div>
+                    </Popup>
+                  </Marker>
+                </React.Fragment>
+              );
+            })}
             <LocateControl />
             <div className="leaflet-top leaflet-right" style={{ zIndex: 999, marginTop: '80px', marginRight: '12px' }}>
               <div className="leaflet-control leaflet-bar shadow-none border-none bg-transparent">
@@ -763,7 +990,13 @@ const Map = () => {
                 onTouchStart={handleStartDrag}
               >
                 <div className={`${selectedAlert ? getAlertTypeColor(selectedAlert.type) : 'bg-success'} absolute inset-0 opacity-80 mix-blend-multiply transition-opacity z-0`}></div>
-                <img src={selectedAlert ? `https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=400&q=60` : `https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=400&q=60`} alt={selectedAlert ? selectedAlert.type : selectedArea.properties.name} className="w-full h-full object-cover z-[-1]" />
+                <img
+                  src={selectedAlert && selectedAlert.images && selectedAlert.images.length > 0
+                    ? `${API_URL}${selectedAlert.images[0]}`
+                    : (selectedAlert ? `https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=400&q=60` : `https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=400&q=60`)}
+                  alt={selectedAlert ? selectedAlert.type : selectedArea.properties.name}
+                  className="w-full h-full object-cover z-[-1]"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent z-10"></div>
                 <div className="absolute inset-0 p-4 lg:p-8 flex flex-col justify-end z-20">
                   <div className="flex justify-between items-start mb-2">
@@ -775,7 +1008,7 @@ const Map = () => {
                     </button>
                   </div>
                   <p className="text-[8px] lg:text-[10px] font-black uppercase tracking-[0.3em] text-white/70 mb-1">{selectedAlert ? `${selectedAlert.type} vector detected` : "Protected Sector Uplink"}</p>
-                  <h3 className="text-xl lg:text-xl font-black font-display text-white m-0 uppercase tracking-tight">{selectedAlert ? (selectedAlert.region || selectedAlert.location_name) : selectedArea.properties.name}</h3>
+                  <h3 className="text-[8px] lg:text-[15px] font-black font-display text-white m-0 uppercase tracking-tight">{selectedAlert ? (selectedAlert.region || selectedAlert.location_name) : selectedArea.properties.name}</h3>
                 </div>
               </div>
               <div className="p-4 lg:p-8 space-y-4 lg:space-y-6 max-h-[40vh] md:max-h-[50vh] overflow-y-auto custom-scrollbar">
@@ -783,10 +1016,12 @@ const Map = () => {
                 <div className="flex items-center justify-between">
                   {selectedAlert ? getStatusBadge(selectedAlert.status) : <span className="px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full border bg-success/10 text-success border-success/10">{selectedArea.properties.status || "Active Protection"}</span>}
                   <div className="flex items-center gap-2">
-                    <span className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">{selectedAlert ? "Impact" : "Biodiversity"}</span>
+                    <span className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Confidence</span>
                     <div className="flex gap-0.5">
                       {selectedAlert ?
-                        [1, 2, 3, 4, 5].map(i => <div key={i} className={`w-1 lg:w-1.5 h-2 lg:h-3 rounded-full ${i <= (selectedAlert.threatLevel / 2) ? getSeverityColor(selectedAlert.severity) : 'bg-muted'}`}></div>)
+                        <div className={`text-[10px] font-bold uppercase tracking-widest ${getSeverityColor(selectedAlert.severity).replace('bg-', 'text-')}`}>
+                          {selectedAlert.severity}
+                        </div>
                         : <div className="text-[10px] font-bold text-primary">{selectedArea.properties.biodiversity_level || "Critical"}</div>
                       }
                     </div>
@@ -795,7 +1030,7 @@ const Map = () => {
 
                 <div className="bg-muted/30 p-4 lg:p-5 rounded-2xl lg:rounded-3xl border border-border/50">
                   <p className="text-[11px] lg:text-sm font-medium leading-relaxed m-0 italic text-foreground text-center">
-                    "{selectedAlert ? selectedAlert.description : (selectedArea.properties.description || "Continuous surveillance of critical biodiversity assets.")}"
+                    "{selectedAlert ? selectedAlert.description : (selectedArea.properties.description || "Real-time monitoring of important biodiversity areas.")}"
                   </p>
                 </div>
 
@@ -811,10 +1046,30 @@ const Map = () => {
                     <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground block text-right md:text-left">Sector Area</span>
                     <div className="flex items-center justify-end md:justify-start gap-1.5 text-[10px] lg:text-xs font-bold leading-none">
                       <MdZoomOutMap className="text-primary text-sm shrink-0" />
-                      {selectedAlert ? selectedAlert.affectedArea : `${selectedArea.properties.area || "?"} ${selectedArea.properties.area_unit || "km²"}`}
+                      {selectedAlert ? selectedAlert.affected_area : `${selectedArea.properties.area || "?"} ${selectedArea.properties.area_unit || "km²"}`}
                     </div>
                   </div>
                 </div>
+
+                {selectedAlert && (
+                  <div className="bg-primary/5 p-4 rounded-2xl border border-primary/10">
+                    <h4 className="text-[9px] font-black uppercase tracking-widest text-primary mb-2">Advanced Satellite Telemetry</h4>
+                    <div className="grid grid-cols-1 gap-2">
+                      <div className="flex justify-between text-[10px] font-medium border-b border-primary/5 pb-1">
+                        <span className="text-muted-foreground">GPS LAT</span>
+                        <span className="font-mono text-primary">{selectedAlert.latitude?.toFixed(5)}</span>
+                      </div>
+                      <div className="flex justify-between text-[10px] font-medium border-b border-primary/5 pb-1">
+                        <span className="text-muted-foreground">GPS LON</span>
+                        <span className="font-mono text-primary">{selectedAlert.longitude?.toFixed(5)}</span>
+                      </div>
+                      <div className="flex justify-between text-[10px] font-medium">
+                        <span className="text-muted-foreground">ORBITAL SOURCE</span>
+                        <span className="text-primary font-bold">ESA SENTINEL-2 (STAC)</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex gap-2 pt-4 border-t border-border/50">
                   {selectedAlert ? (
@@ -825,7 +1080,7 @@ const Map = () => {
                       <button onClick={() => handleDeleteArea(selectedArea.properties.id)} className="flex-1 bg-error/10 hover:bg-error/20 text-error py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-colors font-display">Delete</button>
                     </>
                   ) : (
-                    <button className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">View Assets</button>
+                    <button className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">View Details</button>
                   )}
                   <button className="w-10 h-10 lg:w-12 lg:h-12 glass rounded-2xl flex items-center justify-center text-primary transition-all hover:bg-white shadow-sm"><MdShare className="text-lg lg:text-xl" /></button>
                 </div>

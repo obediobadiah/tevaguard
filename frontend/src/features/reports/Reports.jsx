@@ -42,7 +42,7 @@ const Reports = () => {
           id: report.id,
           type: report.report_type,
           title: report.title,
-          description: report.description || `Tactical analysis for ${report.report_type.replace('_', ' ')} protocol.`,
+          description: report.description || `Report: ${report.report_type.replace('_', ' ')}`,
           status: report.status,
           created_at: report.created_at,
           file_format: report.file_format,
@@ -57,7 +57,7 @@ const Reports = () => {
 
         setError(null);
       } catch (err) {
-        console.error('Error fetching intelligence reports:', err);
+        console.error('Error fetching reports:', err);
         setError('Failed to establish uplink with the Analysis Archive');
       } finally {
         setLoading(false);
@@ -94,7 +94,7 @@ const Reports = () => {
   const summaryStats = [
     { label: 'Monthly Reports', value: reportTypeCounts['monthly_summary'] || 0, icon: <MdOutlineAnalytics className="text-xl" />, color: 'text-primary' },
     { label: 'Area Analysis', value: reportTypeCounts['area_analysis'] || 0, icon: <MdLocationOn className="text-xl" />, color: 'text-error' },
-    { label: 'Trend Matrix', value: reportTypeCounts['alert_trends'] || 0, icon: <MdShowChart className="text-xl" />, color: 'text-secondary' },
+    { label: 'Trends', value: reportTypeCounts['alert_trends'] || 0, icon: <MdShowChart className="text-xl" />, color: 'text-secondary' },
     { label: 'Health Briefs', value: reportTypeCounts['ecosystem_health'] || 0, icon: <MdOutlineForest className="text-xl" />, color: 'text-info' },
   ];
 
@@ -134,7 +134,7 @@ const Reports = () => {
             </div>
           </div>
           <div className="text-center group">
-            <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight">Syncing Intelligence</h3>
+            <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight">Loading Reports</h3>
             <div className="flex items-center justify-center gap-2 mt-2">
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce"></span>
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0.2s' }}></span>
@@ -154,7 +154,7 @@ const Reports = () => {
           <MdWarning className="text-4xl" />
         </div>
         <div className="text-center">
-          <h2 className="text-2xl font-black font-display text-foreground uppercase tracking-tight mb-2">Protocol Error</h2>
+          <h2 className="text-2xl font-black font-display text-foreground uppercase tracking-tight mb-2">Error</h2>
           <p className="text-muted-foreground font-medium max-w-md mx-auto">{error}</p>
         </div>
         <button
@@ -173,7 +173,7 @@ const Reports = () => {
         <div>
           <div className="flex items-center gap-3 mb-2">
             <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <p className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.4em] text-primary italic">Analytical Intelligence feed</p>
+            <p className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.4em] text-primary italic">Recent Reports</p>
           </div>
           <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Global <span className="text-primary italic">Archive</span> Reports</h1>
         </div>
@@ -186,7 +186,7 @@ const Reports = () => {
         </button>
       </div>
 
-      {/* Summary Matrix Area */}
+      {/* Summary Section */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 animate-visible" style={{ animationDelay: '0.1s' }}>
         {summaryStats.map((stat, index) => (
           <div key={index} className="bg-white p-5 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] border border-border/50 shadow-xl shadow-black/[0.02] group hover:-translate-y-1 transition-all duration-500">
@@ -277,7 +277,7 @@ const Reports = () => {
                     <div>
                       <h3 className="text-lg lg:text-xl font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors">{report.title}</h3>
                       <div className="flex items-center gap-1.5 text-muted-foreground mt-1">
-                        <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary italic">{report.type.replace('_', ' ')} protocol</span>
+                        <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary italic">{report.type.replace('_', ' ')}</span>
                       </div>
                     </div>
                   </div>
@@ -327,9 +327,9 @@ const Reports = () => {
               <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl bg-primary flex items-center justify-center text-white shadow-xl shadow-primary/30">
                 <MdOutlineAnalytics className="text-xl lg:text-2xl" />
               </div>
-              <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.4em] text-primary italic">Global Intelligence Node</h4>
+              <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.4em] text-primary italic">Reports</h4>
             </div>
-            <h2 className="text-2xl lg:text-4xl font-black font-display text-foreground uppercase tracking-tight mb-4 lg:mb-6 leading-tight">Analytical <span className="text-primary italic">Intelligence Engine</span></h2>
+            <h2 className="text-2xl lg:text-4xl font-black font-display text-foreground uppercase tracking-tight mb-4 lg:mb-6 leading-tight">View <span className="text-primary italic">Reports</span></h2>
             <p className="text-sm lg:text-lg text-muted-foreground font-medium leading-[1.7] m-0">
               Transforming raw field data into actionable preservation strategies. TewaGuard's analytical engine provides high-fidelity insights into ecosystem health and threat trajectories.
             </p>

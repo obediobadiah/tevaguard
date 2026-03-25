@@ -3,10 +3,20 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 import os
+import logging
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from dotenv import load_dotenv
 
 # Load environment variables
 load_dotenv()
+
+# Set up logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger(__name__)
 
 # Import database and models
 from db.database import engine, Base
@@ -23,14 +33,33 @@ from routers.map.map import router as map_router
 from routers.report.report import router as report_router
 from routers.dashboard.dashboard import router as dashboard_router
 
+# Import scheduler
+# from utils.scheduler import init_scheduler, stop_scheduler, get_scheduled_jobs
+
 # Create database tables
 Base.metadata.create_all(bind=engine)
 
-# Initialize FastAPI app
+# ==============================================================================
+# STARTUP AND SHUTDOWN EVENTS
+# ==============================================================================
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Manage application lifecycle (startup/shutdown)."""
+    # Startup
+    logger.info("🚀 TEVAGUARD API Starting...")
+    # init_scheduler()
+    yield
+    # Shutdown
+    logger.info("🛑 TEVAGUARD API Shutting down...")
+    # stop_scheduler()
+
+# Initialize FastAPI app with lifespan
 app = FastAPI(
     title="TevaGuard API",
     description="API for TevaGuard - Defending Nature Through Open Data",
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan
 )
 
 # Configure CORS
@@ -71,7 +100,14 @@ app.include_router(dashboard_router)
 async def health_check():
     return {"status": "healthy", "message": "TevaGuard API is running"}
 
-# Root API endpoint
+# ==============================================================================
+# API ENDPOINTS
+# ==============================================================================
+
+@app.get("/api/health")
+async def health_check():
+    return {"status": "healthy", "message": "TevaGuard API is running"}
+
 @app.get("/api")
 async def api_root():
     return {
@@ -79,6 +115,42 @@ async def api_root():
         "version": "0.1.0",
         "documentation": "/docs"
     }
+
+# ==============================================================================
+# SCHEDULER MONITORING ENDPOINTS
+# ==============================================================================
+
+# @app.get("/api/scheduler/jobs")
+# async def get_jobs():
+#     """Get list of currently scheduled background tasks."""
+#     jobs = get_scheduled_jobs()
+#     return {
+#         "status": "active",
+#         "total_jobs": len(jobs),
+#         "jobs": jobs,
+#         "monitoring": {
+#             "deforestation": "GFW Alerts (every 6h)",
+#             "fires": "NASA FIRMS (every 4h)",
+#             "inland_fishing": "Sentinel-1/2 (every 8h)",
+#             "mining": "Sentinel-2 (every 12h)",
+#         }
+#     }
+
+# @app.get("/api/scheduler/status")
+# async def scheduler_status():
+#     """Get scheduler health status."""
+#     try:
+#         jobs = get_scheduled_jobs()
+#         return {
+#             "status": "healthy",
+#             "active_jobs": len(jobs),
+#             "timestamp": datetime.now(timezone.utc).isoformat(),
+#         }
+#     except Exception as e:
+#         return {
+#             "status": "error",
+#             "message": str(e),
+#         }
 
 # Serve the React app and other static files
 @app.get("/{full_path:path}")

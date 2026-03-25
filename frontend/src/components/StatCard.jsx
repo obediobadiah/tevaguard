@@ -42,7 +42,7 @@ const StatCard = ({ title, value, icon, color, link, trend }) => {
 
       {/* Footer CTA — slides up on hover */}
       <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-widest mt-6 lg:mt-8 relative z-10 opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-500 text-primary">
-        <span>Detailed Intel</span>
+        <span>View Details</span>
         <MdArrowForward className="text-lg group-hover:translate-x-1.5 transition-transform duration-500" />
       </div>
     </Link>
