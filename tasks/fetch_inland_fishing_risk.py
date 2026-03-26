@@ -43,6 +43,7 @@ from services.inland_risk import (
     identify_water_zone,
 )
 from services.geospatial import identify_province
+from utils.smtp_dispatcher import broadcast_alert_notification
 
 
 # Set up logging
@@ -498,6 +499,17 @@ def fetch_inland_fishing_alerts():
 
                 db.add(new_alert)
                 db.commit()
+                
+                # Post-commit Broadcast
+                if severity in ["medium", "high", "critical"]:
+                    broadcast_alert_notification(db, {
+                        "type": "inland_fishing_risk",
+                        "severity": severity,
+                        "location_name": loc_name,
+                        "description": description,
+                        "timestamp": datetime.now(timezone.utc).isoformat()
+                    })
+                    
                 alerts_created += 1
 
                 logger.info(

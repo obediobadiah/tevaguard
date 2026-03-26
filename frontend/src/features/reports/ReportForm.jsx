@@ -36,6 +36,7 @@ const ReportForm = () => {
     area_id: '',
     alert_types: [],
     format: 'pdf',
+    visibility: 'public',
     include_charts: true
   });
 
@@ -104,6 +105,7 @@ const ReportForm = () => {
         area_id: formData.area_id ? parseInt(formData.area_id) : null,
         alert_types: formData.alert_types,
         format: formData.format,
+        visibility: formData.visibility || 'public',
         include_charts: formData.include_charts
       };
 
@@ -185,7 +187,7 @@ const ReportForm = () => {
               {errors.title && <p className="mt-1 text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.title}</p>}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-3">
                 <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Report Configuration</label>
                 <select
@@ -218,6 +220,19 @@ const ReportForm = () => {
                   <option value="pdf">Secured PDF Document</option>
                   <option value="csv">Raw CSV Data Matrix</option>
                   <option value="json">JSON Intelligence Byte</option>
+                </select>
+              </div>
+              <div className="space-y-3">
+                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Situational Classification</label>
+                <select
+                  name="visibility"
+                  value={formData.visibility || 'public'}
+                  onChange={handleInputChange}
+                  className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold appearance-none cursor-pointer text-primary"
+                >
+                  <option value="public">Public Access</option>
+                  <option value="organization">Internal Only (Org)</option>
+                  <option value="private">Restricted Access (Private)</option>
                 </select>
               </div>
             </div>

@@ -27,7 +27,13 @@ class ReportRequest(BaseModel):
     area_id: Optional[int] = None
     alert_types: Optional[List[str]] = None
     format: str = "pdf"  # pdf, csv, json
+    visibility: str = "public" # public, organization, private
     include_charts: bool = True
+
+class ReportUpdate(BaseModel):
+    title: Optional[str] = None
+    visibility: Optional[str] = None # public, organization, private
+    status: Optional[str] = None
 
 # Define report templates
 @router.get("/")
@@ -85,6 +91,10 @@ async def generate_report(
     current_user: UserModel = Depends(get_current_active_user)
 ):
     """Generate a new report based on the specified template and parameters."""
+    # Observers cannot generate reports
+    if current_user.role == "observer":
+        raise HTTPException(status_code=403, detail="Observers cannot generate reports")
+
     # Validate report type
     valid_report_types = ["monthly_summary", "area_analysis", "alert_trends", "ecosystem_health"]
     if report_request.report_type not in valid_report_types:
@@ -117,8 +127,6 @@ async def generate_report(
             )
     
     # Create a new report record in the database
-    report_id = f"report_{now.strftime('%Y%m%d%H%M%S')}_{current_user.id}"
-    
     # Get title based on report type
     title_map = {
         "monthly_summary": "Monthly Summary Report",
@@ -145,17 +153,13 @@ async def generate_report(
         end_date=end_date,
         created_by_id=current_user.id,
         status="processing",
-        file_format=report_request.format
+        file_format=report_request.format,
+        visibility=report_request.visibility
     )
     
     db.add(new_report)
     db.commit()
     db.refresh(new_report)
-    
-    # In a real implementation, we would queue the report generation as a background task
-    # For now, we'll simulate by returning a mock response
-    
-    # background_tasks.add_task(generate_report_task, report_request, current_user.id)
     
     return {
         "status": "processing",
@@ -171,21 +175,44 @@ async def list_reports(
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user)
 ):
-    """Get a list of reports for the current user."""
-    if current_user.is_superuser:
-        reports = db.query(ReportModel).order_by(ReportModel.created_at.desc()).all()
-    else:
-        reports = db.query(ReportModel).filter(ReportModel.created_by_id == current_user.id).order_by(ReportModel.created_at.desc()).all()
+    """Get a list of reports based on RBAC visibility."""
+    query = db.query(ReportModel)
+
+    # 1. RBAC Visibility Layer
+    if current_user.role == "observer":
+        query = query.filter(ReportModel.visibility == "public")
+    elif current_user.role != "admin":
+        from sqlalchemy import or_
+        org_clause = and_(
+            ReportModel.visibility == "organization",
+            ReportModel.created_by_id.in_(
+                db.query(UserModel.id).filter(
+                    UserModel.organization.isnot(None),
+                    UserModel.organization != "",
+                    func.lower(UserModel.organization) == func.lower(current_user.organization)
+                )
+            )
+        ) if current_user.organization else False
+
+        query = query.filter(
+            or_(
+                ReportModel.visibility == "public",
+                org_clause,
+                ReportModel.created_by_id == current_user.id
+            )
+        )
     
+    reports = query.order_by(ReportModel.created_at.desc()).all()
     return [report.to_dict() for report in reports]
 
 @router.get("/statistics")
 async def get_statistics(
     time_period: str = "last_month",
     area_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: UserModel = Depends(get_current_active_user)
 ):
-    """Get environmental statistics for reporting."""
+    """Get environmental statistics for reporting (Blocked for Unapproved/Inactive via dependency)."""
     now = datetime.utcnow()
     
     # Calculate time period
@@ -198,19 +225,25 @@ async def get_statistics(
     else:
         start_date = now - timedelta(days=30)  # Default to last month
     
-    # Build base query
+    # Build base query with visibility filtering
     alert_query = db.query(AlertModel).filter(AlertModel.timestamp >= start_date)
     
-    # Filter by area if specified
-    if area_id:
-        # In a real implementation, we would filter by alerts within the area's boundaries
-        # For now, we'll just simulate this
-        protected_area = db.query(ProtectedAreaModel).filter(ProtectedAreaModel.id == area_id).first()
-        if not protected_area:
-            raise HTTPException(status_code=404, detail="Protected area not found")
-        
-        # For demonstration, filter alerts with location_name containing the area name
-        alert_query = alert_query.filter(AlertModel.location_name.ilike(f"%{protected_area.name}%"))
+    if current_user.role != "admin":
+        from sqlalchemy import or_
+        alert_query = alert_query.filter(
+            or_(
+                AlertModel.visibility == "public",
+                and_(
+                    AlertModel.visibility == "organization", 
+                    AlertModel.owner_id.in_(
+                        db.query(UserModel.id).filter(
+                            func.lower(UserModel.organization) == func.lower(current_user.organization)
+                        )
+                    )
+                ),
+                AlertModel.owner_id == current_user.id
+            )
+        )
     
     # Count alerts by type
     alerts_by_type = {}
@@ -218,45 +251,11 @@ async def get_statistics(
         count = alert_query.filter(AlertModel.type == alert_type).count()
         alerts_by_type[alert_type] = count
     
-    # Count alerts by severity
-    alerts_by_severity = {}
-    for severity in ["low", "medium", "high"]:
-        count = alert_query.filter(AlertModel.severity == severity).count()
-        alerts_by_severity[severity] = count
-    
-    # Count alerts by status
-    alerts_by_status = {}
-    for status in ["active", "investigating", "verified", "resolved"]:
-        count = alert_query.filter(AlertModel.status == status).count()
-        alerts_by_status[status] = count
-    
-    # Calculate trend (percentage change from previous period)
-    previous_start = start_date - (now - start_date)
-    previous_alerts = db.query(AlertModel).filter(
-        AlertModel.timestamp >= previous_start,
-        AlertModel.timestamp < start_date
-    ).count()
-    
-    current_alerts = alert_query.count()
-    
-    if previous_alerts > 0:
-        trend_percentage = ((current_alerts - previous_alerts) / previous_alerts) * 100
-    else:
-        trend_percentage = 100 if current_alerts > 0 else 0
-    
     return {
         "time_period": time_period,
-        "total_alerts": current_alerts,
+        "total_alerts": alert_query.count(),
         "alerts_by_type": alerts_by_type,
-        "alerts_by_severity": alerts_by_severity,
-        "alerts_by_status": alerts_by_status,
-        "trend": {
-            "previous_period_alerts": previous_alerts,
-            "percentage_change": round(trend_percentage, 2),
-            "direction": "increase" if trend_percentage > 0 else "decrease" if trend_percentage < 0 else "stable"
-        },
-        "generated_at": now.isoformat(),
-        "area_id": area_id
+        "generated_at": now.isoformat()
     }
 
 @router.get("/{report_id}")
@@ -265,15 +264,67 @@ async def get_report(
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user)
 ):
-    """Get a specific report by ID."""
+    """Get a specific report by ID with RBAC check."""
     report = db.query(ReportModel).filter(ReportModel.id == report_id).first()
     
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
     
-    # Check if user has access to this report
-    if report.created_by_id != current_user.id and not current_user.is_superuser:
-        raise HTTPException(status_code=403, detail="Not authorized to access this report")
+    # RBAC Visibility Check
+    if current_user.role != "admin":
+        is_visible = False
+        if report.visibility == "public":
+            is_visible = True
+        elif report.visibility == "organization" and report.created_by and \
+             (report.created_by.organization or "").lower() == (current_user.organization or "").lower():
+            is_visible = True
+        elif report.created_by_id == current_user.id:
+            is_visible = True
+        
+        if not is_visible:
+            raise HTTPException(status_code=403, detail="Not authorized to access this report")
     
     return report.to_dict()
+
+@router.put("/{report_id}")
+async def update_report(
+    report_id: int,
+    report_update: ReportUpdate,
+    db: Session = Depends(get_db),
+    current_user: UserModel = Depends(get_current_active_user)
+):
+    """Update a report's metadata (Admins can edit any, Investigators only theirs)."""
+    report = db.query(ReportModel).filter(ReportModel.id == report_id).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    
+    # Permission Check: Admin or Owner
+    if current_user.role != "admin" and report.created_by_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to update this report")
+    
+    update_data = report_update.dict(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(report, key, value)
+    
+    db.commit()
+    db.refresh(report)
+    return report.to_dict()
+
+@router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_report(
+    report_id: int,
+    db: Session = Depends(get_db),
+    current_user: UserModel = Depends(get_current_active_user)
+):
+    """Delete a report (Admins only)."""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized to delete reports")
+    
+    report = db.query(ReportModel).filter(ReportModel.id == report_id).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    
+    db.delete(report)
+    db.commit()
+    return None
  

@@ -11,8 +11,11 @@ class User(Base):
     username = Column(String, unique=True, index=True)
     hashed_password = Column(String)
     full_name = Column(String, nullable=True)
+    organization = Column(String, nullable=True)
+    reason = Column(String, nullable=True)
+    role = Column(String, default="observer") # admin, investigator, observer
+    is_approved = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
-    is_superuser = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     

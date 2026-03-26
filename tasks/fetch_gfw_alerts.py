@@ -12,6 +12,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from db.database import SessionLocal
 from models.alert.alert import Alert
 from services.geospatial import identify_province
+from utils.smtp_dispatcher import broadcast_alert_notification
 from shapely.geometry import shape, Point
 
 # Set up logging
@@ -204,6 +205,17 @@ def fetch_gfw_deforestation_alerts():
 
             db.add(new_alert)
             db.commit()
+            
+            # Post-commit Broadcast
+            if severity in ["medium", "high", "critical"]:
+                broadcast_alert_notification(db, {
+                    "type": "deforestation",
+                    "severity": severity,
+                    "location_name": loc_name,
+                    "description": f"{label}. Signal indicates active canopy loss at 30m resolution via GLAD-L sensors.",
+                    "timestamp": dt.isoformat()
+                })
+                
             alerts_created += 1
 
         logger.info(

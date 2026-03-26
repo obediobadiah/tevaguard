@@ -45,8 +45,15 @@ export const authAPI = {
     });
   },
   register: (userData) => api.post('/api/auth/register', userData),
-  getProfile: () => api.get('/api/auth/profile'),
-  updateProfile: (userData) => api.put('/api/auth/profile', userData),
+  getProfile: () => api.get('/api/users/me'),
+  updateProfile: (userData) => api.put('/api/users/me', userData),
+};
+
+// User Management APIs (Admin)
+export const userAPI = {
+  getUsers: () => api.get('/api/users/'),
+  updateStatus: (id, statusData) => api.put(`/api/users/${id}/status`, statusData),
+  deleteUser: (id) => api.delete(`/api/users/${id}`),
 };
 
 // Alert APIs
@@ -72,6 +79,7 @@ export const reportAPI = {
   generateReport: (reportData) => api.post('/api/reports', reportData),
   listReports: () => api.get('/api/reports/list'),
   getReport: (id) => api.get(`/api/reports/${id}`),
+  updateReport: (id, reportData) => api.put(`/api/reports/${id}`, reportData),
   getStatistics: (params) => api.get('/api/reports/statistics', { params }),
 };
 

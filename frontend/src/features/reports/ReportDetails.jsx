@@ -22,14 +22,19 @@ import {
     MdHourglassEmpty,
     MdCancel,
     MdPrint,
-    MdFileDownload
+    MdFileDownload,
+    MdOutlineShield
 } from 'react-icons/md';
 
 import { reportAPI } from '../../utils/api';
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../contexts/ToastContext';
 
 const ReportDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { currentUser } = useAuth();
+    const { showToast } = useToast();
     const [report, setReport] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -52,6 +57,8 @@ const ReportDetails = () => {
                     file_format: reportData.file_format,
                     parameters: reportData.parameters || {},
                     file_path: reportData.file_path,
+                    visibility: reportData.visibility || 'public',
+                    owner_id: reportData.created_by_id, // For ownership check
                     created_by: reportData.created_by
                 });
                 setError(null);
@@ -138,6 +145,17 @@ const ReportDetails = () => {
                         <MdInfo className="text-lg" /> Unknown Status
                     </div>
                 );
+        }
+    };
+
+    const handleVisibilityChange = async (newVisibility) => {
+        try {
+            await reportAPI.updateReport(id, { visibility: newVisibility });
+            setReport(prev => ({ ...prev, visibility: newVisibility }));
+            showToast("Archive classification successfully recalibrated", "success");
+        } catch (error) {
+            console.error("Failed to update visibility", error);
+            showToast("Security Protocol Error: Failed to reclassify analytical archive", "error");
         }
     };
 
@@ -321,12 +339,35 @@ const ReportDetails = () => {
                                 <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Security Layer</span>
                                 <span className="text-[10px] font-black uppercase text-foreground">SHA-256 Verified</span>
                             </div>
-                            <div className="flex justify-between items-center py-2 border-b border-border/50">
-                                <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Encryption</span>
-                                <span className="text-[10px] font-black uppercase text-foreground">TLS 1.3 Active</span>
-                            </div>
-                        </div>
-                    </div>
+                             <div className="flex justify-between items-center py-2 border-b border-border/50">
+                                 <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Encryption</span>
+                                 <span className="text-[10px] font-black uppercase text-foreground">TLS 1.3 Active</span>
+                             </div>
+
+                             {/* Visibility Classification Selector */}
+                             {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && report.created_by_id === currentUser?.id)) && (
+                                 <div className="pt-4 group">
+                                     <div className="flex items-center gap-3">
+                                         <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                             <MdOutlineShield className="text-lg" />
+                                         </div>
+                                         <div className="flex-1">
+                                             <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-0.5 group-hover:text-primary transition-colors">Archive Classification</p>
+                                             <select 
+                                                 value={report.visibility || 'public'}
+                                                 onChange={(e) => handleVisibilityChange(e.target.value)}
+                                                 className="w-full bg-transparent border-none p-0 text-[10px] font-bold focus:ring-0 cursor-pointer uppercase tracking-wider text-foreground select-none"
+                                             >
+                                                 <option value="public">Public Access</option>
+                                                 <option value="organization">Internal Only</option>
+                                                 <option value="private">Restricted Access</option>
+                                             </select>
+                                         </div>
+                                     </div>
+                                 </div>
+                             )}
+                         </div>
+                     </div>
 
                     {/* System Warning */}
                     <div className="p-6 lg:p-8 bg-error/5 border border-error/10 rounded-[1.75rem] lg:rounded-[2.5rem] flex items-start gap-3 lg:gap-4">

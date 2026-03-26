@@ -1,0 +1,375 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../contexts/ToastContext';
+import { authAPI } from '../../utils/api';
+import { 
+  MdPerson, 
+  MdEmail, 
+  MdSecurity, 
+  MdBusiness, 
+  MdFingerprint,
+  MdShield,
+  MdVerifiedUser,
+  MdSettings,
+  MdHistory,
+  MdVpnKey,
+  MdEdit,
+  MdSave,
+  MdCancel,
+  MdLock
+} from 'react-icons/md';
+
+const Profile = () => {
+  const { currentUser, updateProfile } = useAuth();
+  const { showToast } = useToast();
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [formData, setFormData] = useState({
+    full_name: '',
+    email: '',
+    username: '',
+    organization: '',
+    reason: '',
+    password: '',
+    current_password: ''
+  });
+
+  useEffect(() => {
+    if (currentUser) {
+      setFormData({
+        full_name: currentUser.full_name || '',
+        email: currentUser.email || '',
+        username: currentUser.username || '',
+        organization: currentUser.organization || '',
+        reason: currentUser.reason || '',
+        password: '',
+        current_password: ''
+      });
+    }
+  }, [currentUser]);
+
+  if (!currentUser) return null;
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    setIsSaving(true);
+    try {
+      // Clean up password if empty
+      const payload = { ...formData };
+      
+      // If either password field is empty string, we set to null/delete to satisfy backend expectations
+      if (!payload.password) delete payload.password;
+      if (!payload.current_password) delete payload.current_password;
+      
+      const hasNewPassword = !!payload.password;
+      const hasCurrentPassword = !!payload.current_password;
+
+      if (hasNewPassword && hasCurrentPassword && payload.password === payload.current_password) {
+          showToast("Credential Protocol Violation: New password must not match current one.", "error");
+          setIsSaving(false);
+          return;
+      }
+      
+      const hasPasswordChange = !!payload.password;
+      const res = await updateProfile(payload);
+      if (res.success) {
+        setIsEditing(false);
+        if (hasPasswordChange) {
+          showToast("Protocol recalibration complete. Identity credentials rotated. Re-authenticating...", "success");
+          setTimeout(() => {
+            window.localStorage.removeItem('token');
+            window.location.href = '/login';
+          }, 2000);
+        } else {
+          showToast("Personnel records synchronized successfully.", "success");
+        }
+      } else {
+        throw new Error(res.error);
+      }
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || "Synchronization failed: Mission parameters outside acceptable variance.", "error");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const initials = currentUser.full_name?.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) || 'TU';
+
+  const stats = [
+    { label: 'Intelligence Tier', value: currentUser.role?.toUpperCase() || 'OBSERVER', icon: <MdSecurity className="text-primary" /> },
+    { label: 'Agency Status', value: 'ACTIVE', icon: <MdVerifiedUser className="text-success" /> },
+    { label: 'Clearance level', value: currentUser.is_approved ? 'CLEARED' : 'PENDING', icon: <MdShield className={currentUser.is_approved ? 'text-success' : 'text-warning'} /> }
+  ];
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      {/* Profile Header Card */}
+      <div className="glass-card overflow-hidden border-white/40 shadow-2xl relative group">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl -mr-48 -mt-48 group-hover:bg-primary/10 transition-colors duration-1000"></div>
+        
+        <div className="p-8 lg:p-12 relative z-10">
+          <div className="flex flex-col lg:flex-row gap-8 lg:items-center">
+            {/* Avatar Section */}
+            <div className="relative">
+              <div className="w-24 h-24 lg:w-32 lg:h-32 rounded-[2.5rem] bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white text-3xl lg:text-5xl font-black shadow-2xl shadow-primary/20 ring-4 ring-white/50">
+                {initials}
+              </div>
+              <div className="absolute -bottom-2 -right-2 w-10 h-10 rounded-2xl bg-white shadow-xl flex items-center justify-center text-primary text-xl ring-4 ring-background">
+                <MdFingerprint />
+              </div>
+            </div>
+
+            {/* Identity Info */}
+            <div className="space-y-4 flex-1">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h1 className="text-3xl lg:text-5xl font-black font-display text-foreground tracking-tight m-0">
+                    {currentUser.full_name}
+                  </h1>
+                  <p className="text-[10px] lg:text-xs font-black uppercase tracking-[0.4em] text-primary mt-2">
+                    Personnel Record: <span className="text-muted-foreground">#{currentUser.id?.toString().padStart(6, '0')}</span>
+                  </p>
+                </div>
+                
+                {!isEditing && (
+                  <button 
+                    onClick={() => setIsEditing(true)}
+                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-white border border-border/50 text-[10px] font-black uppercase tracking-widest hover:shadow-lg transition-all active:scale-95 text-primary group"
+                  >
+                    <MdEdit className="text-lg transition-transform group-hover:rotate-12" /> Calibrate Records
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <div className="px-4 py-1.5 rounded-full bg-muted/50 border border-border/50 text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                  <MdBusiness className="text-sm" /> {currentUser.organization || 'Independent'}
+                </div>
+                <div className="px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                  <MdSecurity className="text-sm" /> {currentUser.role || 'Observer'}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {isEditing ? (
+        <form onSubmit={handleUpdate} className="space-y-8 max-w-5xl">
+          <div className="glass-card p-8 lg:p-12 border-white/40 shadow-2xl space-y-8 animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-black uppercase tracking-[0.2em] text-foreground flex items-center gap-3">
+                <MdSettings className="text-2xl text-primary" /> Record Calibration
+              </h2>
+              <button 
+                type="button"
+                onClick={() => setIsEditing(false)}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                title="Abort Session"
+              >
+                <MdCancel className="text-2xl" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Agent Full Name</label>
+                  <div className="relative group">
+                    <MdPerson className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
+                    <input 
+                      type="text"
+                      value={formData.full_name}
+                      onChange={(e) => setFormData({...formData, full_name: e.target.value})}
+                      className="w-full bg-slate-50 border-none rounded-xl py-4 pl-12 pr-6 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Mission Identifier (Username)</label>
+                  <div className="relative group">
+                    <MdFingerprint className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
+                    <input 
+                      type="text"
+                      value={formData.username}
+                      onChange={(e) => setFormData({...formData, username: e.target.value})}
+                      className="w-full bg-slate-50 border-none rounded-xl py-4 pl-12 pr-6 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Agency Authorization (Email)</label>
+                  <div className="relative group">
+                    <MdEmail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
+                    <input 
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({...formData, email: e.target.value})}
+                      className="w-full bg-slate-50 border-none rounded-xl py-4 pl-12 pr-6 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Operational Organization</label>
+                  <div className="relative group">
+                    <MdBusiness className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
+                    <input 
+                      type="text"
+                      value={formData.organization}
+                      onChange={(e) => setFormData({...formData, organization: e.target.value})}
+                      className="w-full bg-slate-50 border-none rounded-xl py-4 pl-12 pr-6 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-primary block ml-1">Current Access Credential</label>
+                  <div className="relative group">
+                    <MdLock className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
+                    <input 
+                      type="password"
+                      placeholder="Verify current password..."
+                      value={formData.current_password}
+                      onChange={(e) => setFormData({...formData, current_password: e.target.value})}
+                      className="w-full bg-primary/[0.03] border border-primary/20 rounded-xl py-4 pl-12 pr-6 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all placeholder:font-medium placeholder:italic"
+                      required={!!formData.password}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">New Access Credential (Optional)</label>
+                  <div className="relative group">
+                    <MdVpnKey className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
+                    <input 
+                      type="password"
+                      placeholder="Enter new complex password..."
+                      value={formData.password}
+                      onChange={(e) => setFormData({...formData, password: e.target.value})}
+                      className="w-full bg-slate-50 border-none rounded-xl py-4 pl-12 pr-6 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all placeholder:font-medium placeholder:italic"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Mission Rationale</label>
+                  <textarea 
+                    value={formData.reason}
+                    onChange={(e) => setFormData({...formData, reason: e.target.value})}
+                    className="w-full bg-slate-50 border-none rounded-xl py-4 px-6 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all resize-none"
+                    rows="3"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-4 pt-4">
+              <button 
+                type="button"
+                onClick={() => setIsEditing(false)}
+                className="px-8 py-3.5 rounded-2xl border border-border/50 text-[11px] font-black uppercase tracking-widest hover:bg-white transition-all active:scale-95"
+              >
+                Discard Edits
+              </button>
+              <button 
+                type="submit"
+                disabled={isSaving}
+                className="flex items-center gap-2 px-10 py-3.5 rounded-2xl bg-primary text-white text-[11px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:opacity-90 transition-all active:scale-95 disabled:opacity-50"
+              >
+                {isSaving ? <MdHistory className="text-xl animate-spin" /> : <MdSave className="text-xl" />}
+                {isSaving ? 'Syncing...' : 'Sync Mission Profile'}
+              </button>
+            </div>
+          </div>
+        </form>
+      ) : (
+        <>
+          {/* Stats Quick Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {stats.map((stat, i) => (
+              <div key={i} className="glass-card p-6 border-white/40 flex items-center gap-4 hover:border-primary/20 transition-all group">
+                <div className="w-12 h-12 rounded-2xl bg-muted/50 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
+                  {stat.icon}
+                </div>
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground leading-none mb-1.5">{stat.label}</p>
+                  <p className="text-lg font-black font-display text-foreground leading-none">{stat.value}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Detailed Info Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* Contact/Identity Details */}
+            <div className="glass-card border-white/40 shadow-xl overflow-hidden">
+              <div className="px-8 py-6 border-b border-border/50 bg-muted/30">
+                <h3 className="text-xs font-black uppercase tracking-widest text-foreground flex items-center gap-3">
+                  <MdPerson className="text-lg text-primary" /> Identity Credentials
+                </h3>
+              </div>
+              <div className="p-8 space-y-6">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Registered Email</label>
+                  <div className="flex items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/30">
+                    <MdEmail className="text-xl text-primary/60" />
+                    <span className="text-sm font-bold text-foreground">{currentUser.email}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Organization / Mission</label>
+                  <div className="flex items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/30">
+                    <MdBusiness className="text-xl text-primary/60" />
+                    <span className="text-sm font-bold text-foreground">{currentUser.organization || "No affiliation specified"}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Mission Rationale</label>
+                  <div className="flex items-start gap-4 p-4 rounded-2xl bg-muted/30 border border-border/30 min-h-[100px]">
+                    <MdHistory className="text-xl text-primary/60 mt-1" />
+                    <p className="text-sm font-medium text-foreground italic leading-relaxed">
+                      "{currentUser.reason || "No context provided"}"
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Security / Activity Placeholder */}
+            <div className="glass-card border-white/40 shadow-xl overflow-hidden">
+              <div className="px-8 py-6 border-b border-border/50 bg-muted/30">
+                <h3 className="text-xs font-black uppercase tracking-widest text-foreground flex items-center gap-3">
+                  <MdVpnKey className="text-lg text-primary" /> Access Control
+                </h3>
+              </div>
+              <div className="p-8 flex flex-col items-center justify-center h-full text-center space-y-6 py-20">
+                <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center text-4xl text-muted-foreground opacity-30">
+                  <MdSettings />
+                </div>
+                <div>
+                  <p className="text-xs font-black uppercase tracking-widest text-muted-foreground opacity-50 mb-4">Security calibration coming soon</p>
+                  <button className="px-8 py-3 rounded-xl bg-white border border-border/50 text-[10px] font-black uppercase tracking-widest hover:shadow-lg transition-all active:scale-95 text-muted-foreground">
+                    Request Protocol Override
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default Profile;

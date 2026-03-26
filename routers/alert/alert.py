@@ -1,14 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+import fastapi
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import datetime
 import json
+from sqlalchemy import and_, or_, func
 
 from db.database import get_db
 from schemas.alert.alert import Alert, AlertCreate, AlertUpdate, AlertStatusUpdate, AlertDetail
 from models.alert.alert import Alert as AlertModel
 from models.user.user import User as UserModel
 from services.auth import get_current_active_user
+from utils.smtp_dispatcher import broadcast_alert_notification
 
 router = APIRouter(
     prefix="/api/alerts",
@@ -32,6 +35,27 @@ async def get_alerts(
 ):
     # Build the query with filters
     query = db.query(AlertModel)
+
+    if current_user.role != "admin":
+        # Build org-visibility clause only when the current user has an org set
+        org_clause = and_(
+            AlertModel.visibility == "organization",
+            AlertModel.owner_id.in_(
+                db.query(UserModel.id).filter(
+                    UserModel.organization.isnot(None),
+                    UserModel.organization != "",
+                    func.lower(UserModel.organization) == func.lower(current_user.organization)
+                )
+            )
+        ) if current_user.organization else False
+
+        query = query.filter(
+            or_(
+                AlertModel.visibility == "public",
+                org_clause,
+                AlertModel.owner_id == current_user.id
+            )
+        )
     
     if type:
         query = query.filter(AlertModel.type == type)
@@ -55,8 +79,8 @@ async def get_alerts(
             query = query.filter(AlertModel.timestamp >= start_datetime)
         except ValueError:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid start_date format. Use ISO format (YYYY-MM-DDTHH:MM:SS.mmmZ)"
+                status_code=fastapi.status.HTTP_400_BAD_REQUEST,
+                detail="Invalid start_date format. Use ISO format."
             )
     
     if end_date:
@@ -65,8 +89,8 @@ async def get_alerts(
             query = query.filter(AlertModel.timestamp <= end_datetime)
         except ValueError:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid end_date format. Use ISO format (YYYY-MM-DDTHH:MM:SS.mmmZ)"
+                status_code=fastapi.status.HTTP_400_BAD_REQUEST,
+                detail="Invalid end_date format. Use ISO format."
             )
     
     # Sort by most recent first
@@ -85,24 +109,34 @@ async def get_alert(
     current_user: UserModel = Depends(get_current_active_user)
 ):
     alert = db.query(AlertModel).filter(AlertModel.id == alert_id).first()
-    if alert is None:
-        raise HTTPException(status_code=404, detail="Alert not found")
+    if not alert:
+        raise HTTPException(
+            status_code=fastapi.status.HTTP_404_NOT_FOUND,
+            detail="Alert not found"
+        )
     
+    # Permission Check
+    if current_user.role != "admin":
+        is_visible = False
+        if alert.visibility == "public":
+            is_visible = True
+        elif alert.visibility == "organization" and alert.owner and \
+             (alert.owner.organization or "").lower() == (current_user.organization or "").lower():
+            is_visible = True
+        elif alert.owner_id == current_user.id:
+            is_visible = True
+        
+        if not is_visible:
+            raise HTTPException(status_code=403, detail="Not authorized to view this alert")
+
     # Add user details to response
     alert_dict = {**alert.__dict__}
     
-    if alert.created_by:
+    if alert.owner:
         alert_dict["created_by"] = {
-            "id": alert.created_by.id,
-            "username": alert.created_by.username,
-            "full_name": alert.created_by.full_name
-        }
-    
-    if alert.assigned_to:
-        alert_dict["assigned_to"] = {
-            "id": alert.assigned_to.id,
-            "username": alert.assigned_to.username,
-            "full_name": alert.assigned_to.full_name
+            "id": alert.owner.id,
+            "username": alert.owner.username,
+            "full_name": alert.owner.full_name
         }
     
     return alert_dict
@@ -114,18 +148,32 @@ async def create_alert(
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user)
 ):
+    # Observers cannot create alerts
+    if current_user.role == "observer":
+        raise HTTPException(status_code=403, detail="Observers cannot create alerts")
+
     # Convert the Pydantic model to dict and remove None values
     alert_data = alert.dict(exclude_unset=True)
     
     # Create DB model
     db_alert = AlertModel(
         **alert_data,
-        created_by_id=current_user.id
+        owner_id=current_user.id
     )
     
     db.add(db_alert)
     db.commit()
     db.refresh(db_alert)
+    
+    # Trigger Broadcast for high-impact public alerts
+    if db_alert.visibility == "public" and db_alert.severity in ["medium", "high", "critical"]:
+        broadcast_alert_notification(db, {
+            "type": db_alert.type,
+            "severity": db_alert.severity,
+            "location_name": db_alert.location_name,
+            "description": db_alert.description,
+            "timestamp": db_alert.timestamp.isoformat() if db_alert.timestamp else "Just now"
+        })
     
     return db_alert
 
@@ -142,7 +190,7 @@ async def update_alert(
         raise HTTPException(status_code=404, detail="Alert not found")
     
     # Check if user has permission to update
-    if not current_user.is_superuser and db_alert.created_by_id != current_user.id:
+    if current_user.role != "admin" and db_alert.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized to update this alert")
     
     # Update fields from request
@@ -168,7 +216,10 @@ async def update_alert_status(
     if db_alert is None:
         raise HTTPException(status_code=404, detail="Alert not found")
     
-    # Update status
+    # Update status logic (Anyone authorized can update status if it's their alert or they are admin)
+    if current_user.role != "admin" and db_alert.owner_id != current_user.id:
+         raise HTTPException(status_code=403, detail="Not authorized to change status")
+
     db_alert.status = status_update.status
     
     # Update verification or resolution details if needed
@@ -200,8 +251,8 @@ async def delete_alert(
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user)
 ):
-    # Only superusers can delete alerts
-    if not current_user.is_superuser:
+    # Only admins can delete alerts
+    if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Not authorized to delete alerts")
     
     db_alert = db.query(AlertModel).filter(AlertModel.id == alert_id).first()

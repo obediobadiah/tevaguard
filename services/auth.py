@@ -1,69 +1,61 @@
+import logging
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Optional, List
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm, SecurityScopes
+from fastapi.security import OAuth2PasswordBearer, SecurityScopes
 from sqlalchemy.orm import Session
 from pydantic import ValidationError
 
 from db.database import get_db
-from schemas.user.user import TokenData, User
+from schemas.user.user import TokenData
 from models.user.user import User as UserModel
+from utils.smtp_dispatcher import (
+    dispatch_admin_registration_email,
+    dispatch_user_approval_email
+)
 
-# Configuration
-SECRET_KEY = "REPLACE_WITH_SECURE_SECRET_KEY"  # In production, this should be in env vars
+logger = logging.getLogger(__name__)
+
+SECRET_KEY = "REPLACE_WITH_SECURE_SECRET_KEY"
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = 1440 # 24 hours
 
-# Password hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# OAuth2 scheme for token authentication
 oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="api/auth/token",
+    tokenUrl="api/auth/login",
     scopes={
-        "user": "Read user information",
-        "alerts:read": "Read alert information",
-        "alerts:write": "Create and modify alerts",
-        "admin": "Administrator access"
+        "observer": "Read-only access",
+        "investigator": "Manage owned alerts/reports",
+        "admin": "Manage users, reports, alerts",
     }
 )
 
-# Verify password
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
 
-# Hash password
 def get_password_hash(password):
     return pwd_context.hash(password)
 
-# Get user by username
 def get_user_by_username(db: Session, username: str):
     return db.query(UserModel).filter(UserModel.username == username).first()
 
-# Get user by email
 def get_user_by_email(db: Session, email: str):
     return db.query(UserModel).filter(UserModel.email == email).first()
 
-# Authenticate user
 def authenticate_user(db: Session, username_or_email: str, password: str):
-    # Try to find user by username first
     user = get_user_by_username(db, username_or_email)
-    
-    # If not found by username, try by email
     if not user and '@' in username_or_email:
         user = get_user_by_email(db, username_or_email)
     
     if not user:
         return False
-        
     if not verify_password(password, user.hashed_password):
         return False
-        
     return user
 
-# Create access token
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode = data.copy()
     if expires_delta:
@@ -71,10 +63,8 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     else:
         expire = datetime.utcnow() + timedelta(minutes=15)
     to_encode.update({"exp": expire})
-    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
-    return encoded_jwt
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
-# Get current user from token
 async def get_current_user(
     security_scopes: SecurityScopes,
     token: str = Depends(oauth2_scheme),
@@ -105,21 +95,27 @@ async def get_current_user(
     if user is None:
         raise credentials_exception
     
-    # Check if the user has the required scopes
+    # Check permissions dynamically via RBAC scopes
     for scope in security_scopes.scopes:
         if scope not in token_data.scopes:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Not enough permissions. Required scope: {scope}",
-                headers={"WWW-Authenticate": authenticate_value},
             )
     
     return user
 
-# Get current active user
-async def get_current_active_user(
-    current_user: UserModel = Depends(get_current_user)
-):
+async def get_current_active_user(current_user: UserModel = Depends(get_current_user)):
     if not current_user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
-    return current_user 
+    if not current_user.is_approved:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account pending admin approval.")
+    return current_user
+
+# --- MOCK EMAIL DISPATCHERS ---
+
+def send_email_to_admin_new_registration(user: UserModel):
+    dispatch_admin_registration_email(user)
+
+def send_email_to_user_approved(user: UserModel):
+    dispatch_user_approval_email(user)

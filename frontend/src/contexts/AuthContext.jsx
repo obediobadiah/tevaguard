@@ -97,19 +97,24 @@ export const AuthProvider = ({ children }) => {
   // Update user profile
   const updateProfile = async (userData) => {
     try {
-      setLoading(true);
       const response = await authAPI.updateProfile(userData);
       setCurrentUser(response.data);
       return { success: true };
     } catch (err) {
       console.error('Update profile error:', err);
-      setError(err.response?.data?.detail || 'Failed to update profile. Please try again.');
+      let errorMsg = 'Failed to update profile. Please try again.';
+      if (err.response?.data?.detail) {
+        if (typeof err.response.data.detail === 'string') {
+          errorMsg = err.response.data.detail;
+        } else if (Array.isArray(err.response.data.detail)) {
+          errorMsg = err.response.data.detail.map(d => `${d.loc[1]}: ${d.msg}`).join(', ');
+        }
+      }
+      setError(errorMsg);
       return { 
         success: false, 
-        error: err.response?.data?.detail || 'Failed to update profile'
+        error: errorMsg
       };
-    } finally {
-      setLoading(false);
     }
   };
 

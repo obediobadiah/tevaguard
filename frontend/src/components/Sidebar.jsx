@@ -12,18 +12,27 @@ import {
   MdOutlineShield
 } from 'react-icons/md';
 
+import { useAuth } from '../contexts/AuthContext';
+
 const Sidebar = ({ currentPath }) => {
-  const mainNav = [
-    { path: '/dashboard', icon: <MdDashboard />, label: 'Dashboard' },
-    { path: '/map', icon: <MdMap />, label: 'Map' },
-    { path: '/alerts', icon: <MdWarning />, label: 'Alerts' },
-    { path: '/reports', icon: <MdReport />, label: 'Reports' },
+  const { currentUser } = useAuth();
+  const role = currentUser?.role || 'observer';
+
+  const fullNav = [
+    { path: '/dashboard', icon: <MdDashboard />, label: 'Dashboard', roles: ['admin', 'investigator', 'observer'] },
+    { path: '/map', icon: <MdMap />, label: 'Map', roles: ['admin', 'investigator', 'observer'] },
+    { path: '/alerts', icon: <MdWarning />, label: 'Intelligence Alerts', roles: ['admin', 'investigator', 'observer'] },
+    { path: '/reports', icon: <MdReport />, label: 'Analytics Reports', roles: ['admin', 'investigator', 'observer'] },
   ];
 
+  const mainNav = fullNav.filter(item => item.roles.includes(role));
+
   const secondaryNav = [
-    { path: '/education', icon: <MdMenuBook />, label: 'Learn' },
-    { path: '/settings', icon: <MdOutlineSettings />, label: 'Settings' },
+    { path: '/admin/users', icon: <MdOutlineShield />, label: 'Identity & IAM', roles: ['admin'] },
+    { path: '/education', icon: <MdMenuBook />, label: 'Knowledge Base', roles: ['admin', 'investigator', 'observer'] },
   ];
+
+  const secondNav = secondaryNav.filter(item => item.roles.includes(role));
 
   return (
     <aside className="sidebar-premium overflow-y-auto no-scrollbar">
@@ -89,7 +98,7 @@ const Sidebar = ({ currentPath }) => {
             More
           </p>
           <div className="space-y-1.5">
-            {secondaryNav.map((item) => (
+            {secondNav.map((item) => (
               <Link
                 key={item.path}
                 to={item.path}

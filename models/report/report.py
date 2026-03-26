@@ -18,6 +18,7 @@ class Report(Base):
     created_by_id = Column(Integer, ForeignKey("users.id"))
     created_at = Column(DateTime, default=datetime.utcnow)
     status = Column(String, index=True)  # processing, completed, failed
+    visibility = Column(String, default="public") # public, organization, private
     file_format = Column(String)  # pdf, csv, json
     file_path = Column(String, nullable=True)  # Path to the generated report file
     
@@ -45,6 +46,7 @@ class Report(Base):
             "created_by_id": self.created_by_id,
             "created_at": self.created_at.isoformat(),
             "status": self.status,
+            "visibility": self.visibility,
             "file_format": self.file_format,
             "file_path": self.file_path
-        } 
+        }

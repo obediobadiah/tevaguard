@@ -15,6 +15,7 @@ class AlertBase(BaseModel):
     status: str = Field("active", description="Status: active, investigating, verified, resolved")
     source: str = Field(..., description="Source of the alert: NASA FIRMS, Global Forest Watch, etc.")
     affected_area: Optional[str] = Field(None, description="Size of affected area with unit")
+    visibility: str = Field("public", description="public, organization, private")
     
     images: Optional[List[str]] = Field(None, description="List of image URLs")
 
@@ -41,6 +42,7 @@ class AlertUpdate(BaseModel):
     
     verification_details: Optional[Dict[str, Any]] = None
     resolution_details: Optional[Dict[str, Any]] = None
+    visibility: Optional[str] = None
 
 # Schema for updating just the alert status
 class AlertStatusUpdate(BaseModel):
@@ -50,6 +52,7 @@ class AlertStatusUpdate(BaseModel):
 # Schema for alert in responses
 class Alert(AlertBase):
     id: int
+    owner_id: Optional[int] = None
     created_by_id: Optional[int] = None
     assigned_to_id: Optional[int] = None
     confidence: Optional[float] = None

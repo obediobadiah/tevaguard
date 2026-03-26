@@ -17,12 +17,38 @@ import Alerts from './features/alerts/Alerts.jsx';
 import DeclareAlert from './features/alerts/DeclareAlert.jsx';
 import AlertDetails from './features/alerts/AlertDetails.jsx';
 import Education from './features/education/Education.jsx';
+import Profile from './features/profile/Profile.jsx';
+import UserManagement from './pages/admin/UserManagement.jsx';
 
 // Layouts
 import DashboardLayout from './layouts/DashboardLayout.jsx';
 
 // Auth Context
 import { AuthProvider, useAuth } from './contexts/AuthContext.jsx';
+import { ToastProvider } from './contexts/ToastContext.jsx';
+
+// Admin Protected Route Component
+const AdminRoute = ({ children }) => {
+  const { currentUser, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (currentUser.role !== 'admin') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+};
 
 // Protected Route component
 const ProtectedRoute = ({ children }) => {
@@ -163,6 +189,28 @@ function AppRoutes() {
         }
       />
 
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <Profile />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/users"
+        element={
+          <AdminRoute>
+            <DashboardLayout>
+              <UserManagement />
+            </DashboardLayout>
+          </AdminRoute>
+        }
+      />
+
       {/* 404 route */}
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -172,7 +220,9 @@ function AppRoutes() {
 function App() {
   return (
     <AuthProvider>
-      <AppRoutes />
+      <ToastProvider>
+        <AppRoutes />
+      </ToastProvider>
     </AuthProvider>
   );
 }

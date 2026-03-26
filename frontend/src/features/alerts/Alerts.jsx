@@ -22,9 +22,19 @@ import {
 import { alertAPI, protectedAreaAPI } from '../../utils/api';
 import Pagination from '../../components/Pagination';
 
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../contexts/ToastContext';
+
 const Alerts = () => {
+  const { currentUser } = useAuth();
+  const { showToast } = useToast();
+  const role = currentUser?.role || 'observer';
+  const isObserver = role === 'observer';
+
   const navigate = useNavigate();
   const [alerts, setAlerts] = useState([]);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [alertToDelete, setAlertToDelete] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -34,6 +44,7 @@ const Alerts = () => {
   const [filterArea, setFilterArea] = useState('all');
   const [filterDate, setFilterDate] = useState('');
   const [filterTime, setFilterTime] = useState('');
+  const [filterVisibility, setFilterVisibility] = useState('all');
   const [protectedAreas, setProtectedAreas] = useState([]);
   const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
@@ -91,13 +102,26 @@ const Alerts = () => {
       }
     }
 
-    return matchesSearch && matchesType && matchesStatus && matchesSeverity && matchesArea && matchesDateTime;
+    const matchesVisibility = !isObserver || alert.visibility !== 'private';
+
+    let matchesVisibilityFilter = true;
+    if (filterVisibility === 'mine') {
+      matchesVisibilityFilter = alert.owner_id == currentUser?.id;
+    } else if (filterVisibility === 'public') {
+      matchesVisibilityFilter = alert.visibility === 'public';
+    } else if (filterVisibility === 'organization') {
+      // Backend already enforces org-scoping — alerts with visibility='organization'
+      // in the returned dataset are guaranteed to belong to the current user's org.
+      matchesVisibilityFilter = alert.visibility === 'organization';
+    }
+
+    return matchesSearch && matchesType && matchesStatus && matchesSeverity && matchesArea && matchesDateTime && matchesVisibility && matchesVisibilityFilter;
   });
 
   // Reset pagination when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterDate, filterTime]);
+  }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterDate, filterTime, filterVisibility]);
 
   const totalPages = Math.ceil(filteredAlerts.length / itemsPerPage);
   const paginatedAlerts = filteredAlerts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -141,15 +165,23 @@ const Alerts = () => {
     navigate(`/alerts/edit/${id}`);
   };
 
-  const handleDeleteAlert = async (id) => {
-    if (window.confirm('Are you sure you want to delete this alert?')) {
-      try {
-        await alertAPI.deleteAlert(id);
-        setAlerts(prev => prev.filter(a => a.id !== id));
-      } catch (err) {
-        console.error('Failed to delete alert', err);
-        alert('Failed to delete alert');
-      }
+  const handleDeleteAlert = (id) => {
+    setAlertToDelete(id);
+    setIsDeleting(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!alertToDelete) return;
+    try {
+      await alertAPI.deleteAlert(alertToDelete);
+      setAlerts(prev => prev.filter(a => a.id !== alertToDelete));
+      showToast("Threat vector decommissioned successfully.", "success");
+    } catch (err) {
+      console.error('Failed to delete alert', err);
+      showToast("Decommissioning failed: Threat remains active.", "error");
+    } finally {
+      setIsDeleting(false);
+      setAlertToDelete(null);
     }
   };
 
@@ -221,13 +253,15 @@ const Alerts = () => {
           >
             {viewMode === 'grid' ? '⊞ Grid' : '☰ List'}
           </button>
-          <button
-            onClick={() => navigate('/alerts/new')}
-            className="flex items-center justify-center gap-2 px-6 lg:px-8 py-3 lg:py-4 rounded-[1.5rem] lg:rounded-2xl bg-error text-white hover:bg-error-dark shadow-lg shadow-error/20 hover:shadow-xl hover:shadow-error/30 transition-all font-black text-xs uppercase tracking-wider group"
-          >
-            <MdAdd className="text-lg group-hover:rotate-90 transition-transform duration-500" />
-            Report Alert
-          </button>
+          {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator')) && (
+            <button
+              onClick={() => navigate('/alerts/new')}
+              className="flex items-center justify-center gap-2 px-6 lg:px-8 py-3 lg:py-4 rounded-[1.5rem] lg:rounded-2xl bg-error text-white hover:bg-error-dark shadow-lg shadow-error/20 hover:shadow-xl hover:shadow-error/30 transition-all font-black text-xs uppercase tracking-wider group"
+            >
+              <MdAdd className="text-lg group-hover:rotate-90 transition-transform duration-500" />
+              Report Alert
+            </button>
+          )}
         </div>
       </div>
 
@@ -324,7 +358,7 @@ const Alerts = () => {
           </div>
 
           {/* Filter Row 1 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 lg:gap-4">
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
@@ -371,8 +405,19 @@ const Alerts = () => {
               ))}
             </select>
 
+            <select
+              value={filterVisibility}
+              onChange={(e) => setFilterVisibility(e.target.value)}
+              className="bg-slate-50 hover:bg-white border-none rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 focus:ring-2 focus:ring-error/30 text-xs lg:text-sm font-bold appearance-none cursor-pointer transition-all"
+            >
+              <option value="all">Every Archive</option>
+              <option value="mine">My Intel</option>
+              <option value="public">Public Relay</option>
+              <option value="organization">My Organisation</option>
+            </select>
+
             <button
-              onClick={() => { setSearchTerm(''); setFilterType('all'); setFilterStatus('all'); setFilterSeverity('all'); setFilterArea('all'); setFilterDate(''); setFilterTime(''); }}
+              onClick={() => { setSearchTerm(''); setFilterType('all'); setFilterStatus('all'); setFilterSeverity('all'); setFilterArea('all'); setFilterDate(''); setFilterTime(''); setFilterVisibility('all'); }}
               className="bg-error hover:bg-error-dark text-white rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 text-xs lg:text-sm font-black uppercase tracking-wider transition-all"
             >
               Reset
@@ -395,8 +440,6 @@ const Alerts = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-10 animate-visible" style={{ animationDelay: '0.3s' }}>
           {paginatedAlerts.map((alert) => (
             <div
-              key={alert.id}
-              onClick={() => navigate(`/alerts/${alert.id}`)}
               className="group bg-white rounded-[2.5rem] overflow-hidden border border-border/30 hover:border-primary/50 shadow-2xl shadow-black/[0.02] hover:shadow-primary/5 transition-all duration-500 relative flex flex-col"
             >
               {/* Card Header Section */}
@@ -413,7 +456,7 @@ const Alerts = () => {
                 <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors mb-2">
                   {alert.type.charAt(0).toUpperCase() + alert.type.slice(1)} Alert
                 </h3>
-                <div className="flex items-center gap-2 text-muted-foreground pb-8">
+                <div className="flex items-center gap-2 text-muted-foreground">
                   <MdLocationOn className="text-primary text-xl" />
                   <span className="text-[10px] lg:text-[11px] font-black uppercase tracking-widest">{alert.region || alert.location_name || 'Unknown Location'}</span>
                 </div>
@@ -440,7 +483,7 @@ const Alerts = () => {
                 </div>
 
                 {/* Actions */}
-                <div className="mt-10 pt-10 border-t border-border/50 grid grid-cols-3 gap-3">
+                <div className={`mt-10 pt-10 border-t border-border/50 grid ${isObserver ? 'grid-cols-1' : 'grid-cols-3'} gap-3`}>
                   <button
                     onClick={(e) => { e.stopPropagation(); navigate(`/alerts/${alert.id}`); }}
                     className="h-10 lg:h-12 bg-white rounded-xl lg:rounded-2xl border border-border/50 flex items-center justify-center text-secondary hover:bg-secondary hover:text-white transition-all shadow-sm active:scale-90"
@@ -448,20 +491,24 @@ const Alerts = () => {
                   >
                     <MdVisibility className="text-xl" />
                   </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleEditAlert(alert.id); }}
-                    className="h-10 lg:h-12 bg-white rounded-xl lg:rounded-2xl border border-border/50 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all shadow-sm active:scale-90"
-                    title="Calibrate"
-                  >
-                    <MdEdit className="text-xl" />
-                  </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleDeleteAlert(alert.id); }}
-                    className="h-10 lg:h-12 bg-white rounded-xl lg:rounded-2xl border border-border/50 flex items-center justify-center text-error hover:bg-error hover:text-white transition-all shadow-sm active:scale-90"
-                    title="Decommission"
-                  >
-                    <MdDelete className="text-xl" />
-                  </button>
+                  {(currentUser?.role?.toLowerCase() === 'admin' || (currentUser?.role?.toLowerCase() === 'investigator' && alert.owner_id == currentUser?.id)) && (
+                    <>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleEditAlert(alert.id); }}
+                        className="h-10 lg:h-12 bg-white rounded-xl lg:rounded-2xl border border-border/50 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all shadow-sm active:scale-90"
+                        title="Calibrate"
+                      >
+                        <MdEdit className="text-xl" />
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleDeleteAlert(alert.id); }}
+                        className="h-10 lg:h-12 bg-white rounded-xl lg:rounded-2xl border border-border/50 flex items-center justify-center text-error hover:bg-error hover:text-white transition-all shadow-sm active:scale-90"
+                        title="Decommission"
+                      >
+                        <MdDelete className="text-xl" />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -522,8 +569,24 @@ const Alerts = () => {
                     <td className="px-8 lg:px-12 py-8 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-3 lg:gap-4 opacity-0 group-hover:opacity-100 transition-opacity translate-x-4 group-hover:translate-x-0">
                         <button onClick={(e) => { e.stopPropagation(); navigate(`/alerts/${alert.id}`); }} className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-white border border-border/10 flex items-center justify-center text-secondary shadow-xl hover:bg-secondary hover:text-white transition-all active:scale-90"> <MdVisibility className="text-xl" /></button>
-                        <button onClick={(e) => { e.stopPropagation(); handleEditAlert(alert.id); }} className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-white border border-border/10 flex items-center justify-center text-primary shadow-xl hover:bg-primary hover:text-white transition-all active:scale-90"><MdEdit /></button>
-                        <button onClick={(e) => { e.stopPropagation(); handleDeleteAlert(alert.id); }} className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-white border border-border/10 flex items-center justify-center text-error shadow-xl hover:bg-error hover:text-white transition-all active:scale-90"><MdDelete /></button>
+                        {(currentUser?.role?.toLowerCase() === 'admin' || (currentUser?.role?.toLowerCase() === 'investigator' && alert.owner_id == currentUser?.id)) && (
+                          <>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); handleEditAlert(alert.id); }}
+                              className="w-10 h-10 lg:w-11 lg:h-11 bg-white shadow-lg rounded-xl flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all active:scale-90 border border-border/20"
+                              title="Calibrate"
+                            >
+                              <MdEdit className="text-lg lg:text-xl" />
+                            </button>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); handleDeleteAlert(alert.id); }}
+                              className="w-10 h-10 lg:w-11 lg:h-11 bg-white shadow-lg rounded-xl flex items-center justify-center text-error hover:bg-error hover:text-white transition-all active:scale-90 border border-border/20"
+                              title="Decommission"
+                            >
+                              <MdDelete className="text-lg lg:text-xl" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -574,6 +637,39 @@ const Alerts = () => {
           </div>
         </div>
       </div>
+
+      {/* Deletion Modal */}
+      {isDeleting && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/95 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="bg-white w-full max-w-lg rounded-[2.5rem] overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.3)] p-8 lg:p-12 space-y-8 animate-in zoom-in-95 duration-300 border border-error/20">
+            <div className="w-20 h-20 rounded-3xl bg-error/10 flex items-center justify-center text-error text-4xl mx-auto shadow-inner border border-error/5">
+              <MdWarning className="animate-pulse" />
+            </div>
+
+            <div className="text-center space-y-3">
+              <h3 className="text-2xl font-black uppercase tracking-tight text-foreground">Decommission Protocol</h3>
+              <p className="text-sm font-medium text-muted-foreground leading-relaxed">
+                You are about to execute a <span className="text-error font-extrabold uppercase underline">Full Purge</span> of this threat vector from the regional uplink. This action is terminal and non-reversible.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-5 pt-4">
+              <button
+                onClick={() => { setIsDeleting(false); setAlertToDelete(null); }}
+                className="py-5 rounded-2xl border border-border/50 text-[11px] font-black uppercase tracking-[0.3em] hover:bg-slate-50 transition-all active:scale-95"
+              >
+                Abort
+              </button>
+              <button
+                onClick={confirmDelete}
+                className="py-5 rounded-2xl bg-error text-white text-[11px] font-black uppercase tracking-[0.3em] shadow-2xl shadow-error/20 hover:bg-error-dark transition-all active:scale-95 ring-4 ring-error/10"
+              >
+                Execute Purge
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

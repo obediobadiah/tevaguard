@@ -19,8 +19,14 @@ import {
 import { reportAPI } from '../../utils/api';
 import Pagination from '../../components/Pagination';
 
+import { useAuth } from '../../contexts/AuthContext';
+
 const Reports = () => {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
+  const role = currentUser?.role || 'observer';
+  const isObserver = role === 'observer';
+
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -28,6 +34,7 @@ const Reports = () => {
   const [filterType, setFilterType] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterSeverity, setFilterSeverity] = useState('all');
+  const [filterVisibility, setFilterVisibility] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [stats, setStats] = useState(null);
   const itemsPerPage = 4;
@@ -46,7 +53,9 @@ const Reports = () => {
           status: report.status,
           created_at: report.created_at,
           file_format: report.file_format,
-          parameters: report.parameters
+          parameters: report.parameters,
+          created_by_id: report.created_by_id,
+          visibility: report.visibility
         }));
 
         setReports(reportsData);
@@ -74,14 +83,26 @@ const Reports = () => {
 
     const matchesType = filterType === 'all' || report.type === filterType;
     const matchesStatus = filterStatus === 'all' || report.status === filterStatus;
+    const matchesVisibility = !isObserver || report.visibility !== 'private';
 
-    return matchesSearch && matchesType && matchesStatus;
+    let matchesVisibilityFilter = true;
+    if (filterVisibility === 'mine') {
+      matchesVisibilityFilter = report.created_by_id == currentUser?.id;
+    } else if (filterVisibility === 'public') {
+      matchesVisibilityFilter = report.visibility === 'public';
+    } else if (filterVisibility === 'organization') {
+      // Backend already enforces org-scoping — reports with visibility='organization'
+      // in the returned dataset are guaranteed to belong to the current user's org.
+      matchesVisibilityFilter = report.visibility === 'organization';
+    }
+
+    return matchesSearch && matchesType && matchesStatus && matchesVisibility && matchesVisibilityFilter;
   });
 
   // Reset pagination when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filterType, filterStatus]);
+  }, [searchTerm, filterType, filterStatus, filterVisibility]);
 
   const totalPages = Math.ceil(filteredReports.length / itemsPerPage);
   const paginatedReports = filteredReports.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -177,13 +198,15 @@ const Reports = () => {
           </div>
           <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Global <span className="text-primary italic">Archive</span> Reports</h1>
         </div>
-        <button
-          onClick={() => navigate('/reports/new')}
-          className="w-full lg:w-auto btn-premium py-3.5 lg:py-4 px-8 lg:px-10 rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-primary/20 flex items-center justify-center gap-3 group active:scale-95 transition-all"
-        >
-          <MdAdd className="text-xl lg:text-2xl group-hover:rotate-90 transition-transform duration-500" />
-          Generate New Report
-        </button>
+        {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator')) && (
+          <button
+            onClick={() => navigate('/reports/new')}
+            className="w-full lg:w-auto btn-premium py-3.5 lg:py-4 px-8 lg:px-10 rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-primary/20 flex items-center justify-center gap-3 group active:scale-95 transition-all"
+          >
+            <MdAdd className="text-xl lg:text-2xl group-hover:rotate-90 transition-transform duration-500" />
+            Generate New Report
+          </button>
+        )}
       </div>
 
       {/* Summary Section */}
@@ -237,7 +260,7 @@ const Reports = () => {
             </div>
             <div className="relative flex-1 lg:flex-none">
               <select
-                className="w-full lg:w-auto bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 lg:px-8 focus:ring-4 focus:ring-primary/10 text-[10px] lg:text-xs font-black uppercase tracking-widest appearance-none cursor-pointer"
+                className="bg-slate-50 hover:bg-white border-none rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 focus:ring-2 focus:ring-error/30 text-xs lg:text-sm font-bold appearance-none cursor-pointer transition-all"
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
               >
@@ -246,6 +269,28 @@ const Reports = () => {
                 <option value="completed">Completed</option>
                 <option value="failed">Failed</option>
               </select>
+            </div>
+
+            <div className="relative flex-1 lg:flex-none">
+              <select
+                className="w-full lg:w-auto bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-4 pl-5 pr-10 focus:ring-4 focus:ring-primary/10 text-[10px] lg:text-xs font-black uppercase tracking-widest appearance-none cursor-pointer"
+                value={filterVisibility}
+                onChange={(e) => setFilterVisibility(e.target.value)}
+              >
+                <option value="all">Every Classification</option>
+                <option value="mine">My Records</option>
+                <option value="public">Public Domain</option>
+                <option value="organization">My Organisation</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <button
+                onClick={() => { setSearchTerm(''); setFilterType('all'); setFilterStatus('all'); setFilterVisibility('all'); }}
+                className="bg-error hover:bg-error-dark text-white rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 text-xs lg:text-sm font-black uppercase tracking-wider transition-all"
+              >
+                Reset
+              </button>
             </div>
           </div>
         </div>

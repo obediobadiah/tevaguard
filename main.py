@@ -27,6 +27,7 @@ from models.report.report import Report
 
 # Import routers
 from routers.auth.auth import router as auth_router
+from routers.user.user import router as user_router
 from routers.alert.alert import router as alert_router
 from routers.ecosystem.protected_area import router as protected_area_router
 from routers.map.map import router as map_router
@@ -89,6 +90,7 @@ if os.path.exists(static_assets_path):
 
 # Include routers
 app.include_router(auth_router)
+app.include_router(user_router)
 app.include_router(alert_router)
 app.include_router(protected_area_router)
 app.include_router(map_router)

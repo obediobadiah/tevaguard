@@ -37,6 +37,7 @@ from models.user.user import User  # noqa: E402, F401
 from models.report.report import Report  # noqa: F401 — required for SQLAlchemy relationship resolution
 from models.alert.alert import Alert
 from services.geospatial import identify_province
+from utils.smtp_dispatcher import broadcast_alert_notification
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -286,6 +287,17 @@ def save_alerts(events: list) -> int:
             )
             db.add(alert)
             db.commit()
+            
+            # Post-commit Broadcast
+            if severity in ["medium", "high", "critical"]:
+                broadcast_alert_notification(db, {
+                    "type": "fishing",
+                    "severity": severity,
+                    "location_name": full_loc_name,
+                    "description": description,
+                    "timestamp": ts.isoformat()
+                })
+                
             saved += 1
             logger.info(
                 f"  📍 [{severity.upper()}] {vessel_name} ({flag}) at {lat}, {lon} — {round(duration_h, 1)}h"

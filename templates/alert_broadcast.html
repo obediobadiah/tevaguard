@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0c0a09;
+      color: #ffffff;
+      padding: 40px;
+    }
+
+    .alert-box {
+      max-width: 600px;
+      margin: 0 auto;
+      background: #1c1917;
+      border: 1px solid #78716c;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+
+    .header {
+      background: #dc2626;
+      padding: 20px;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      font-weight: 900;
+    }
+
+    .content {
+      padding: 30px;
+    }
+
+    .intel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 25px;
+      background: #292524;
+      padding: 20px;
+      border-radius: 8px;
+    }
+
+    .label {
+      font-size: 10px;
+      color: #a8a29e;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .value {
+      font-size: 14px;
+      color: #fafaf9;
+      font-weight: 600;
+    }
+
+    .desc-box {
+      border-left: 3px solid #dc2626;
+      padding-left: 15px;
+      margin: 20px 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #d6d3d1;
+    }
+
+    .btn {
+      display: inline-block;
+      background: #ffffff;
+      color: #000000;
+      padding: 12px 25px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 12px;
+      text-transform: uppercase;
+      margin-top: 10px;
+    }
+
+    .footer {
+      background: #141210;
+      padding: 15px;
+      text-align: center;
+      font-size: 11px;
+      color: #57534e;
+      border-top: 1px solid #292524;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="alert-box">
+    <div class="header" style="color: #ffffff;">🚨 High Severity Alert Detected</div>
+    <div class="content">
+      <p style="margin-top: 0; color: #ffffff;">Personnel <strong>{{to_name}}</strong>, a new high-impact intelligence
+        event has been registered in the TevaGuard theater.</p>
+
+      <div class="intel-grid">
+        <div>
+          <div class="label">Threat Type</div>
+          <div class="value">{{alert_type}}</div>
+        </div>
+        <div>
+          <div class="label">Severity Level</div>
+          <div class="value" style="color: #ef4444;">{{severity}}</div>
+        </div>
+        <div>
+          <div class="label">Primary Location</div>
+          <div class="value">{{location}}</div>
+        </div>
+        <div>
+          <div class="label">Timestamp (UTC)</div>
+          <div class="value">{{timestamp}}</div>
+        </div>
+      </div>
+
+      <div class="label">Operational Description</div>
+      <div class="desc-box italic">
+        "{{description}}"
+      </div>
+
+      <div style="text-align: center;">
+        <a href="{{view_link}}" class="btn">Access Intelligence Platform</a>
+      </div>
+    </div>
+    <div class="footer">
+      Sovereign Intelligence Unit • TEVAGUARD Operations Center<br>
+      © 2026 Advanced Planetary Surveillance
+    </div>
+  </div>
+</body>
+
+</html>

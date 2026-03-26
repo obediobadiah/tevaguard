@@ -36,6 +36,7 @@ import {
 import { alertAPI, protectedAreaAPI, mapAPI } from '../../utils/api';
 import Pagination from '../../components/Pagination';
 import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../contexts/ToastContext';
 
 // Fix for default marker icons in Leaflet with React
 delete L.Icon.Default.prototype._getIconUrl;
@@ -109,6 +110,11 @@ function MapInvalidator() {
 
 const Map = () => {
   const { currentUser } = useAuth();
+  const { showToast } = useToast();
+  const role = currentUser?.role || 'observer';
+  const isAdmin = role === 'admin';
+  const isObserver = role === 'observer';
+
   const [showAreaModal, setShowAreaModal] = useState(false);
   const [editingArea, setEditingArea] = useState(null);
   const [areaFormData, setAreaFormData] = useState({
@@ -140,9 +146,10 @@ const Map = () => {
       setSelectedArea(null);
       const geoJSONResponse = await protectedAreaAPI.getGeoJSON();
       setProtectedAreasGeoJSON(geoJSONResponse.data);
+      showToast("Protected sector record purged successfully.", "success");
     } catch (err) {
       console.error(err);
-      alert("Failed to delete sector.");
+      showToast("Purge failure: Sector remains active.", "error");
     }
   };
 
@@ -155,8 +162,10 @@ const Map = () => {
 
       if (editingArea) {
         await protectedAreaAPI.updateProtectedArea(editingArea.properties.id, payload);
+        showToast("Protected sector calibration updated.", "success");
       } else {
         await protectedAreaAPI.createProtectedArea(payload);
+        showToast("New protected sector established.", "success");
       }
       setShowAreaModal(false);
       setEditingArea(null);
@@ -164,7 +173,7 @@ const Map = () => {
       setProtectedAreasGeoJSON(geoJSONResponse.data);
     } catch (err) {
       console.error(err);
-      alert("Failed to save sector. Check JSON format for boundaries.");
+      showToast("Calibration failed: Check mission boundary telemetry (JSON).", "error");
     }
   };
 
@@ -834,7 +843,7 @@ const Map = () => {
               <button className="w-8 h-8 lg:w-10 lg:h-10 rounded-[0.5rem] lg:rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary"><MdDownload className="text-lg lg:text-xl" /></button>
               <button className="w-8 h-8 lg:w-10 lg:h-10 rounded-[0.5rem] lg:rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary hidden md:flex"><MdOutlineShare className="text-lg lg:text-xl" /></button>
               <button className="w-8 h-8 lg:w-10 lg:h-10 rounded-[0.5rem] lg:rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary"><MdOutlineSettings className="text-lg lg:text-xl" /></button>
-              {currentUser?.is_superuser && (
+              {isAdmin && (
                 <button
                   onClick={() => {
                     setEditingArea(null);
@@ -1073,14 +1082,16 @@ const Map = () => {
 
                 <div className="flex gap-2 pt-4 border-t border-border/50">
                   {selectedAlert ? (
-                    <button className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">Deploy Link</button>
-                  ) : currentUser?.is_superuser ? (
+                    <button className={`flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest ${isObserver ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isObserver}>
+                      {isObserver ? 'Surveillance Only' : 'Deploy Link'}
+                    </button>
+                  ) : isAdmin ? (
                     <>
                       <button onClick={() => handleEditArea(selectedArea)} className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">Edit Sector</button>
                       <button onClick={() => handleDeleteArea(selectedArea.properties.id)} className="flex-1 bg-error/10 hover:bg-error/20 text-error py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-colors font-display">Delete</button>
                     </>
                   ) : (
-                    <button className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">View Details</button>
+                    <button className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">Sector Analysis</button>
                   )}
                   <button className="w-10 h-10 lg:w-12 lg:h-12 glass rounded-2xl flex items-center justify-center text-primary transition-all hover:bg-white shadow-sm"><MdShare className="text-lg lg:text-xl" /></button>
                 </div>

@@ -17,6 +17,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from db.database import SessionLocal
 from models.alert.alert import Alert
 from services.geospatial import identify_province
+from utils.smtp_dispatcher import broadcast_alert_notification
 
 
 # Set up logging
@@ -224,6 +225,17 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                 # committing individually is safer.
                 try:
                     db.commit()
+                    
+                    # Post-commit Broadcast
+                    if severity in ["medium", "high", "critical"]:
+                        broadcast_alert_notification(db, {
+                            "type": "fire",
+                            "severity": severity,
+                            "location_name": loc_name,
+                            "description": f"Fire detected by NASA FIRMS (Sat: {row.get('satellite', 'Unknown')}, FRP: {row.get('frp', 'N/A')} MW)",
+                            "timestamp": detected_at.isoformat()
+                        })
+                        
                     alerts_created += 1
                 except IntegrityError:
                     db.rollback()

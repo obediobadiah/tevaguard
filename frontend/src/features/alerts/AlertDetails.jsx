@@ -16,13 +16,18 @@ import {
     MdWarning,
     MdCheckCircle,
     MdRefresh,
-    MdShare
+    MdShare,
+    MdOutlineShield
 } from 'react-icons/md';
 import { alertAPI } from '../../utils/api';
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../contexts/ToastContext';
 
 const AlertDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { currentUser } = useAuth();
+    const { showToast } = useToast();
     const [alert, setAlert] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -93,7 +98,7 @@ const AlertDetails = () => {
             setAlert(prev => ({ ...prev, status: newStatus }));
         } catch (error) {
             console.error("Failed to update status", error);
-            alert("Failed to confirm protocol changes");
+            showToast("Protocol failure: Protocol calibration rejected.", "error");
         }
     };
 
@@ -103,6 +108,16 @@ const AlertDetails = () => {
             case 'medium': return 'bg-warning';
             case 'low': return 'bg-info';
             default: return 'bg-muted';
+        }
+    };
+
+    const handleVisibilityChange = async (newVisibility) => {
+        try {
+            await alertAPI.updateAlert(id, { visibility: newVisibility });
+            setAlert(prev => ({ ...prev, visibility: newVisibility }));
+        } catch (error) {
+            console.error("Failed to update visibility", error);
+            showToast("Security Protocol Error: Failed to reclassify intelligence.", "error");
         }
     };
 
@@ -124,13 +139,15 @@ const AlertDetails = () => {
                 </div>
 
                 <div className="flex gap-3 lg:gap-4 w-full lg:w-auto">
-                    <button
-                        onClick={() => navigate(`/alerts/edit/${alert.id}`)}
-                        className="flex-1 lg:flex-none bg-white p-3 lg:p-4 rounded-xl lg:rounded-2xl text-primary shadow-xl border border-border/30 hover:bg-primary hover:text-white transition-all flex items-center justify-center gap-2 group"
-                    >
-                        <MdEdit className="text-xl group-hover:rotate-12 transition-transform" />
-                        <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">Calibrate Intel</span>
-                    </button>
+                    {(currentUser?.role?.toLowerCase() === 'admin' || (currentUser?.role?.toLowerCase() === 'investigator' && alert.owner_id === currentUser?.id)) && (
+                        <button
+                            onClick={() => navigate(`/alerts/edit/${alert.id}`)}
+                            className="flex-1 lg:flex-none bg-white p-3 lg:p-4 rounded-xl lg:rounded-2xl text-primary shadow-xl border border-border/30 hover:bg-primary hover:text-white transition-all flex items-center justify-center gap-2 group"
+                        >
+                            <MdEdit className="text-xl group-hover:rotate-12 transition-transform" />
+                            <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">Calibrate Intel</span>
+                        </button>
+                    )}
                     <button className="w-11 h-11 lg:w-14 lg:h-14 bg-white rounded-xl lg:rounded-2xl text-muted-foreground shadow-xl border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-90">
                         <MdShare className="text-xl" />
                     </button>
@@ -176,45 +193,47 @@ const AlertDetails = () => {
                             </div>
 
                             {/* Status Action Terminal */}
-                            <div className="mt-8 lg:mt-12 p-6 lg:p-8 bg-slate-900 rounded-[1.5rem] lg:rounded-[2.5rem] text-white overflow-hidden relative group">
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl group-hover:bg-primary/20 transition-colors"></div>
-                                <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-white/40 mb-6 lg:mb-8 flex items-center gap-2">
-                                    <MdRefresh className="text-lg animate-spin-slow" /> Protocol Deployment Terminal
-                                </h4>
+                            {(currentUser?.role?.toLowerCase() === 'admin' || (currentUser?.role?.toLowerCase() === 'investigator' && alert.owner_id === currentUser?.id)) && (
+                                <div className="mt-8 lg:mt-12 p-6 lg:p-8 bg-slate-900 rounded-[1.5rem] lg:rounded-[2.5rem] text-white overflow-hidden relative group">
+                                    <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl group-hover:bg-primary/20 transition-colors"></div>
+                                    <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-white/40 mb-6 lg:mb-8 flex items-center gap-2">
+                                        <MdRefresh className="text-lg animate-spin-slow" /> Protocol Deployment Terminal
+                                    </h4>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4 relative z-10">
-                                    {alert.status === 'active' && (
-                                        <>
-                                            <button onClick={() => handleStatusChange('investigating')} className="w-full py-3.5 lg:py-4 bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-all">
-                                                Initiate Investigation
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4 relative z-10">
+                                        {alert.status === 'active' && (
+                                            <>
+                                                <button onClick={() => handleStatusChange('investigating')} className="w-full py-3.5 lg:py-4 bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-all">
+                                                    Initiate Investigation
+                                                </button>
+                                                <button onClick={() => handleStatusChange('resolved')} className="w-full py-3.5 lg:py-4 bg-success rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-success/20 hover:scale-[1.02] transition-all">
+                                                    Neutralize Area
+                                                </button>
+                                            </>
+                                        )}
+                                        {alert.status === 'investigating' && (
+                                            <>
+                                                <button onClick={() => handleStatusChange('verified')} className="w-full py-3.5 lg:py-4 bg-info rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-info/20 hover:scale-[1.02] transition-all">
+                                                    Confirm Anomaly
+                                                </button>
+                                                <button onClick={() => handleStatusChange('resolved')} className="w-full py-3.5 lg:py-4 bg-success rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-success/20 hover:scale-[1.02] transition-all">
+                                                    Neutralize Area
+                                                </button>
+                                            </>
+                                        )}
+                                        {alert.status === 'verified' && (
+                                            <button onClick={() => handleStatusChange('resolved')} className="col-span-full w-full py-4 lg:py-5 bg-success rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-success/30 hover:scale-[1.01] transition-all">
+                                                Execute Resolution Protocol
                                             </button>
-                                            <button onClick={() => handleStatusChange('resolved')} className="w-full py-3.5 lg:py-4 bg-success rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-success/20 hover:scale-[1.02] transition-all">
-                                                Neutralize Area
+                                        )}
+                                        {alert.status === 'resolved' && (
+                                            <button onClick={() => handleStatusChange('active')} className="col-span-full w-full py-4 lg:py-5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] transition-all">
+                                                Recalibrate Sensors (Re-activate)
                                             </button>
-                                        </>
-                                    )}
-                                    {alert.status === 'investigating' && (
-                                        <>
-                                            <button onClick={() => handleStatusChange('verified')} className="w-full py-3.5 lg:py-4 bg-info rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-info/20 hover:scale-[1.02] transition-all">
-                                                Confirm Anomaly
-                                            </button>
-                                            <button onClick={() => handleStatusChange('resolved')} className="w-full py-3.5 lg:py-4 bg-success rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-success/20 hover:scale-[1.02] transition-all">
-                                                Neutralize Area
-                                            </button>
-                                        </>
-                                    )}
-                                    {alert.status === 'verified' && (
-                                        <button onClick={() => handleStatusChange('resolved')} className="col-span-full w-full py-4 lg:py-5 bg-success rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-success/30 hover:scale-[1.01] transition-all">
-                                            Execute Resolution Protocol
-                                        </button>
-                                    )}
-                                    {alert.status === 'resolved' && (
-                                        <button onClick={() => handleStatusChange('active')} className="col-span-full w-full py-4 lg:py-5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] transition-all">
-                                            Recalibrate Sensors (Re-activate)
-                                        </button>
-                                    )}
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
                     </div>
 
@@ -289,6 +308,29 @@ const AlertDetails = () => {
                                     </div>
                                 </div>
                             </div>
+
+                            {/* Visibility Classification Selector */}
+                            {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && alert.owner_id === currentUser?.id)) && (
+                                <div className="pt-4 border-t border-border/30 group">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                            <MdOutlineShield className="text-xl" />
+                                        </div>
+                                        <div className="flex-1">
+                                            <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">Intelligence Classification</p>
+                                            <select
+                                                value={alert.visibility || 'public'}
+                                                onChange={(e) => handleVisibilityChange(e.target.value)}
+                                                className="w-full bg-transparent border-none p-0 text-xs font-bold focus:ring-0 cursor-pointer uppercase tracking-wider text-foreground select-none"
+                                            >
+                                                <option value="public">Public Access</option>
+                                                <option value="organization">Internal Only</option>
+                                                <option value="private">Restricted Access</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
 

@@ -118,6 +118,7 @@ const DeclareAlert = () => {
                 location_name: formData.location.name,
                 latitude: formData.location.lat,
                 longitude: formData.location.lng,
+                visibility: formData.visibility || 'public',
                 timestamp: formData.timestamp || new Date().toISOString()
             };
 
@@ -319,6 +320,19 @@ const DeclareAlert = () => {
                                 <option value="investigating">Processing Analysis</option>
                                 <option value="verified">Verified Anomaly</option>
                                 <option value="resolved">Neutralized Area</option>
+                            </select>
+                        </div>
+                        <div className="space-y-3">
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Situational Classification</label>
+                            <select
+                                name="visibility"
+                                value={formData.visibility || 'public'}
+                                onChange={handleInputChange}
+                                className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
+                            >
+                                <option value="public">Public Access</option>
+                                <option value="organization">Internal Only (Org)</option>
+                                <option value="private">Restricted Access (Private)</option>
                             </select>
                         </div>
                         <div className="space-y-3">

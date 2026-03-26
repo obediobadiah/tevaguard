@@ -6,7 +6,9 @@ from sqlalchemy import (
     Float,
     Text,
     UniqueConstraint,
+    ForeignKey,
 )
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import JSONB
 from db.database import Base
@@ -50,6 +52,13 @@ class Alert(Base):
     verification_details = Column(JSONB, nullable=True)  # Verification metadata
     resolution_details = Column(JSONB, nullable=True)  # Resolution metadata
 
+    # Ownership and Visibility Policies
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    visibility = Column(String, default="public") # public, organization, private
+
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Relationships
+    owner = relationship("User", foreign_keys=[owner_id])

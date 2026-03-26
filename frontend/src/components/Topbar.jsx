@@ -4,14 +4,25 @@ import {
   MdNotifications,
   MdLogout,
   MdOutlineEco,
-  MdKeyboardArrowDown
+  MdKeyboardArrowDown,
+  MdPerson
 } from 'react-icons/md';
+import { useAuth } from '../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const Topbar = ({ onLogout }) => {
+  const { currentUser } = useAuth();
+  const navigate = useNavigate();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+  // Get initials for profile picture
+  const getInitials = (name) => {
+    if (!name) return "TU";
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+  };
 
   return (
     <header className="flex justify-between items-center bg-white border border-border/50 rounded-[1.5rem] lg:rounded-[2.5rem] px-4 py-2.5 lg:px-8 lg:py-4 mb-6 lg:mb-10 sticky top-4 z-[1001] shadow-[0_4px_24px_rgba(0,0,0,0.04)] backdrop-blur-md">
@@ -70,28 +81,41 @@ const Topbar = ({ onLogout }) => {
             className="flex items-center gap-2 lg:gap-3 p-1 rounded-xl lg:rounded-2xl bg-muted/50 hover:bg-white transition-all duration-300 border border-transparent hover:border-border/50 group"
           >
             <div className="w-7 h-7 lg:w-9 lg:h-9 rounded-lg lg:rounded-xl flex items-center justify-center text-white text-[10px] lg:text-xs font-black shadow-lg bg-gradient-to-br from-primary to-secondary group-hover:scale-105 transition-transform">
-              DU
+              {getInitials(currentUser?.full_name)}
             </div>
             <div className="text-left hidden sm:block">
               <p className="text-xs font-black text-foreground m-0 leading-none mb-1">
-                Demo User
+                {currentUser?.full_name || "Agent"}
               </p>
-              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest leading-none m-0">
-                Command
+              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest leading-none m-0 italic">
+                {currentUser?.role || "Observer"}
               </p>
             </div>
             <MdKeyboardArrowDown className={`text-lg text-muted-foreground transition-transform duration-300 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {isUserMenuOpen && (
-            <div className="absolute right-0 top-14 w-56 p-2 z-50 rounded-[1.5rem] bg-white border border-border/50 shadow-[0_20px_50px_rgba(0,0,0,0.15)] animate-visible">
+            <div className="absolute right-0 top-14 w-56 p-2 z-50 rounded-[1.5rem] bg-white border border-border/50 shadow-[0_20px_50px_rgba(0,0,0,0.15)] animate-in fade-in zoom-in duration-200">
               <div className="p-4 mb-1 border-b border-border/50">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1.5">Sector Authorization</p>
-                <p className="text-xs font-bold text-foreground truncate m-0">demo@tevaguard.org</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1.5 opacity-50">Personnel Context</p>
+                <p className="text-xs font-black text-foreground truncate m-0">{currentUser?.email || "Unknown"}</p>
+                <p className="text-[9px] font-bold text-primary uppercase tracking-[0.2em] mt-1">{currentUser?.organization || "Independent"}</p>
               </div>
+              
+              <button
+                onClick={() => {
+                  setIsUserMenuOpen(false);
+                  navigate('/profile');
+                }}
+                className="w-full text-left py-3 px-4 rounded-xl flex items-center gap-3 font-black text-[10px] uppercase tracking-widest text-foreground hover:bg-muted transition-colors mb-1"
+              >
+                <MdPerson className="text-lg text-primary" />
+                My Profile Profile
+              </button>
+
               <button
                 onClick={onLogout}
-                className="w-full text-left py-3 px-4 rounded-xl flex items-center gap-3 font-black text-[10px] uppercase tracking-widest text-red-500 hover:bg-red-50 transition-colors"
+                className="w-full text-left py-3 px-4 rounded-xl flex items-center gap-3 font-black text-[10px] uppercase tracking-widest text-error hover:bg-error/5 transition-colors"
               >
                 <MdLogout className="text-lg" />
                 Terminate Session

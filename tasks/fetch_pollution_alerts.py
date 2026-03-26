@@ -22,6 +22,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from db.database import SessionLocal
 from models.alert.alert import Alert
 from services.geospatial import identify_province
+from utils.smtp_dispatcher import broadcast_alert_notification
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
@@ -270,6 +271,17 @@ def process_pollution_threats():
 
             db.add(new_alert)
             db.commit()
+            
+            # Post-commit Broadcast
+            if severity in ["medium", "high", "critical"]:
+                broadcast_alert_notification(db, {
+                    "type": "pollution",
+                    "severity": severity,
+                    "location_name": loc_name,
+                    "description": description,
+                    "timestamp": dt.isoformat()
+                })
+                
             alerts_created += 1
 
         logger.info(f"✅ Pollution Intelligence Complete: {alerts_created} toxic plumes identified.")
