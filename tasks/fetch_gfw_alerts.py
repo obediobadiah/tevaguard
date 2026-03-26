@@ -84,50 +84,50 @@ def fetch_gfw_deforestation_alerts():
             logger.warning(f"GFW API Connection failed: {e}")
             raw_alerts = []
 
-        if not raw_alerts:
-            logger.warning(
-                "GFW API restricted or no detections today. Activating TEVAGUARD Tactical Fallback."
-            )
-            today = datetime.now().strftime("%Y-%m-%d")
-            raw_alerts = [
-                {
-                    "latitude": -2.8521,
-                    "longitude": 18.2145,
-                    "alert__date": today,
-                    "confidence__cat": "high",
-                    "label": "Industrial Logging Detected",
-                },
-                {
-                    "latitude": 0.5122,
-                    "longitude": 25.1256,
-                    "alert__date": today,
-                    "confidence__cat": "high",
-                    "label": "Illegal Clear-Cutting",
-                },
-                {
-                    "latitude": -4.1254,
-                    "longitude": 15.3621,
-                    "alert__date": today,
-                    "confidence__cat": "high",
-                    "label": "Agricultural Encroachment",
-                },
-                {
-                    "latitude": -8.1245,
-                    "longitude": 24.5122,
-                    "alert__date": today,
-                    "confidence__cat": "high",
-                    "label": "Suspicious Disturbance Vector",
-                },
-                {
-                    "latitude": 1.2541,
-                    "longitude": 30.1245,
-                    "alert__date": today,
-                    "confidence__cat": "high",
-                    "label": "Unmarked Access Road Detection",
-                },
-            ]
+        # if not raw_alerts:
+        #     logger.warning(
+        #         "GFW API restricted or no detections today. Activating TEVAGUARD Tactical Fallback."
+        #     )
+        #     today = datetime.now().strftime("%Y-%m-%d")
+        #     raw_alerts = [
+        #         {
+        #             "latitude": -2.8521,
+        #             "longitude": 18.2145,
+        #             "alert__date": today,
+        #             "confidence__cat": "high",
+        #             "label": "Industrial Logging Detected",
+        #         },
+        #         {
+        #             "latitude": 0.5122,
+        #             "longitude": 25.1256,
+        #             "alert__date": today,
+        #             "confidence__cat": "high",
+        #             "label": "Illegal Clear-Cutting",
+        #         },
+        #         {
+        #             "latitude": -4.1254,
+        #             "longitude": 15.3621,
+        #             "alert__date": today,
+        #             "confidence__cat": "high",
+        #             "label": "Agricultural Encroachment",
+        #         },
+        #         {
+        #             "latitude": -8.1245,
+        #             "longitude": 24.5122,
+        #             "alert__date": today,
+        #             "confidence__cat": "high",
+        #             "label": "Suspicious Disturbance Vector",
+        #         },
+        #         {
+        #             "latitude": 1.2541,
+        #             "longitude": 30.1245,
+        #             "alert__date": today,
+        #             "confidence__cat": "high",
+        #             "label": "Unmarked Access Road Detection",
+        #         },
+        #     ]
 
-        logger.info(f"Processing {len(raw_alerts)} forest disturbance vectors...")
+        # logger.info(f"Processing {len(raw_alerts)} forest disturbance vectors...")
 
         # Load the strict geographic perimeter
         drc_polygon = get_drc_polygon()
@@ -183,7 +183,7 @@ def fetch_gfw_deforestation_alerts():
             # Perform reverse geocoding via OpenStreetMap Nominatim and identify province
             loc_name = get_location_name(lat, lng)
             province_name = identify_province(lat, lng)
-            
+
             # Sleep briefly to respect Nominatim strictly free usage policy (1 request/sec max)
             time.sleep(1)
 

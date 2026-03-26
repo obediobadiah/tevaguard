@@ -99,11 +99,11 @@ def download_geojson(feature_collection, filename: str, description: str = ""):
                     all_features = [item if isinstance(item, dict) else item.__geo_interface__ for item in batch]
                     logger.info(f"   ✅ Retrieved {len(batch)} features")
         except TimeoutError:
-            logger.warning("   ⚠️  Timeout (>5s) - using synthetic data")
-            all_features = export_synthetic_data_features()
+            logger.warning("   ⚠️  Timeout (>5s)")
+            all_features = []
         except Exception as e:
-            logger.warning(f"   ⚠️  GEE error: {type(e).__name__} - using synthetic data")
-            all_features = export_synthetic_data_features()
+            logger.warning(f"   ⚠️  GEE error: {type(e).__name__}")
+            all_features = []
         
         geojson = {"type": "FeatureCollection", "features": all_features}
         output_path = GEE_EXPORTS_DIR / filename
@@ -490,8 +490,7 @@ def main():
     
     # Try to initialize Earth Engine
     if not init_earth_engine():
-        logger.warning("Falling back to synthetic data...")
-        export_synthetic_data()
+        logger.warning("Earth Engine initialization failed. Exiting...")
         return
     
     # ==============================================================================
@@ -507,8 +506,7 @@ def main():
             "High-risk boat detections"
         )
     else:
-        logger.warning("Boat detection failed, using synthetic data...")
-        export_synthetic_data()
+        logger.warning("Boat detection failed or returned empty.")
     
     # ==============================================================================
     # SUMMARY

@@ -50,32 +50,32 @@ const alertIcons = {
   fire: new L.Icon({
     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+    iconSize: [12, 20], iconAnchor: [6, 20], popupAnchor: [1, -17], shadowSize: [20, 20]
   }),
   deforestation: new L.Icon({
     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-orange.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+    iconSize: [12, 20], iconAnchor: [6, 20], popupAnchor: [1, -17], shadowSize: [20, 20]
   }),
   pollution: new L.Icon({
     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+    iconSize: [12, 20], iconAnchor: [6, 20], popupAnchor: [1, -17], shadowSize: [20, 20]
   }),
   mining: new L.Icon({
     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-violet.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+    iconSize: [12, 20], iconAnchor: [6, 20], popupAnchor: [1, -17], shadowSize: [20, 20]
   }),
   fishing: new L.Icon({
     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-gold.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+    iconSize: [12, 20], iconAnchor: [6, 20], popupAnchor: [1, -17], shadowSize: [20, 20]
   }),
   inland_fishing_risk: new L.Icon({
     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-gold.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+    iconSize: [12, 20], iconAnchor: [6, 20], popupAnchor: [1, -17], shadowSize: [20, 20]
   })
 };
 
@@ -285,8 +285,8 @@ const Map = () => {
     { id: 'deforestation', name: 'Forest Loss', active: true, icon: <MdOutlineForest className="text-warning" /> },
     { id: 'pollution', name: 'Contamination', active: true, icon: <MdWater className="text-info" /> },
     { id: 'mining', name: 'Illegal Mining', active: true, icon: <MdConstruction className="text-secondary" /> },
-    { id: 'fishing', name: 'Maritime Breach', active: true, icon: <MdSailing className="text-sky-500" /> },
-    { id: 'inland_fishing_risk', name: 'Inland Fishing Risk', active: true, icon: <MdSailing className="text-sky-500" /> }
+    // { id: 'fishing', name: 'Maritime Breach', active: true, icon: <MdSailing className="text-sky-500" /> },
+    { id: 'inland_fishing_risk', name: 'Illegal Fishing', active: true, icon: <MdSailing className="text-sky-500" /> }
   ]);
 
   const alertStatuses = [
@@ -371,9 +371,9 @@ const Map = () => {
       const statusMatch = filterStatus === 'all' || alert.status === filterStatus;
       const severityMatch = filterSeverity === 'all' || alert.severity === filterSeverity;
       const areaMatch = filterArea === 'all' || (alert.region || alert.location_name || '').toLowerCase().includes(filterArea.toLowerCase());
-      const provinceMatch = filterProvince === 'all' || 
-                           (alert.region && alert.region.toLowerCase().includes(filterProvince.toLowerCase())) ||
-                           (!alert.region && (alert.location_name || '').toLowerCase().includes(filterProvince.toLowerCase()));
+      const provinceMatch = filterProvince === 'all' ||
+        (alert.region && alert.region.toLowerCase().includes(filterProvince.toLowerCase())) ||
+        (!alert.region && (alert.location_name || '').toLowerCase().includes(filterProvince.toLowerCase()));
 
       // Handle array or single string for ecosystem types
       let ecoMatch = true;
@@ -689,8 +689,8 @@ const Map = () => {
                           <option value="deforestation">Deforestation</option>
                           <option value="pollution">Pollution</option>
                           <option value="mining">Illegal Mining</option>
-                          <option value="fishing">Maritime Breach</option>
-                          <option value="inland_fishing_risk">Inland Fishing Risk</option>
+                          {/* <option value="fishing">Maritime Breach</option> */}
+                          <option value="inland_fishing_risk">Illegal Fishing</option>
                         </select>
                       </div>
 
