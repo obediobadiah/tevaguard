@@ -309,6 +309,20 @@ const AlertDetails = () => {
                                 </div>
                             </div>
 
+                            {alert.created_by && (
+                                <div className="flex items-center gap-4 group">
+                                    <div className="w-10 h-10 rounded-[0.75rem] flex items-center justify-center text-primary group-hover:scale-110 transition-transform bg-primary/10">
+                                        <div className="w-full h-full rounded-[0.75rem] flex items-center justify-center font-black text-[14px]">
+                                            {alert.created_by?.full_name?.charAt(0) || 'S'}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Analytical Officer</p>
+                                        <p className="text-xs font-bold">{alert.created_by?.full_name || '--'}</p>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Visibility Classification Selector */}
                             {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && alert.owner_id === currentUser?.id)) && (
                                 <div className="pt-4 border-t border-border/30 group">

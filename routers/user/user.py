@@ -85,7 +85,21 @@ async def list_all_users(
     current_user: UserModel = Security(get_current_active_user, scopes=["admin"]),
 ):
     """List all users (Admin Restricted)"""
-    return db.query(UserModel).all()
+    from models.alert.alert import Alert as AlertModel
+    from models.report.report import Report as ReportModel
+    
+    users = db.query(UserModel).all()
+    
+    # Map the counts per user ID
+    from sqlalchemy import func
+    alert_counts = dict(db.query(AlertModel.owner_id, func.count(AlertModel.id)).group_by(AlertModel.owner_id).all())
+    report_counts = dict(db.query(ReportModel.created_by_id, func.count(ReportModel.id)).group_by(ReportModel.created_by_id).all())
+    
+    for user in users:
+        setattr(user, "alert_count", alert_counts.get(user.id, 0))
+        setattr(user, "report_count", report_counts.get(user.id, 0))
+        
+    return users
 
 
 @router.put("/{user_id}/status", response_model=User)

@@ -48,5 +48,10 @@ class Report(Base):
             "status": self.status,
             "visibility": self.visibility,
             "file_format": self.file_format,
-            "file_path": self.file_path
+            "file_path": self.file_path,
+            "created_by": {
+                "id": self.created_by.id,
+                "username": self.created_by.username,
+                "full_name": self.created_by.full_name
+            } if getattr(self, "created_by", None) else None
         }

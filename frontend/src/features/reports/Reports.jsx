@@ -1,20 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   MdAdd,
   MdSearch,
-  MdLocalFireDepartment,
   MdOutlineForest,
   MdLocationOn,
   MdAccessTime,
   MdVerified,
   MdWarning,
-  MdInfo,
   MdOutlineAnalytics,
   MdFilterList,
-  MdShowChart,
-  MdPets,
-  MdWater
+  MdShowChart
 } from 'react-icons/md';
 import { reportAPI } from '../../utils/api';
 import Pagination from '../../components/Pagination';
@@ -33,17 +29,20 @@ const Reports = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
-  const [filterSeverity, setFilterSeverity] = useState('all');
   const [filterVisibility, setFilterVisibility] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [stats, setStats] = useState(null);
-  const itemsPerPage = 4;
+
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const initialUserId = queryParams.get('user_id');
+  const [filterUserId, setFilterUserId] = useState(initialUserId || null);
+
+  const itemsPerPage = 8;
 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        // Fetch generated reports list
         const reportsResponse = await reportAPI.listReports();
         const reportsData = reportsResponse.data.map(report => ({
           id: report.id,
@@ -59,11 +58,6 @@ const Reports = () => {
         }));
 
         setReports(reportsData);
-
-        // Fetch analytical statistics
-        const statsResponse = await reportAPI.getStatistics({ time_period: 'last_month' });
-        setStats(statsResponse.data);
-
         setError(null);
       } catch (err) {
         console.error('Error fetching reports:', err);
@@ -91,33 +85,20 @@ const Reports = () => {
     } else if (filterVisibility === 'public') {
       matchesVisibilityFilter = report.visibility === 'public';
     } else if (filterVisibility === 'organization') {
-      // Backend already enforces org-scoping — reports with visibility='organization'
-      // in the returned dataset are guaranteed to belong to the current user's org.
       matchesVisibilityFilter = report.visibility === 'organization';
     }
 
-    return matchesSearch && matchesType && matchesStatus && matchesVisibility && matchesVisibilityFilter;
+    const matchesUserFilter = !filterUserId || report.created_by_id == filterUserId;
+
+    return matchesSearch && matchesType && matchesStatus && matchesVisibility && matchesVisibilityFilter && matchesUserFilter;
   });
 
-  // Reset pagination when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filterType, filterStatus, filterVisibility]);
+  }, [searchTerm, filterType, filterStatus, filterVisibility, filterUserId]);
 
   const totalPages = Math.ceil(filteredReports.length / itemsPerPage);
   const paginatedReports = filteredReports.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-
-  const reportTypeCounts = reports.reduce((acc, report) => {
-    acc[report.type] = (acc[report.type] || 0) + 1;
-    return acc;
-  }, {});
-
-  const summaryStats = [
-    { label: 'Monthly Reports', value: reportTypeCounts['monthly_summary'] || 0, icon: <MdOutlineAnalytics className="text-xl" />, color: 'text-primary' },
-    { label: 'Area Analysis', value: reportTypeCounts['area_analysis'] || 0, icon: <MdLocationOn className="text-xl" />, color: 'text-error' },
-    { label: 'Trends', value: reportTypeCounts['alert_trends'] || 0, icon: <MdShowChart className="text-xl" />, color: 'text-secondary' },
-    { label: 'Health Briefs', value: reportTypeCounts['ecosystem_health'] || 0, icon: <MdOutlineForest className="text-xl" />, color: 'text-info' },
-  ];
 
   const getReportTypeIcon = (type) => {
     switch (type) {
@@ -209,27 +190,6 @@ const Reports = () => {
         )}
       </div>
 
-      {/* Summary Section */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 animate-visible" style={{ animationDelay: '0.1s' }}>
-        {summaryStats.map((stat, index) => (
-          <div key={index} className="bg-white p-5 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] border border-border/50 shadow-xl shadow-black/[0.02] group hover:-translate-y-1 transition-all duration-500">
-            <div className="flex justify-between items-start mb-4 lg:mb-6">
-              <div className={`p-2.5 lg:p-3 rounded-xl lg:rounded-2xl bg-slate-50 ${stat.color} shadow-sm group-hover:scale-110 transition-transform`}>
-                {stat.icon}
-              </div>
-              <div className="h-1.5 w-8 lg:w-10 bg-slate-100 rounded-full overflow-hidden">
-                <div className={`h-full ${stat.color.replace('text-', 'bg-')} w-2/3 opacity-30`}></div>
-              </div>
-            </div>
-            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">{stat.label}</p>
-            <div className="flex items-baseline gap-2">
-              <h3 className="text-2xl lg:text-3xl font-black font-display text-foreground tracking-tight m-0">{stat.value}</h3>
-              <span className="text-[10px] font-black text-success uppercase">+{Math.floor(Math.random() * 10)}%</span>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* Search and Filters */}
       <div className="bg-white shadow-xl shadow-black/[0.03] p-5 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] border border-border/10 animate-visible" style={{ animationDelay: '0.2s' }}>
         <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 items-center">
@@ -258,139 +218,82 @@ const Reports = () => {
                 <option value="ecosystem_health">Bio-Health</option>
               </select>
             </div>
-            <div className="relative flex-1 lg:flex-none">
-              <select
-                className="bg-slate-50 hover:bg-white border-none rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 focus:ring-2 focus:ring-error/30 text-xs lg:text-sm font-bold appearance-none cursor-pointer transition-all"
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-              >
-                <option value="all">Any Status</option>
-                <option value="processing">Processing</option>
-                <option value="completed">Completed</option>
-                <option value="failed">Failed</option>
-              </select>
-            </div>
-
-            <div className="relative flex-1 lg:flex-none">
-              <select
-                className="w-full lg:w-auto bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-4 pl-5 pr-10 focus:ring-4 focus:ring-primary/10 text-[10px] lg:text-xs font-black uppercase tracking-widest appearance-none cursor-pointer"
-                value={filterVisibility}
-                onChange={(e) => setFilterVisibility(e.target.value)}
-              >
-                <option value="all">Every Classification</option>
-                <option value="mine">My Records</option>
-                <option value="public">Public Domain</option>
-                <option value="organization">My Organisation</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <button
-                onClick={() => { setSearchTerm(''); setFilterType('all'); setFilterStatus('all'); setFilterVisibility('all'); }}
-                className="bg-error hover:bg-error-dark text-white rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 text-xs lg:text-sm font-black uppercase tracking-wider transition-all"
-              >
-                Reset
-              </button>
-            </div>
           </div>
         </div>
       </div>
 
       {/* Reports Grid */}
-      {filteredReports.length === 0 ? (
-        <div className="py-20 text-center animate-visible">
-          <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
-            <MdInfo className="text-4xl text-muted-foreground/30" />
-          </div>
-          <h3 className="text-xl font-black uppercase tracking-widest text-foreground">No analytical archives detected</h3>
-          <p className="text-muted-foreground mt-2 font-medium">Clear your filters to reset the scanner</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 animate-visible" style={{ animationDelay: '0.3s' }}>
-          {paginatedReports.map((report) => (
+      {paginatedReports.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 animate-visible" style={{ animationDelay: '0.3s' }}>
+          {paginatedReports.map((report, index) => (
             <div
               key={report.id}
               onClick={() => navigate(`/reports/${report.id}`)}
-              className="group bg-white rounded-[2rem] lg:rounded-[2.5rem] overflow-hidden border border-border/30 hover:border-primary/50 shadow-2xl shadow-black/[0.02] hover:shadow-primary/5 transition-all duration-500 cursor-pointer relative"
+              className="bg-white rounded-[2rem] lg:rounded-[2.5rem] border border-border/10 shadow-xl shadow-black/[0.03] overflow-hidden group hover:border-primary/30 transition-all duration-500 cursor-pointer flex flex-col hover:shadow-2xl hover:shadow-primary/5 active:scale-[0.98]"
+              style={{ animationDelay: `${index * 0.1}s` }}
             >
-              <div className="p-6 lg:p-10">
+              <div className="p-6 lg:p-10 flex-1 flex flex-col">
                 <div className="flex justify-between items-start mb-6 lg:mb-8">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-xl lg:rounded-2xl bg-slate-50 flex items-center justify-center text-2xl lg:text-3xl shadow-sm group-hover:scale-110 group-hover:rotate-3 transition-transform duration-500 text-primary">
-                      {getReportTypeIcon(report.type)}
-                    </div>
-                    <div>
-                      <h3 className="text-lg lg:text-xl font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors">{report.title}</h3>
-                      <div className="flex items-center gap-1.5 text-muted-foreground mt-1">
-                        <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary italic">{report.type.replace('_', ' ')}</span>
-                      </div>
-                    </div>
+                  <div className={`w-12 h-12 lg:w-16 lg:h-16 rounded-2xl lg:rounded-3xl bg-slate-50 flex items-center justify-center text-xl lg:text-2xl text-primary transition-all duration-500 group-hover:bg-primary group-hover:text-white group-hover:scale-110 shadow-inner`}>
+                    {getReportTypeIcon(report.type)}
                   </div>
                   {getStatusBadge(report.status)}
                 </div>
 
-                <div className="relative p-5 lg:p-6 bg-slate-50/50 rounded-2xl lg:rounded-3xl border border-border/10 mb-6 lg:mb-8">
-                  <p className="text-xs lg:text-sm text-muted-foreground font-medium leading-relaxed m-0 line-clamp-2 italic">
-                    "{report.description}"
+                <div className="space-y-3 lg:space-y-4 flex-1">
+                  <div className="flex flex-wrap gap-2">
+                    <span className="px-2.5 py-1 bg-slate-50 text-muted-foreground text-[8px] font-black uppercase tracking-[0.15em] rounded-lg border border-border/50">
+                      ID: {report.id}
+                    </span>
+                    <span className={`px-2.5 py-1 text-[8px] font-black uppercase tracking-[0.15em] rounded-lg border flex items-center gap-1 ${report.visibility === 'public'
+                      ? 'bg-success/5 text-success border-success/10'
+                      : report.visibility === 'organization'
+                        ? 'bg-warning/5 text-warning border-warning/10'
+                        : 'bg-error/5 text-error border-error/10'
+                      }`}>
+                      {report.visibility}
+                    </span>
+                  </div>
+                  <h3 className="text-lg lg:text-xl font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors line-clamp-2 leading-tight">
+                    {report.title}
+                  </h3>
+                  <p className="text-xs lg:text-sm text-muted-foreground font-medium line-clamp-2 leading-relaxed opacity-70 group-hover:opacity-100 transition-opacity">
+                    {report.description}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-6 lg:pt-8 border-t border-border/50">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-slate-900 flex items-center justify-center border-2 border-white shadow-lg text-white font-black text-[10px]">
-                      {report.file_format.toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground m-0 leading-none mb-0.5">Format</p>
-                      <p className="text-[10px] lg:text-xs font-bold text-foreground m-0 leading-none">{report.file_format.toUpperCase()} Archive</p>
-                    </div>
+                <div className="mt-8 lg:mt-12 flex items-center justify-between pt-6 lg:pt-8 border-t border-border/50">
+                  <div className="flex items-center gap-2.5 text-muted-foreground group-hover:text-foreground transition-colors">
+                    <MdAccessTime className="text-sm lg:text-base opacity-50" />
+                    <span className="text-[10px] font-bold uppercase tracking-wider">{new Date(report.created_at).toLocaleDateString()}</span>
                   </div>
-                  <div className="text-right">
-                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground m-0 leading-none mb-0.5">Generated</p>
-                    <p className="text-[10px] lg:text-xs font-bold text-foreground m-0 leading-none">{new Date(report.created_at).toLocaleDateString()}</p>
-                  </div>
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse group-hover:scale-150 transition-transform"></div>
                 </div>
               </div>
             </div>
           ))}
         </div>
+      ) : (
+        <div className="bg-white rounded-[2rem] lg:rounded-[3rem] p-12 lg:p-24 shadow-2xl shadow-black/[0.03] border border-border/20 text-center animate-visible">
+          <div className="w-24 h-24 lg:w-32 lg:h-32 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-8 lg:mb-10 text-muted-foreground/20">
+            <MdOutlineAnalytics className="text-5xl lg:text-6xl" />
+          </div>
+          <h2 className="text-2xl lg:text-4xl font-black font-display text-foreground mb-4 uppercase tracking-tighter">No Reports Found</h2>
+          <p className="text-sm lg:text-lg text-muted-foreground max-w-sm mx-auto font-medium leading-relaxed opacity-60">The intelligence archive does not contain records matching your current filter sequence.</p>
+        </div>
       )}
 
-      {/* Pagination Controls */}
-      <Pagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={setCurrentPage}
-      />
-
-      {/* Footer Insight */}
-      <div className="bg-white shadow-2xl p-6 lg:p-12 rounded-[2rem] lg:rounded-[3.5rem] border border-border/10 relative overflow-hidden animate-visible" style={{ animationDelay: '0.4s' }}>
-        <div className="absolute top-0 right-0 w-48 lg:w-96 h-48 lg:h-96 bg-primary/5 rounded-full blur-[60px] lg:blur-[100px] -mr-24 lg:-mr-48 -mt-24 lg:-mt-48"></div>
-        <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12">
-          <div className="max-w-2xl text-center lg:text-left">
-            <div className="flex items-center justify-center lg:justify-start gap-3 mb-6">
-              <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl bg-primary flex items-center justify-center text-white shadow-xl shadow-primary/30">
-                <MdOutlineAnalytics className="text-xl lg:text-2xl" />
-              </div>
-              <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.4em] text-primary italic">Reports</h4>
-            </div>
-            <h2 className="text-2xl lg:text-4xl font-black font-display text-foreground uppercase tracking-tight mb-4 lg:mb-6 leading-tight">View <span className="text-primary italic">Reports</span></h2>
-            <p className="text-sm lg:text-lg text-muted-foreground font-medium leading-[1.7] m-0">
-              Transforming raw field data into actionable preservation strategies. TewaGuard's analytical engine provides high-fidelity insights into ecosystem health and threat trajectories.
-            </p>
-          </div>
-          <div className="flex gap-4 lg:gap-6 flex-wrap justify-center">
-            <div className="bg-slate-50 px-6 lg:px-10 py-5 lg:py-8 rounded-[1.5rem] lg:rounded-[2.5rem] border border-border/50 text-center hover:border-primary/30 transition-colors">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Grid Uptime</p>
-              <p className="text-xl lg:text-3xl font-black font-display text-primary m-0 tracking-tight">99.9%</p>
-            </div>
-            <div className="bg-slate-900 px-6 lg:px-10 py-5 lg:py-8 rounded-[1.5rem] lg:rounded-[2.5rem] text-center shadow-2xl">
-              <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">Active Nodes</p>
-              <p className="text-xl lg:text-3xl font-black font-display text-white m-0 tracking-tight">12.4K</p>
-            </div>
+      {totalPages > 1 && (
+        <div className="mt-12 lg:mt-20 flex justify-center w-full">
+          <div className=" py-4 lg:py-5 px-8 lg:px-12 lg:rounded-[3rem] flex items-center justify-center animate-visible">
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

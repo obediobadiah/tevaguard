@@ -19,6 +19,7 @@ import AlertDetails from './features/alerts/AlertDetails.jsx';
 import Education from './features/education/Education.jsx';
 import Profile from './features/profile/Profile.jsx';
 import UserManagement from './pages/admin/UserManagement.jsx';
+import Activities from './pages/Activities.jsx';
 
 // Layouts
 import DashboardLayout from './layouts/DashboardLayout.jsx';
@@ -184,6 +185,17 @@ function AppRoutes() {
           <ProtectedRoute>
             <DashboardLayout>
               <Education />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/activities"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <Activities />
             </DashboardLayout>
           </ProtectedRoute>
         }

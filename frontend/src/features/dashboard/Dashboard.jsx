@@ -28,14 +28,14 @@ import { dashboardAPI } from '../../utils/api';
 const Dashboard = () => {
   const [stats, setStats] = useState({
     activeAlerts: 0,
-    monitoredAreas: 0,
+    investigators: 0,
     reportsSubmitted: 0,
-    ecosystemsProtected: 0,
+    organizations: 0,
     trends: {
       activeAlerts: 0,
-      monitoredAreas: 0,
+      investigators: 0,
       reportsSubmitted: 0,
-      ecosystemsProtected: 0
+      organizations: 0
     }
   });
 
@@ -54,14 +54,14 @@ const Dashboard = () => {
 
         setStats({
           activeAlerts: data.stats.activeAlerts,
-          monitoredAreas: data.stats.monitoredAreas,
+          investigators: data.stats.investigators,
           reportsSubmitted: data.stats.reportsSubmitted,
-          ecosystemsProtected: data.stats.ecosystemsProtected,
+          organizations: data.stats.organizations,
           trends: data.stats.trends || {
             activeAlerts: 8.5,
-            monitoredAreas: 2.1,
+            investigators: 4.2,
             reportsSubmitted: 15.3,
-            ecosystemsProtected: 4.2
+            organizations: 2.1
           }
         });
 
@@ -77,14 +77,14 @@ const Dashboard = () => {
         // Fallback to mock data on error so UI doesn't look empty during development
         setStats({
           activeAlerts: 8,
-          monitoredAreas: 5,
+          investigators: 5,
           reportsSubmitted: 12,
-          ecosystemsProtected: 4,
+          organizations: 4,
           trends: {
             activeAlerts: 8.5,
-            monitoredAreas: 2.1,
+            investigators: 4.2,
             reportsSubmitted: 15.3,
-            ecosystemsProtected: 4.2
+            organizations: 2.1
           }
         });
       }
@@ -133,9 +133,9 @@ const Dashboard = () => {
       {/* 1. Stats Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
         <StatCard title="Total Alerts" value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={stats.trends.activeAlerts} />
-        <StatCard title="Areas Monitored" value={stats.monitoredAreas} icon={<MdPublic />} link="/map" trend={stats.trends.monitoredAreas} />
+        <StatCard title="Active Investigators" value={stats.investigators} icon={<MdOutlineSpeed />} link="/user-management" trend={stats.trends.investigators} />
         <StatCard title="Reports" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={stats.trends.reportsSubmitted} />
-        <StatCard title="Ecosystems" value={`${stats.ecosystemsProtected} Zones`} icon={<MdOutlineEco />} link="/education" trend={stats.trends.ecosystemsProtected} />
+        <StatCard title="Organizations" value={`${stats.organizations} Units`} icon={<MdPublic />} link="/user-management" trend={stats.trends.organizations} />
       </div>
 
       {/* 2. Map Section - The "Centerpiece" */}
@@ -159,21 +159,6 @@ const Dashboard = () => {
           <div className="absolute -inset-1 bg-gradient-to-r from-primary to-secondary rounded-[2.5rem] opacity-5 group-hover:opacity-15 blur-lg transition duration-1000"></div>
           <div className="relative glass-card p-1.5 h-[350px] lg:h-[520px] rounded-[2.2rem] overflow-hidden border border-border/50 shadow-2xl">
             <EcosystemMap />
-
-            {/* Status Overlay - Hidden on small mobile */}
-            <div className="absolute bottom-6 left-6 lg:bottom-10 lg:left-10 z-10 p-3 lg:p-5 rounded-2xl lg:rounded-[2rem] border border-white/20 shadow-2xl animate-float hidden sm:block"
-              style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(16px)' }}>
-              <div className="flex items-center gap-3 lg:gap-4">
-                <div className="relative flex h-3 w-3 lg:h-4 lg:w-4">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 lg:h-4 lg:w-4 bg-primary shadow-sm shadow-primary/50"></span>
-                </div>
-                <div>
-                <p className="text-[9px] lg:text-xs font-black uppercase tracking-widest text-foreground m-0 leading-none mb-1">All Systems Active</p>
-                <p className="text-[8px] lg:text-[10px] font-bold text-muted-foreground uppercase leading-none m-0">Normal Operation</p>
-                </div>
-              </div>
-            </div>
 
             {/* AI Insight Badge */}
             <div className="absolute top-6 right-6 lg:top-10 lg:right-10 z-10 px-3 py-1.5 lg:px-4 lg:py-2.5 rounded-xl lg:rounded-2xl border border-white/20 shadow-xl"

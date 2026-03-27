@@ -12,7 +12,9 @@ import {
     MdInfo,
     MdWarning,
     MdCheckCircle,
-    MdNotificationsActive
+    MdNotificationsActive,
+    MdAnchor,
+    MdConstruction
 } from 'react-icons/md';
 import { alertAPI } from '../../utils/api';
 
@@ -198,6 +200,8 @@ const DeclareAlert = () => {
                                     <option value="deforestation">Vegetation Extraction</option>
                                     <option value="pollution">Chemical Contaminant</option>
                                     <option value="poaching">Biometry Alert (Poaching)</option>
+                                    <option value="fishing">Maritime / Fishing Breach</option>
+                                    <option value="mining">Geo-Extractive / Mining</option>
                                 </select>
                                 <div className="absolute right-4 lg:right-5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground/50">
                                     <MdOutlineAnalytics className="text-xl lg:text-2xl" />

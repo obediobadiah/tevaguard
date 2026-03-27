@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy import func, or_, and_
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timedelta
-from sqlalchemy import func
 
 from db.database import get_db
 from models.ecosystem.protected_area import ProtectedArea as ProtectedAreaModel
@@ -17,107 +17,308 @@ router = APIRouter(
     responses={404: {"description": "Not found"}},
 )
 
+
 @router.get("/summary")
 async def get_dashboard_summary(
     db: Session = Depends(get_db),
-    current_user: UserModel = Depends(get_current_active_user)
+    current_user: UserModel = Depends(get_current_active_user),
 ):
     """
-    Get consolidated dashboard summary including stats, recent activities, 
-    recent intels (reports), and network updates.
+    Get consolidated dashboard summary including stats, recent activities,
+    recent intels (reports), and network updates — all scoped to what the
+    requesting user is authorised to see.
     """
     try:
-        # 1. Stats
-        active_alerts_count = db.query(AlertModel).filter(AlertModel.status != "resolved").count()
-        protected_areas_count = db.query(ProtectedAreaModel).count()
-        reports_count = db.query(ReportModel).count()
-        
-        # Calculate unique ecosystem types
-        all_areas = db.query(ProtectedAreaModel).all()
-        ecosystem_types = set()
-        for area in all_areas:
-            if area.ecosystem_types:
-                types = [t.strip() for t in area.ecosystem_types.split(',')]
-                ecosystem_types.update(types)
-        
-        # Calculate trends (mocked for now, but could be calculated by comparing periods)
-        # In a real app, we'd compare current month vs last month
+        # ─── Build reusable RBAC-scoped base queries ──────────────────────────
+        is_admin = current_user.role == "admin"
+
+        # Org subquery: IDs of users in the same organisation as current_user
+        if current_user.organization:
+            org_member_ids = db.query(UserModel.id).filter(
+                UserModel.organization.isnot(None),
+                UserModel.organization != "",
+                func.lower(UserModel.organization)
+                == func.lower(current_user.organization),
+            )
+        else:
+            org_member_ids = db.query(UserModel.id).filter(False)  # empty set
+
+        def alert_visibility_clause():
+            return or_(
+                AlertModel.visibility == "public",
+                and_(
+                    AlertModel.visibility == "organization",
+                    AlertModel.owner_id.in_(org_member_ids),
+                ),
+                AlertModel.owner_id == current_user.id,
+            )
+
+        def report_visibility_clause():
+            return or_(
+                ReportModel.visibility == "public",
+                and_(
+                    ReportModel.visibility == "organization",
+                    ReportModel.created_by_id.in_(org_member_ids),
+                ),
+                ReportModel.created_by_id == current_user.id,
+            )
+
+        # ─── 1. Scoped Stats ──────────────────────────────────────────────────
+        alert_base = db.query(AlertModel)
+        report_base = db.query(ReportModel)
+
+        if not is_admin:
+            alert_base = alert_base.filter(alert_visibility_clause())
+            report_base = report_base.filter(report_visibility_clause())
+
+        active_alerts_count = alert_base.filter(AlertModel.status != "resolved").count()
+        reports_count = report_base.count()
+
+        # High-value operational stats
+        investigators_count = db.query(UserModel).filter(UserModel.role == "investigator").count()
+        organizations_count = db.query(func.count(func.distinct(UserModel.organization))).filter(
+            UserModel.organization.isnot(None),
+            UserModel.organization != ""
+        ).scalar() or 0
+
         stats = {
             "activeAlerts": active_alerts_count,
-            "monitoredAreas": protected_areas_count,
+            "investigators": investigators_count,
             "reportsSubmitted": reports_count,
-            "ecosystemsProtected": len(ecosystem_types),
+            "organizations": organizations_count,
             "trends": {
                 "activeAlerts": 8.5,
-                "monitoredAreas": 2.1,
+                "investigators": 4.2,
                 "reportsSubmitted": 15.3,
-                "ecosystemsProtected": 4.2
-            }
+                "organizations": 2.1,
+            },
         }
 
-        # 2. Recent Intel (Reports)
-        recent_reports = db.query(ReportModel).order_by(ReportModel.created_at.desc()).limit(5).all()
+        # ─── 2. Scoped Recent Intel (Reports) ────────────────────────────────
+        recent_reports_q = db.query(ReportModel).order_by(ReportModel.created_at.desc())
+        if not is_admin:
+            recent_reports_q = recent_reports_q.filter(report_visibility_clause())
+        recent_reports = recent_reports_q.limit(5).all()
         intel = [report.to_dict() for report in recent_reports]
 
-        # 3. Recent Alerts
-        recent_alerts = db.query(AlertModel).order_by(AlertModel.created_at.desc()).limit(5).all()
+        # ─── 3. Scoped Recent Alerts ─────────────────────────────────────────
+        recent_alerts_q = db.query(AlertModel).order_by(AlertModel.created_at.desc())
+        if not is_admin:
+            recent_alerts_q = recent_alerts_q.filter(alert_visibility_clause())
+        recent_alerts = recent_alerts_q.limit(5).all()
+
         alerts = []
         for alert in recent_alerts:
-            alerts.append({
-                "id": alert.id,
-                "type": alert.type,
-                "severity": alert.severity,
-                "description": alert.description,
-                "location_name": alert.location_name,
-                "timestamp": alert.timestamp.isoformat() if alert.timestamp else None,
-                "status": alert.status
-            })
+            alerts.append(
+                {
+                    "id": alert.id,
+                    "type": alert.type,
+                    "severity": alert.severity,
+                    "description": alert.description,
+                    "location_name": alert.location_name,
+                    "timestamp": alert.timestamp.isoformat()
+                    if alert.timestamp
+                    else None,
+                    "status": alert.status,
+                }
+            )
 
-        # 4. Activities (Network)
-        # Combine recent alerts and reports into an activity feed
+        # ─── 4. Scoped Activity Feed ─────────────────────────────────────────
         activities = []
-        
-        # Add alerts to activities
+
         for alert in recent_alerts:
-            activities.append({
-                "id": f"alert_{alert.id}",
-                "type": "alert",
-                "object_type": "alert",
-                "description": f"New {alert.type} alert detected in {alert.location_name}",
-                "timestamp": alert.created_at.isoformat() if alert.created_at else None,
-                "severity": alert.severity,
-                "user": "System"
-            })
-            
-        # Add reports to activities
+            user_name = "System"
+            if getattr(alert, "owner", None):
+                creator_org = (alert.owner.organization or "").lower()
+                my_org = (current_user.organization or "").lower()
+                if (
+                    is_admin
+                    or creator_org == my_org
+                    or alert.owner_id == current_user.id
+                ):
+                    user_name = alert.owner.full_name or alert.owner.username
+                else:
+                    user_name = "External Agent"
+
+            activities.append(
+                {
+                    "id": f"alert_{alert.id}",
+                    "type": "alert",
+                    "object_type": "alert",
+                    "description": f"New {alert.type} alert detected in {alert.location_name}",
+                    "timestamp": alert.created_at.isoformat()
+                    if alert.created_at
+                    else None,
+                    "severity": alert.severity,
+                    "user": user_name,
+                }
+            )
+
         for report in recent_reports:
-            user_name = "Unknown User"
-            if report.created_by:
-                user_name = report.created_by.full_name or report.created_by.username
-                
-            activities.append({
-                "id": f"report_{report.id}",
-                "type": "user",
-                "object_type": "report",
-                "user": user_name,
-                "description": f"Submitted a new {report.report_type.replace('_', ' ')}: {report.title}",
-                "timestamp": report.created_at.isoformat() if report.created_at else None,
-            })
-            
-        # Sort activities by timestamp desc
-        activities.sort(key=lambda x: x["timestamp"] if x["timestamp"] else "", reverse=True)
-        activities = activities[:10]  # Limit to 10 activities
+            user_name = "System"
+            if getattr(report, "created_by", None):
+                creator_org = (report.created_by.organization or "").lower()
+                my_org = (current_user.organization or "").lower()
+                if (
+                    is_admin
+                    or creator_org == my_org
+                    or report.created_by_id == current_user.id
+                ):
+                    user_name = (
+                        report.created_by.full_name or report.created_by.username
+                    )
+                else:
+                    user_name = "External Agent"
+
+            activities.append(
+                {
+                    "id": f"report_{report.id}",
+                    "type": "user",
+                    "object_type": "report",
+                    "user": user_name,
+                    "description": f"Submitted a new {report.report_type.replace('_', ' ')}: {report.title}",
+                    "timestamp": report.created_at.isoformat()
+                    if report.created_at
+                    else None,
+                }
+            )
+
+        activities.sort(
+            key=lambda x: x["timestamp"] if x["timestamp"] else "", reverse=True
+        )
+        activities = activities[:10]
 
         return {
             "stats": stats,
             "intel": intel,
             "alerts": alerts,
             "activities": activities,
-            "timestamp": datetime.utcnow().isoformat()
+            "timestamp": datetime.utcnow().isoformat(),
         }
     except Exception as e:
         print(f"Error generating dashboard summary: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate dashboard summary: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/activities")
+async def get_all_activities(
+    db: Session = Depends(get_db),
+    current_user: UserModel = Depends(get_current_active_user),
+):
+    """
+    Get all activities (reports and alerts) interleaved, properly scoped by RBAC.
+    Used for the All Activity Page and topbar notifications.
+    """
+    try:
+        is_admin = current_user.role == "admin"
+
+        if current_user.organization:
+            org_member_ids = db.query(UserModel.id).filter(
+                UserModel.organization.isnot(None),
+                UserModel.organization != "",
+                func.lower(UserModel.organization)
+                == func.lower(current_user.organization),
+            )
+        else:
+            org_member_ids = db.query(UserModel.id).filter(False)
+
+        def alert_visibility_clause():
+            return or_(
+                AlertModel.visibility == "public",
+                and_(
+                    AlertModel.visibility == "organization",
+                    AlertModel.owner_id.in_(org_member_ids),
+                ),
+                AlertModel.owner_id == current_user.id,
+            )
+
+        def report_visibility_clause():
+            return or_(
+                ReportModel.visibility == "public",
+                and_(
+                    ReportModel.visibility == "organization",
+                    ReportModel.created_by_id.in_(org_member_ids),
+                ),
+                ReportModel.created_by_id == current_user.id,
+            )
+
+        # Alerts
+        recent_alerts_q = db.query(AlertModel).order_by(AlertModel.created_at.desc())
+        if not is_admin:
+            recent_alerts_q = recent_alerts_q.filter(alert_visibility_clause())
+        all_alerts = recent_alerts_q.limit(200).all()
+
+        # Reports
+        recent_reports_q = db.query(ReportModel).order_by(ReportModel.created_at.desc())
+        if not is_admin:
+            recent_reports_q = recent_reports_q.filter(report_visibility_clause())
+        all_reports = recent_reports_q.limit(200).all()
+
+        activities = []
+
+        for alert in all_alerts:
+            user_name = "System"
+            if getattr(alert, "owner", None):
+                creator_org = (alert.owner.organization or "").lower()
+                my_org = (current_user.organization or "").lower()
+                if (
+                    is_admin
+                    or creator_org == my_org
+                    or alert.owner_id == current_user.id
+                ):
+                    user_name = alert.owner.full_name or alert.owner.username
+                else:
+                    user_name = "External Agent"
+
+            activities.append(
+                {
+                    "id": f"alert_{alert.id}",
+                    "type": "alert",
+                    "object_type": "alert",
+                    "description": f"New {alert.type} alert detected in {alert.location_name}",
+                    "timestamp": alert.created_at.isoformat()
+                    if alert.created_at
+                    else None,
+                    "severity": alert.severity,
+                    "user": user_name,
+                }
+            )
+
+        for report in all_reports:
+            user_name = "System"
+            if getattr(report, "created_by", None):
+                creator_org = (report.created_by.organization or "").lower()
+                my_org = (current_user.organization or "").lower()
+                if (
+                    is_admin
+                    or creator_org == my_org
+                    or report.created_by_id == current_user.id
+                ):
+                    user_name = (
+                        report.created_by.full_name or report.created_by.username
+                    )
+                else:
+                    user_name = "External Agent"
+
+            activities.append(
+                {
+                    "id": f"report_{report.id}",
+                    "type": "report",
+                    "object_type": "report",
+                    "description": f"New {report.report_type} report generated: {report.title}",
+                    "timestamp": report.created_at.isoformat()
+                    if report.created_at
+                    else None,
+                    "severity": "info",
+                    "user": user_name,
+                }
+            )
+
+        # Sort combined timeline by timestamp descending
+        activities.sort(key=lambda x: x["timestamp"] or "", reverse=True)
+
+        return activities
+
+    except Exception as e:
+        print(f"Error fetching activities: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))

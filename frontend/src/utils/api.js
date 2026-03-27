@@ -96,6 +96,7 @@ export const protectedAreaAPI = {
 // Dashboard APIs
 export const dashboardAPI = {
   getSummary: () => api.get('/api/dashboard/summary'),
+  getActivities: () => api.get('/api/dashboard/activities'),
 };
 
 export default api;

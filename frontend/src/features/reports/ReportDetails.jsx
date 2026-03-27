@@ -182,10 +182,9 @@ const ReportDetails = () => {
                             href={`${process.env.REACT_APP_API_URL || ''}/api/reports/download/${report.id}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex-1 lg:flex-none btn-premium py-3 lg:py-4 px-6 lg:px-8 rounded-xl lg:rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 group shadow-2xl shadow-primary/20"
+                            className="flex-1 lg:flex-none btn-premium rounded-xl lg:rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center group shadow-2xl shadow-primary/20"
                         >
                             <MdFileDownload className="text-xl group-hover:translate-y-0.5 transition-transform" />
-                            Download Archive
                         </a>
                     )}
                     <button
@@ -235,15 +234,17 @@ const ReportDetails = () => {
                             </div>
 
                             <div className="mt-8 lg:mt-12 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="p-5 lg:p-6 bg-slate-50 rounded-2xl lg:rounded-3xl border border-border/20">
-                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Analytical Officer</p>
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-black text-xs">
-                                            {report.created_by?.full_name?.charAt(0) || 'S'}
+                                {report.created_by && (
+                                    <div className="p-5 lg:p-6 bg-slate-50 rounded-2xl lg:rounded-3xl border border-border/20">
+                                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Analytical Officer</p>
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-black text-xs">
+                                                {report.created_by?.full_name?.charAt(0) || 'S'}
+                                            </div>
+                                            <p className="font-bold text-foreground text-sm m-0">{report.created_by?.full_name || '--'}</p>
                                         </div>
-                                        <p className="font-bold text-foreground text-sm m-0">{report.created_by?.full_name || 'System Administrator'}</p>
                                     </div>
-                                </div>
+                                )}
                                 <div className="p-5 lg:p-6 bg-slate-50 rounded-2xl lg:rounded-3xl border border-border/20">
                                     <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Generation Timestamp</p>
                                     <div className="flex items-center gap-3">
@@ -339,35 +340,35 @@ const ReportDetails = () => {
                                 <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Security Layer</span>
                                 <span className="text-[10px] font-black uppercase text-foreground">SHA-256 Verified</span>
                             </div>
-                             <div className="flex justify-between items-center py-2 border-b border-border/50">
-                                 <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Encryption</span>
-                                 <span className="text-[10px] font-black uppercase text-foreground">TLS 1.3 Active</span>
-                             </div>
+                            <div className="flex justify-between items-center py-2 border-b border-border/50">
+                                <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Encryption</span>
+                                <span className="text-[10px] font-black uppercase text-foreground">TLS 1.3 Active</span>
+                            </div>
 
-                             {/* Visibility Classification Selector */}
-                             {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && report.created_by_id === currentUser?.id)) && (
-                                 <div className="pt-4 group">
-                                     <div className="flex items-center gap-3">
-                                         <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                             <MdOutlineShield className="text-lg" />
-                                         </div>
-                                         <div className="flex-1">
-                                             <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-0.5 group-hover:text-primary transition-colors">Archive Classification</p>
-                                             <select 
-                                                 value={report.visibility || 'public'}
-                                                 onChange={(e) => handleVisibilityChange(e.target.value)}
-                                                 className="w-full bg-transparent border-none p-0 text-[10px] font-bold focus:ring-0 cursor-pointer uppercase tracking-wider text-foreground select-none"
-                                             >
-                                                 <option value="public">Public Access</option>
-                                                 <option value="organization">Internal Only</option>
-                                                 <option value="private">Restricted Access</option>
-                                             </select>
-                                         </div>
-                                     </div>
-                                 </div>
-                             )}
-                         </div>
-                     </div>
+                            {/* Visibility Classification Selector */}
+                            {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && report.created_by_id === currentUser?.id)) && (
+                                <div className="pt-4 group">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                            <MdOutlineShield className="text-lg" />
+                                        </div>
+                                        <div className="flex-1">
+                                            <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-0.5 group-hover:text-primary transition-colors">Archive Classification</p>
+                                            <select
+                                                value={report.visibility || 'public'}
+                                                onChange={(e) => handleVisibilityChange(e.target.value)}
+                                                className="w-full bg-transparent border-none p-0 text-[10px] font-bold focus:ring-0 cursor-pointer uppercase tracking-wider text-foreground select-none"
+                                            >
+                                                <option value="public">Public Access</option>
+                                                <option value="organization">Internal Only</option>
+                                                <option value="private">Restricted Access</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
 
                     {/* System Warning */}
                     <div className="p-6 lg:p-8 bg-error/5 border border-error/10 rounded-[1.75rem] lg:rounded-[2.5rem] flex items-start gap-3 lg:gap-4">

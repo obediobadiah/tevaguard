@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   MdWarning,
   MdLocationOn,
@@ -17,7 +17,9 @@ import {
   MdDelete,
   MdRefresh,
   MdAdd,
-  MdVisibility
+  MdVisibility,
+  MdAnchor,
+  MdConstruction
 } from 'react-icons/md';
 import { alertAPI, protectedAreaAPI } from '../../utils/api';
 import Pagination from '../../components/Pagination';
@@ -45,6 +47,11 @@ const Alerts = () => {
   const [filterDate, setFilterDate] = useState('');
   const [filterTime, setFilterTime] = useState('');
   const [filterVisibility, setFilterVisibility] = useState('all');
+
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const initialUserId = queryParams.get('user_id');
+  const [filterUserId, setFilterUserId] = useState(initialUserId || null);
   const [protectedAreas, setProtectedAreas] = useState([]);
   const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
@@ -110,18 +117,18 @@ const Alerts = () => {
     } else if (filterVisibility === 'public') {
       matchesVisibilityFilter = alert.visibility === 'public';
     } else if (filterVisibility === 'organization') {
-      // Backend already enforces org-scoping — alerts with visibility='organization'
-      // in the returned dataset are guaranteed to belong to the current user's org.
       matchesVisibilityFilter = alert.visibility === 'organization';
     }
 
-    return matchesSearch && matchesType && matchesStatus && matchesSeverity && matchesArea && matchesDateTime && matchesVisibility && matchesVisibilityFilter;
+    const matchesUserFilter = !filterUserId || alert.owner_id == filterUserId;
+
+    return matchesSearch && matchesType && matchesStatus && matchesSeverity && matchesArea && matchesDateTime && matchesVisibility && matchesVisibilityFilter && matchesUserFilter;
   });
 
   // Reset pagination when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterDate, filterTime, filterVisibility]);
+  }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterDate, filterTime, filterVisibility, filterUserId]);
 
   const totalPages = Math.ceil(filteredAlerts.length / itemsPerPage);
   const paginatedAlerts = filteredAlerts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -133,6 +140,8 @@ const Alerts = () => {
       case 'deforestation': return <MdOutlineForest className={`text-warning ${className}`} />;
       case 'pollution': return <MdWater className={`text-info ${className}`} />;
       case 'poaching': return <MdPets className={`text-secondary ${className}`} />;
+      case 'fishing': return <MdAnchor className={`text-primary ${className}`} />;
+      case 'mining': return <MdConstruction className={`text-error ${className}`} />;
       default: return <MdWarning className={`text-warning ${className}`} />;
     }
   };
@@ -271,11 +280,11 @@ const Alerts = () => {
           { type: 'fire', label: 'Fires', icon: <MdLocalFireDepartment />, color: 'text-error', bg: 'bg-error/10', borderColor: 'border-error/20' },
           { type: 'deforestation', label: 'Deforestation', icon: <MdOutlineForest />, color: 'text-warning', bg: 'bg-warning/10', borderColor: 'border-warning/20' },
           { type: 'pollution', label: 'Pollution', icon: <MdWater />, color: 'text-info', bg: 'bg-info/10', borderColor: 'border-info/20' },
-          { type: 'poaching', label: 'Wildlife', icon: <MdPets />, color: 'text-secondary', bg: 'bg-secondary/10', borderColor: 'border-secondary/20' },
-          { type: 'other', label: 'Other', icon: <MdWarning />, color: 'text-primary', bg: 'bg-primary/10', borderColor: 'border-primary/20' },
+          { type: 'fishing', label: 'Fishing', icon: <MdAnchor />, color: 'text-primary', bg: 'bg-primary/10', borderColor: 'border-primary/20' },
+          { type: 'mining', label: 'Mining', icon: <MdConstruction />, color: 'text-error', bg: 'bg-error/10', borderColor: 'border-error/20' },
         ].map((stat, idx) => {
-          const count = alerts.filter(a => a.type === stat.type && a.status !== 'resolved').length;
-          const activeCount = alerts.filter(a => a.type === stat.type && a.status === 'active').length;
+          const count = filteredAlerts.filter(a => a.type === stat.type && a.status !== 'resolved').length;
+          const activeCount = filteredAlerts.filter(a => a.type === stat.type && a.status === 'active').length;
 
           return (
             <div key={idx} className="group relative h-full p-6 lg:p-8 bg-gradient-to-br from-white to-slate-50 hover:from-slate-50 hover:to-white rounded-[1.75rem] lg:rounded-[2.25rem] border border-white hover:border-slate-200 shadow-lg hover:shadow-xl transition-all duration-500 overflow-hidden cursor-pointer hover:-translate-y-1">

@@ -7,8 +7,12 @@ import {
   MdOutlineCheckCircle,
   MdOutlineSettings
 } from 'react-icons/md';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 const ActivityFeed = ({ initialActivities }) => {
+
+  const navigate = useNavigate();
+
   // Mock activity data
   const mockActivities = [
     {
@@ -144,7 +148,7 @@ const ActivityFeed = ({ initialActivities }) => {
 
       {/* Footer */}
       <div className="p-4 bg-gray-50/80 text-center border-t border-border/50">
-        <button className="text-[10px] font-black uppercase tracking-[0.2em] text-primary hover:text-primary-dark transition-all duration-300">
+        <button onClick={() => navigate('/activities')} className="text-[10px] font-black uppercase tracking-[0.2em] text-primary hover:text-primary-dark transition-all duration-300">
           View All Network Activity
         </button>
       </div>

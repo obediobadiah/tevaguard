@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { userAPI } from '../../utils/api';
+import { useNavigate } from 'react-router-dom';
 import {
   MdCheckCircle,
   MdCancel,
@@ -15,6 +16,7 @@ import {
 import { useToast } from '../../contexts/ToastContext';
 const UserManagement = () => {
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [editForm, setEditForm] = useState({});
@@ -281,6 +283,7 @@ const UserManagement = () => {
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Operational Context</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Intelligence Role</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Clearance Status</th>
+                <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Authored Assets</th>
                 <th className="px-6 py-5 text-right text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Actions</th>
               </tr>
             </thead>
@@ -329,6 +332,24 @@ const UserManagement = () => {
                       </span>
                     </div>
                   </td>
+                  <td className="px-6 py-6">
+                    <div className="flex flex-col gap-1">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); navigate(`/alerts?user_id=${user.id}`); }}
+                        className="text-[10px] sm:text-xs font-bold font-display text-primary hover:text-primary-dark uppercase tracking-widest text-left transition-colors flex items-center gap-1"
+                        title="View User's Alerts"
+                      >
+                        {user.alert_count || 0} Alerts 
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); navigate(`/reports?user_id=${user.id}`); }}
+                        className="text-[10px] sm:text-xs font-bold font-display text-secondary hover:text-secondary-dark uppercase tracking-widest text-left transition-colors flex items-center gap-1"
+                        title="View User's Reports"
+                      >
+                        {user.report_count || 0} Reports
+                      </button>
+                    </div>
+                  </td>
                   <td className="px-6 py-6 text-right" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-end gap-3">
                       {!user.is_approved ? (
@@ -360,7 +381,7 @@ const UserManagement = () => {
               ))}
               {users.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="px-6 py-20 text-center">
+                  <td colSpan="6" className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center gap-4 text-muted-foreground/30">
                       <MdShield className="text-6xl" />
                       <p className="text-xs font-black uppercase tracking-[0.4em]">Zero records found in Roster</p>

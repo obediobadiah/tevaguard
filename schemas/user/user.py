@@ -27,6 +27,8 @@ class User(UserBase):
     is_active: bool
     created_at: datetime
     updated_at: Optional[datetime] = None
+    alert_count: Optional[int] = 0
+    report_count: Optional[int] = 0
 
     class Config:
         orm_mode = True
