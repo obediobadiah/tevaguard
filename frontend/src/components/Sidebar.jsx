@@ -61,7 +61,7 @@ const Sidebar = ({ currentPath }) => {
           </p>
           {/* Mobile view merged for bottom bar */}
           <div className="flex lg:hidden w-full justify-around items-center">
-            {[...mainNav, ...secondaryNav].map((item) => (
+            {[...mainNav, ...secondNav].map((item) => (
               <Link
                 key={item.path}
                 to={item.path}
