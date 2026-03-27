@@ -75,7 +75,7 @@ const DeclareAlert = () => {
                             <MdNotificationsActive className="text-3xl text-primary animate-pulse-soft" />
                         </div>
                     </div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground pl-1">Retrieving Incident Data...</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground pl-1">Loading...</p>
                 </div>
             </div>
         );
@@ -100,7 +100,7 @@ const DeclareAlert = () => {
     const validateForm = () => {
         const newErrors = {};
         if (!formData.description) newErrors.description = 'Description is required';
-        if (!formData.location.name) newErrors['location.name'] = 'Sector identifier required';
+        if (!formData.location.name) newErrors['location.name'] = 'Location name is required';
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -148,7 +148,7 @@ const DeclareAlert = () => {
                         <MdCheckCircle className="text-5xl text-white" />
                     </div>
                     <h2 className="text-4xl font-black font-display text-foreground mb-4 uppercase tracking-tight">Alert Created</h2>
-                    <p className="text-xl text-muted-foreground mb-12 font-medium">Your alert has been successfully submitted to the global monitoring network.</p>
+                    <p className="text-xl text-muted-foreground mb-12 font-medium">The alert has been successfully shared with the community.</p>
                     <div className="flex items-center justify-center gap-3 text-primary font-black uppercase tracking-widest text-xs">
                         <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
                         Saving...
@@ -171,7 +171,7 @@ const DeclareAlert = () => {
                 <div className="text-right">
                     <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1 pl-1">Alert Details</p>
                     <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">
-                        {isEdit ? 'Edit Alert' : <><span className="hidden sm:inline">Report</span> New Alert</>}
+                        {isEdit ? 'Update Alert' : <><span className="hidden sm:inline">Share</span> New Alert</>}
                     </h1>
                 </div>
             </div>
@@ -183,7 +183,7 @@ const DeclareAlert = () => {
 
                     <div className="flex items-center gap-3 mb-8 lg:mb-10">
                         <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Incident Classification</h3>
+                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Type of Issue</h3>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
@@ -196,12 +196,12 @@ const DeclareAlert = () => {
                                     onChange={handleInputChange}
                                     className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
                                 >
-                                    <option value="fire">Thermal / Fire Breach</option>
-                                    <option value="deforestation">Vegetation Extraction</option>
-                                    <option value="pollution">Chemical Contaminant</option>
-                                    <option value="poaching">Biometry Alert (Poaching)</option>
-                                    <option value="fishing">Maritime / Fishing Breach</option>
-                                    <option value="mining">Geo-Extractive / Mining</option>
+                                    <option value="fire">Fire / Heat</option>
+                                    <option value="deforestation">Deforestation / Logging</option>
+                                    <option value="pollution">Pollution / Contamination</option>
+                                    <option value="poaching">Poaching / Hunting</option>
+                                    <option value="fishing">Illegal Fishing</option>
+                                    <option value="mining">Illegal Mining</option>
                                 </select>
                                 <div className="absolute right-4 lg:right-5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground/50">
                                     <MdOutlineAnalytics className="text-xl lg:text-2xl" />
@@ -210,16 +210,16 @@ const DeclareAlert = () => {
                         </div>
 
                         <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Impact Severity</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Priority</label>
                             <select
                                 name="severity"
                                 value={formData.severity}
                                 onChange={handleInputChange}
                                 className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
                             >
-                                <option value="low">Minimal Ecosystem Impact</option>
-                                <option value="medium">Medium Risk</option>
-                                <option value="high">Critical Sector Breakdown</option>
+                                <option value="low">Low Priority</option>
+                                <option value="medium">Medium Priority</option>
+                                <option value="high">Urgent</option>
                             </select>
                         </div>
                     </div>
@@ -247,12 +247,12 @@ const DeclareAlert = () => {
                 <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
                     <div className="flex items-center gap-3 mb-8 lg:mb-10">
                         <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Geospatial Locator</h3>
+                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Where is it?</h3>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 mb-6 lg:mb-8">
                         <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Sector Identifier</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Location Name</label>
                             <div className="relative">
                                 <input
                                     type="text"
@@ -260,7 +260,7 @@ const DeclareAlert = () => {
                                     value={formData.location.name}
                                     onChange={handleInputChange}
                                     className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-12 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all"
-                                    placeholder="e.g. Sector-V Grid 24/B"
+                                    placeholder="e.g. Virunga Park, North Sector"
                                 />
                                 <MdLocationOn className="absolute left-4 lg:left-5 top-1/2 -translate-y-1/2 text-primary text-xl lg:text-2xl" />
                             </div>
@@ -269,7 +269,7 @@ const DeclareAlert = () => {
 
                         <div className="grid grid-cols-2 gap-3 lg:gap-4">
                             <div className="space-y-3">
-                                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Satellite LAT</label>
+                                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Latitude</label>
                                 <input
                                     type="number"
                                     step="0.0001"
@@ -280,7 +280,7 @@ const DeclareAlert = () => {
                                 />
                             </div>
                             <div className="space-y-3">
-                                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Satellite LNG</label>
+                                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Longitude</label>
                                 <input
                                     type="number"
                                     step="0.0001"
@@ -298,8 +298,8 @@ const DeclareAlert = () => {
                             <MdLocationOn />
                         </div>
                         <div>
-                            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary/70 m-0">Location</p>
-                            <p className="text-[11px] lg:text-xs font-bold text-foreground mt-0.5 leading-tight">Coordinates will be cross-referenced with satellite telemetry.</p>
+                            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary/70 m-0">Location Info</p>
+                            <p className="text-[11px] lg:text-xs font-bold text-foreground mt-0.5 leading-tight">Your coordinates help us see exactly where the threat is.</p>
                         </div>
                     </div>
                 </div>
@@ -320,34 +320,34 @@ const DeclareAlert = () => {
                                 onChange={handleInputChange}
                                 className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
                             >
-                                <option value="active">Immediate Active</option>
-                                <option value="investigating">Processing Analysis</option>
-                                <option value="verified">Verified Anomaly</option>
-                                <option value="resolved">Neutralized Area</option>
+                                <option value="active">Active Now</option>
+                                <option value="investigating">Checking</option>
+                                <option value="verified">Verified</option>
+                                <option value="resolved">Resolved / Fixed</option>
                             </select>
                         </div>
                         <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Situational Classification</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Visibility Level</label>
                             <select
                                 name="visibility"
                                 value={formData.visibility || 'public'}
                                 onChange={handleInputChange}
                                 className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
                             >
-                                <option value="public">Public Access</option>
-                                <option value="organization">Internal Only (Org)</option>
-                                <option value="private">Restricted Access (Private)</option>
+                                <option value="public">Everyone</option>
+                                <option value="organization">My Group</option>
+                                <option value="private">Only Me</option>
                             </select>
                         </div>
                         <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Description</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Information Source</label>
                             <input
                                 type="text"
                                 name="source"
                                 value={formData.source}
                                 onChange={handleInputChange}
                                 className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm"
-                                placeholder="Source Uplink (Satellite/Drone)"
+                                placeholder="e.g. Eyewitness, Local news..."
                             />
                         </div>
                     </div>
@@ -360,8 +360,8 @@ const DeclareAlert = () => {
                             <MdOutlineAnalytics className="text-xl lg:text-2xl" />
                         </div>
                         <div>
-                            <p className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground m-0">Link Integrity</p>
-                            <p className="text-[11px] lg:text-xs font-bold text-success m-0">Secure Uplink Verified</p>
+                            <p className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground m-0">Status</p>
+                            <p className="text-[11px] lg:text-xs font-bold text-success m-0">Saving...</p>
                         </div>
                     </div>
 
@@ -371,7 +371,7 @@ const DeclareAlert = () => {
                             onClick={() => navigate('/alerts')}
                             className="flex-1 sm:flex-none btn-outline glass py-3 lg:py-4 px-6 lg:px-10 rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] !border-none !bg-muted/30 hover:!bg-muted transition-all"
                         >
-                            Abort
+                            Cancel
                         </button>
                         <button
                             type="submit"
@@ -381,12 +381,12 @@ const DeclareAlert = () => {
                             {loading ? (
                                 <div className="flex items-center justify-center gap-3">
                                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                                    <span className="hidden lg:inline">Synchronizing...</span>
-                                    <span className="lg:hidden">Sync...</span>
+                                    <span className="hidden lg:inline">Saving...</span>
+                                    <span className="lg:hidden">Wait...</span>
                                 </div>
                             ) : (
                                 <div className="flex items-center justify-center gap-2">
-                                    {isEdit ? 'Save Changes' : 'Initiate Sector Lock'} <MdSend className="text-lg" />
+                                    {isEdit ? 'Save Changes' : 'Submit Alert'} <MdSend className="text-lg" />
                                 </div>
                             )}
                         </button>

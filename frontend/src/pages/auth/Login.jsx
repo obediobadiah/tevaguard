@@ -41,7 +41,7 @@ const Login = () => {
             <img src="/images/tevaguard-logo-white.svg" alt="TevaGuard Logo" className="h-10 mr-3" />
           </div>
           <h2 className="text-2xl font-bold text-white uppercase">TEVAGUARD</h2>
-          <p className="text-primary-light mt-1">Ecosystem Monitoring Platform</p>
+          <p className="text-primary-light mt-1">Nature Monitoring Platform</p>
         </div>
 
         <div className="p-8">
@@ -68,7 +68,7 @@ const Login = () => {
                   value={usernameOrEmail}
                   onChange={(e) => setUsernameOrEmail(e.target.value)}
                   className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  placeholder="Username or email address"
+                  placeholder="e.g. Local Nature Group"
                   required
                 />
               </div>

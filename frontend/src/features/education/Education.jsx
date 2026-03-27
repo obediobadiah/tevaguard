@@ -17,62 +17,62 @@ const Education = () => {
   const [activeCategory, setActiveCategory] = useState('biodiversity');
 
   const categories = [
-    { id: 'biodiversity', label: 'Biodiversity', icon: <MdOutlineForest />, description: 'The fundamental matrix of life' },
-    { id: 'ecosystems', label: 'Ecosystems', icon: <MdOutlinePublic />, description: 'Planetary life support systems' },
-    { id: 'threats', label: 'Threats', icon: <MdWarningAmber />, description: 'Critical vectors of destabilization' },
-    { id: 'conservation', label: 'Conservation', icon: <MdSecurity />, description: 'Strategic preservation initiatives' },
-    { id: 'getInvolved', label: 'Movement', icon: <MdPeopleOutline />, description: 'Collective tactical action' }
+    { id: 'biodiversity', label: 'Nature', icon: <MdOutlineForest />, description: 'The variety of life on Earth' },
+    { id: 'ecosystems', label: 'Ecosystems', icon: <MdOutlinePublic />, description: 'How nature works together' },
+    { id: 'threats', label: 'Threats', icon: <MdWarningAmber />, description: 'What puts nature at risk' },
+    { id: 'conservation', label: 'Protection', icon: <MdSecurity />, description: 'How we can save nature' },
+    { id: 'getInvolved', label: 'Join Us', icon: <MdPeopleOutline />, description: 'Take action to help' }
   ];
 
   const educationalContent = {
     biodiversity: {
-      title: 'Biodiversity Matrix',
-      description: 'Biodiversity encompasses the profound variety of life on Earth, operating across genetic, species, and ecosystem scales to maintain planetary stability.',
+      title: 'Our Natural World',
+      description: 'The variety of life on Earth is what keeps our planet healthy. Learn about the different types of plants and animals that live here.',
       image: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80',
       articles: [
-        { id: 1, title: 'The Vitality Paradox', summary: 'How biodiversity provides essential ecosystem services that sustain human civilization.', readTime: '5 min' },
-        { id: 2, title: 'Global Hotspots', summary: 'Strategic mapping of the world\'s most biodiverse regions currently under pressure.', readTime: '8 min' },
-        { id: 3, title: 'Quantifying Life', summary: 'Technological approaches to monitoring species diversity in real-time.', readTime: '6 min' }
+        { id: 1, title: 'Why Nature Matters', summary: 'How the natural world provides the food, water, and air we need to survive.', readTime: '5 min' },
+        { id: 2, title: 'Nature at Risk', summary: 'A look at the most beautiful places on Earth that are currently in danger.', readTime: '8 min' },
+        { id: 3, title: 'Watching Wildlife', summary: 'Using simple maps and tools to track animals and plants in real-time.', readTime: '6 min' }
       ]
     },
     ecosystems: {
-      title: 'Biosphere Systems',
-      description: 'Ecosystems are complex communities where biological organisms interact within precise physical parameters to cycle energy and matter.',
+      title: 'Healthy Ecosystems',
+      description: 'Ecosystems are communities where plants and animals live together. When they are healthy, they keep our environment balanced.',
       image: 'https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=1200&q=80',
       articles: [
-        { id: 4, title: 'Forest Architecture', summary: 'The multi-layered structure and function of primary forest ecosystems.', readTime: '7 min' },
-        { id: 5, title: 'Hydrological Networks', summary: 'Aquifers, rivers, and wetlands: the circulatory system of the planet.', readTime: '6 min' },
-        { id: 6, title: 'System Services', summary: 'Defining the economic and survival value of healthy biological systems.', readTime: '9 min' }
+        { id: 4, title: 'Inside the Forest', summary: 'How forests work and why large trees are so important for the planet.', readTime: '7 min' },
+        { id: 5, title: 'Water Networks', summary: 'Rivers, lakes, and oceans: how water connects everything on Earth.', readTime: '6 min' },
+        { id: 6, title: 'Nature\'s Services', summary: 'The simple things nature does for us, like cleaning the air and water.', readTime: '9 min' }
       ]
     },
     threats: {
-      title: 'Destabilization Vectors',
-      description: 'Identifying the anthropogenic and natural stressors that threaten the integrity of global ecological systems.',
+      title: 'Current Threats',
+      description: 'Learn about the main things that are putting our forests and wildlife in danger today.',
       image: 'https://images.unsplash.com/photo-1466611653911-95282ee3656b?auto=format&fit=crop&w=1200&q=80',
       articles: [
-        { id: 7, title: 'Deforestation Dynamics', summary: 'The cascading impacts of canopy loss on climate and local hydrology.', readTime: '8 min' },
-        { id: 8, title: 'Thermal Shift', summary: 'How accelerated climate change is forcing rapid species migration and extinction.', readTime: '10 min' },
-        { id: 9, title: 'Chemical Intrusion', summary: 'The persistent legacy of industrial pollutants in pristine ecosystems.', readTime: '7 min' }
+        { id: 7, title: 'Losing Our Forests', summary: 'What happens when we cut down too many trees and how it affects the weather.', readTime: '8 min' },
+        { id: 8, title: 'Climate Change', summary: 'How a warming planet is making it harder for animals to find food and homes.', readTime: '10 min' },
+        { id: 9, title: 'Pollution Issues', summary: 'The problems caused by trash and chemicals in our rivers and forests.', readTime: '7 min' }
       ]
     },
     conservation: {
-      title: 'Strategic Preservation',
-      description: 'Evidence-based methodologies for protecting, managing, and restoring planetary biological assets.',
+      title: 'Saving Nature',
+      description: 'See the best ways we are working to protect and restore the natural world around us.',
       image: 'https://images.unsplash.com/photo-1542601906990-b4d3fb773b09?auto=format&fit=crop&w=1200&q=80',
       articles: [
-        { id: 10, title: 'Protected Perimeter', summary: 'The efficacy of national parks and marine reserves in halting biodiversity loss.', readTime: '6 min' },
-        { id: 11, title: 'Indigenous Guardianship', summary: 'Why sovereign indigenous management leads to superior conservation outcomes.', readTime: '9 min' },
-        { id: 12, title: 'Active Restoration', summary: 'The science of rewilding and ecosystem recovery in degraded landscapes.', readTime: '8 min' }
+        { id: 10, title: 'Protected Parks', summary: 'How national parks and reserves help keep wildlife safe from harm.', readTime: '6 min' },
+        { id: 11, title: 'Local Guardians', summary: 'How local communities are the best at taking care of their own forests.', readTime: '9 min' },
+        { id: 12, title: 'Planting for the Future', summary: 'The simple science of growing new forests and bringing back wildlife.', readTime: '8 min' }
       ]
     },
     getInvolved: {
-      title: 'The Citizen Sentinel',
-      description: 'Empowering individuals and communities to become active participants in planetary defense and monitoring.',
+      title: 'How You Can Help',
+      description: 'Everyone can help protect nature. Learn how you can use our tools to make a difference.',
       image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80',
       articles: [
-        { id: 13, title: 'Telemetry 1.0', summary: 'How to contribute high-fidelity field data through citizen science platforms.', readTime: '5 min' },
-        { id: 14, title: 'Ecological Footprint', summary: 'Personal lifestyle optimization for minimal biosphere impact.', readTime: '7 min' },
-        { id: 15, title: 'Policy Intervention', summary: 'Tactical approaches to environmental advocacy and systemic change.', readTime: '8 min' }
+        { id: 13, title: 'Using TevaGuard', summary: 'How to use our app to report issues and see what\'s happening in nature.', readTime: '5 min' },
+        { id: 14, title: 'Living Green', summary: 'Simple things you can do every day to help keep the planet healthy.', readTime: '7 min' },
+        { id: 15, title: 'Speaking Up', summary: 'How to tell others about nature and help make big changes in your area.', readTime: '8 min' }
       ]
     }
   };
@@ -85,13 +85,13 @@ const Education = () => {
         <div className="max-w-2xl">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-12 h-1 h-1 shadow-sm bg-primary rounded-full"></div>
-            <span className="text-[10px] lg:text-xs font-black uppercase tracking-[0.3em] text-primary">Intelligence & Education</span>
+            <span className="text-[10px] lg:text-xs font-black uppercase tracking-[0.3em] text-primary">Learn & Protect</span>
           </div>
           <h1 className="text-3xl lg:text-5xl font-black font-display text-foreground m-0 uppercase tracking-tight">
-            Planetary <span className="text-primary italic">Academy</span>
+            Learn & <span className="text-primary italic">Protect</span>
           </h1>
           <p className="text-base lg:text-xl text-muted-foreground mt-4 font-medium leading-relaxed">
-            Equipping the next generation of environmental sentinels with critical geospatial and biological intelligence.
+            Giving everyone the tools and knowledge to help protect our planet's forests and wildlife.
           </p>
         </div>
 
@@ -101,8 +101,8 @@ const Education = () => {
               <MdOutlineLibraryBooks />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground m-0">Modules</p>
-              <p className="text-sm font-bold text-foreground m-0">15 Active</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground m-0">Library</p>
+              <p className="text-sm font-bold text-foreground m-0">15 Topics</p>
             </div>
           </div>
         </div>
@@ -111,7 +111,7 @@ const Education = () => {
       <div className="flex flex-col lg:grid lg:grid-cols-4 gap-8 lg:gap-12">
         {/* Navigation Sidebar - Horizontal on mobile, Vertical on desktop */}
         <div className="lg:col-span-1">
-          <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:mb-6 block ml-2">Intelligence Modules</h3>
+          <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:mb-6 block ml-2">Topics</h3>
           <div className="flex lg:flex-col gap-3 overflow-x-auto no-scrollbar pb-4 lg:pb-0">
             {categories.map(category => (
               <button
@@ -152,24 +152,22 @@ const Education = () => {
             </div>
 
             <div className="relative z-10 p-6 lg:p-12 w-full">
-              <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 lg:p-8 rounded-[2rem] lg:rounded-[2.5rem] max-w-2xl">
-                <h2 className="text-2xl lg:text-4xl font-black font-display text-white mb-3 lg:mb-4 uppercase tracking-tight leading-none">
-                  {activeContent.title}
-                </h2>
-                <p className="text-white/80 text-sm lg:text-lg leading-relaxed mb-0">
-                  {activeContent.description}
-                </p>
-              </div>
+              <h2 className="text-2xl lg:text-4xl font-black font-display text-white mb-3 lg:mb-4 uppercase tracking-tight leading-none">
+                {activeContent.title}
+              </h2>
+              <p className="text-white/80 text-sm lg:text-lg leading-relaxed mb-0">
+                {activeContent.description}
+              </p>
             </div>
           </div>
 
           {/* Articles Grid */}
           <div>
             <div className="flex items-center justify-between mb-8 px-2">
-              <h3 className="text-2xl font-black font-display text-foreground uppercase tracking-tight">Operational Briefings</h3>
+              <h3 className="text-2xl font-black font-display text-foreground uppercase tracking-tight">Recent Stories</h3>
               <div className="h-[1px] flex-1 bg-border/50 mx-8"></div>
               <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group flex items-center gap-2 cursor-pointer">
-                View Index <MdChevronRight className="text-lg transition-transform group-hover:translate-x-1" />
+                View All <MdChevronRight className="text-lg transition-transform group-hover:translate-x-1" />
               </span>
             </div>
 
@@ -190,7 +188,7 @@ const Education = () => {
                       <MdAccessTime /> {article.readTime}
                     </div>
                     <Link to={`/education/article/${article.id}`} className="text-primary hover:text-primary-dark font-black text-[10px] uppercase tracking-widest flex items-center gap-2 transition-all">
-                      Deploy <MdArrowForward className="text-lg" />
+                      Read More <MdArrowForward className="text-lg" />
                     </Link>
                   </div>
                 </div>
@@ -202,15 +200,15 @@ const Education = () => {
           <div className="bg-nature-gradient-solid p-12 rounded-[3.5rem] relative overflow-hidden group shadow-2xl">
             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-12">
               <div className="text-center md:text-left">
-                <h3 className="text-4xl font-black font-display text-white uppercase tracking-tight mb-4">Ready for Deployment?</h3>
-                <p className="text-white/80 text-lg max-w-md">Transform your intelligence into tactical action and help protect the Virunga biosphere.</p>
+                <h3 className="text-4xl font-black font-display text-white uppercase tracking-tight mb-4">Want to help?</h3>
+                <p className="text-white/80 text-lg max-w-md">Join our community and help protect nature.</p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
                 <Link to="/alerts" className="bg-white text-primary py-5 px-10 rounded-[2rem] font-black uppercase tracking-widest text-xs hover:scale-105 transition-all text-center shadow-xl">
-                  Report Threat Vector
+                  Report a Threat
                 </Link>
                 <Link to="/map" className="glass text-white border-white/30 py-5 px-10 rounded-[2rem] font-black uppercase tracking-widest text-xs hover:bg-white/10 transition-all text-center">
-                  Geospatial Analysis
+                  View the Map
                 </Link>
               </div>
             </div>
@@ -223,7 +221,7 @@ const Education = () => {
 
           {/* External Partners */}
           <div className="p-12 glass rounded-[3rem] border-white/20">
-            <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em] mb-8 text-center">Global Intelligence Partners</h3>
+            <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em] mb-8 text-center">Our Global Partners</h3>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
               {[
                 { name: 'IUCN', url: 'https://www.iucn.org/' },

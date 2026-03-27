@@ -70,7 +70,7 @@ const Register = () => {
             <img src="/images/tevaguard-logo-white.svg" alt="TevaGuard Logo" className="h-10 mr-3" />
           </div>
           <h2 className="text-2xl font-bold text-white uppercase">TEVAGUARD</h2>
-          <p className="text-primary-light mt-1">Ecosystem Monitoring Platform</p>
+          <p className="text-primary-light mt-1">Nature Monitoring Platform</p>
         </div>
 
         <div className="p-8">
@@ -159,7 +159,7 @@ const Register = () => {
                         value={organization}
                         onChange={(e) => setOrganization(e.target.value)}
                         className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                        placeholder="e.g. Ministry of Environment"
+                        placeholder="e.g. Local Nature Group"
                         required
                       />
                     </div>
@@ -176,7 +176,7 @@ const Register = () => {
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                    placeholder="Briefly describe why you need access to this Intelligence Platform..."
+                    placeholder="Tell us why you want to join TevaGuard..."
                     rows="3"
                     required
                   />

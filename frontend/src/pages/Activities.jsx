@@ -91,9 +91,9 @@ const Activities = () => {
                 <div>
                     <h1 className="text-3xl lg:text-4xl font-black font-display text-foreground m-0 uppercase tracking-tight flex items-center gap-3">
                         <MdOutlineAnalytics className="text-primary" />
-                        System <span className="text-primary italic">Registry</span>
+                        Activity <span className="text-primary italic">Feed</span>
                     </h1>
-                    <p className="text-muted-foreground text-sm lg:text-base font-bold mt-2 tracking-wide uppercase">Complete chronography of platform operations and intelligence vectors</p>
+                    <p className="text-muted-foreground text-sm lg:text-base font-bold mt-2 tracking-wide uppercase">A history of what's happening on the platform</p>
                 </div>
             </div>
 
@@ -106,26 +106,26 @@ const Activities = () => {
                         onClick={() => setFilter('all')}
                         className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${filter === 'all' ? 'bg-white shadow-md text-primary' : 'text-muted-foreground hover:text-foreground'}`}
                     >
-                        Omni-Log
+                        All
                     </button>
                     <button
                         onClick={() => setFilter('alert')}
                         className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${filter === 'alert' ? 'bg-white shadow-md text-error' : 'text-muted-foreground hover:text-error'}`}
                     >
-                        Vectors
+                        Alerts
                     </button>
                     <button
                         onClick={() => setFilter('report')}
                         className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${filter === 'report' ? 'bg-white shadow-md text-primary' : 'text-muted-foreground hover:text-primary'}`}
                     >
-                        Intelligence
+                        Reports
                     </button>
                 </div>
 
                 <div className="relative w-full md:w-96 group z-10">
                     <input
                         type="text"
-                        placeholder="Scan registry records..."
+                        placeholder="Search logs..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="w-full bg-slate-50 border border-border/30 rounded-2xl py-3.5 px-5 pl-12 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 transition-all font-bold text-sm lg:text-base group-hover:bg-white inset-shadow-sm"
@@ -138,8 +138,8 @@ const Activities = () => {
             <div className="bg-white rounded-[2rem] lg:rounded-[3rem] shadow-2xl shadow-primary/5 border border-border/30 p-6 lg:p-10 relative">
                 <div className="flex items-center gap-3 mb-8 pb-6 border-b border-border/30">
                     <MdFilterList className="text-xl text-primary" />
-                    <h2 className="text-xs lg:text-sm font-black uppercase tracking-[0.2em] m-0 text-foreground">Chronological Sequence</h2>
-                    <span className="ml-auto bg-primary/10 text-primary px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase">{filteredActivities.length} Records</span>
+                    <h2 className="text-xs lg:text-sm font-black uppercase tracking-[0.2em] m-0 text-foreground">Timeline</h2>
+                    <span className="ml-auto bg-primary/10 text-primary px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase">{filteredActivities.length} Items</span>
                 </div>
 
                 {loading ? (

@@ -61,7 +61,7 @@ const Reports = () => {
         setError(null);
       } catch (err) {
         console.error('Error fetching reports:', err);
-        setError('Failed to establish uplink with the Analysis Archive');
+        setError('Failed to load reports from the list');
       } finally {
         setLoading(false);
       }
@@ -113,13 +113,13 @@ const Reports = () => {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'completed':
-        return <span className="px-3 py-1 bg-success/10 text-success text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-success/10"><MdVerified /> Finalized</span>;
+        return <span className="px-3 py-1 bg-success/10 text-success text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-success/10"><MdVerified /> Finished</span>;
       case 'processing':
-        return <span className="px-3 py-1 bg-warning/10 text-warning text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-warning/10"><MdAccessTime /> Analysis</span>;
+        return <span className="px-3 py-1 bg-warning/10 text-warning text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-warning/10"><MdAccessTime /> Preparing</span>;
       case 'failed':
-        return <span className="px-3 py-1 bg-error/10 text-error text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-error/10"><MdWarning /> Terminated</span>;
+        return <span className="px-3 py-1 bg-error/10 text-error text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-error/10"><MdWarning /> Failed</span>;
       default:
-        return <span className="px-3 py-1 bg-muted/10 text-muted-foreground text-[9px] font-black uppercase tracking-widest rounded-full">System Link</span>;
+        return <span className="px-3 py-1 bg-muted/10 text-muted-foreground text-[9px] font-black uppercase tracking-widest rounded-full">System</span>;
     }
   };
 
@@ -136,13 +136,12 @@ const Reports = () => {
             </div>
           </div>
           <div className="text-center group">
-            <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight">Loading Reports</h3>
+            <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight">Loading</h3>
             <div className="flex items-center justify-center gap-2 mt-2">
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce"></span>
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0.2s' }}></span>
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0.4s' }}></span>
             </div>
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground mt-6 pl-1 opacity-50">Archive Decryption Active</p>
           </div>
         </div>
       </div>
@@ -163,7 +162,7 @@ const Reports = () => {
           onClick={() => window.location.reload()}
           className="btn-premium px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest"
         >
-          Re-establish Uplink
+          Reload Page
         </button>
       </div>
     );
@@ -173,11 +172,7 @@ const Reports = () => {
     <div className="space-y-6 lg:space-y-10 pb-12">
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 animate-visible">
         <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <p className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.4em] text-primary italic">Recent Reports</p>
-          </div>
-          <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Global <span className="text-primary italic">Archive</span> Reports</h1>
+          <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Nature <span className="text-primary italic">Reports</span></h1>
         </div>
         {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator')) && (
           <button
@@ -185,7 +180,7 @@ const Reports = () => {
             className="w-full lg:w-auto btn-premium py-3.5 lg:py-4 px-8 lg:px-10 rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-primary/20 flex items-center justify-center gap-3 group active:scale-95 transition-all"
           >
             <MdAdd className="text-xl lg:text-2xl group-hover:rotate-90 transition-transform duration-500" />
-            Generate New Report
+            Create New Report
           </button>
         )}
       </div>
@@ -197,7 +192,7 @@ const Reports = () => {
             <MdSearch className="absolute left-4 lg:left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-xl lg:text-2xl" />
             <input
               type="text"
-              placeholder="Scan report database (title, type, description...)"
+              placeholder="Search reports by title, type, or description..."
               className="w-full bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-4 pl-12 lg:pl-16 pr-6 focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-medium transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -211,11 +206,11 @@ const Reports = () => {
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
               >
-                <option value="all">Every Archive</option>
-                <option value="monthly_summary">Monthly Summary</option>
-                <option value="area_analysis">Area Analysis</option>
-                <option value="alert_trends">Trend Analysis</option>
-                <option value="ecosystem_health">Bio-Health</option>
+                <option value="all">All Types</option>
+                <option value="monthly_summary">Monthly Updates</option>
+                <option value="area_analysis">Area Info</option>
+                <option value="alert_trends">Trends</option>
+                <option value="ecosystem_health">Nature Health</option>
               </select>
             </div>
           </div>
@@ -279,7 +274,7 @@ const Reports = () => {
             <MdOutlineAnalytics className="text-5xl lg:text-6xl" />
           </div>
           <h2 className="text-2xl lg:text-4xl font-black font-display text-foreground mb-4 uppercase tracking-tighter">No Reports Found</h2>
-          <p className="text-sm lg:text-lg text-muted-foreground max-w-sm mx-auto font-medium leading-relaxed opacity-60">The intelligence archive does not contain records matching your current filter sequence.</p>
+          <p className="text-sm lg:text-lg text-muted-foreground max-w-sm mx-auto font-medium leading-relaxed opacity-60">There are no reports that match your current filters.</p>
         </div>
       )}
 

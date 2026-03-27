@@ -61,7 +61,7 @@ const AlertDetails = () => {
                             <MdNotificationsActive className="text-3xl text-primary animate-pulse-soft" />
                         </div>
                     </div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground mt-4 pl-1">Syncing Threat Matrix...</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground mt-4 pl-1">Loading alert...</p>
                 </div>
             </div>
         );
@@ -80,13 +80,13 @@ const AlertDetails = () => {
     const getStatusBadge = (status) => {
         switch (status) {
             case 'active':
-                return <span className="px-4 py-1.5 bg-error/10 text-error text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-error/10"><MdNotificationsActive className="text-lg" /> Active Threat</span>;
+                return <span className="px-4 py-1.5 bg-error/10 text-error text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-error/10"><MdNotificationsActive className="text-lg" /> High Priority</span>;
             case 'investigating':
-                return <span className="px-4 py-1.5 bg-warning/10 text-warning text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-warning/10"><MdInfo className="text-lg" /> Processing</span>;
+                return <span className="px-4 py-1.5 bg-warning/10 text-warning text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-warning/10"><MdInfo className="text-lg" /> Checking</span>;
             case 'verified':
-                return <span className="px-4 py-1.5 bg-info/10 text-info text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-info/10"><MdCheckCircle className="text-lg" /> Intel Verified</span>;
+                return <span className="px-4 py-1.5 bg-info/10 text-info text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-info/10"><MdCheckCircle className="text-lg" /> Verified</span>;
             case 'resolved':
-                return <span className="px-4 py-1.5 bg-success/10 text-success text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-success/10"><MdCheckCircle className="text-lg" /> Vector Neutralized</span>;
+                return <span className="px-4 py-1.5 bg-success/10 text-success text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-success/10"><MdCheckCircle className="text-lg" /> Resolved</span>;
             default:
                 return <span className="px-4 py-1.5 bg-muted text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] rounded-full">Unknown</span>;
         }
@@ -98,7 +98,7 @@ const AlertDetails = () => {
             setAlert(prev => ({ ...prev, status: newStatus }));
         } catch (error) {
             console.error("Failed to update status", error);
-            showToast("Protocol failure: Protocol calibration rejected.", "error");
+            showToast("Failed to update status. Please try again.", "error");
         }
     };
 
@@ -117,7 +117,7 @@ const AlertDetails = () => {
             setAlert(prev => ({ ...prev, visibility: newVisibility }));
         } catch (error) {
             console.error("Failed to update visibility", error);
-            showToast("Security Protocol Error: Failed to reclassify intelligence.", "error");
+            showToast("Failed to update privacy settings.", "error");
         }
     };
 
@@ -133,8 +133,8 @@ const AlertDetails = () => {
                         <MdChevronLeft className="text-2xl lg:text-3xl" />
                     </button>
                     <div>
-                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1">Threat Assessment Matrix</p>
-                        <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Active Vector <span className="text-primary italic">#{alert.id.toString().padStart(4, '0')}</span></h1>
+                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1">Overview</p>
+                        <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Alert <span className="text-primary italic">#{alert.id.toString().padStart(4, '0')}</span></h1>
                     </div>
                 </div>
 
@@ -145,7 +145,7 @@ const AlertDetails = () => {
                             className="flex-1 lg:flex-none bg-white p-3 lg:p-4 rounded-xl lg:rounded-2xl text-primary shadow-xl border border-border/30 hover:bg-primary hover:text-white transition-all flex items-center justify-center gap-2 group"
                         >
                             <MdEdit className="text-xl group-hover:rotate-12 transition-transform" />
-                            <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">Calibrate Intel</span>
+                            <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">Edit Alert</span>
                         </button>
                     )}
                     <button className="w-11 h-11 lg:w-14 lg:h-14 bg-white rounded-xl lg:rounded-2xl text-muted-foreground shadow-xl border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-90">
@@ -155,7 +155,7 @@ const AlertDetails = () => {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-10">
-                {/* Main Intelligence Body */}
+                {/* Main Alert Body */}
                 <div className="lg:col-span-2 space-y-6 lg:space-y-10">
                     {/* Primary View Card */}
                     <div className="bg-white shadow-[0_30px_80px_rgba(0,0,0,0.05)] rounded-[2rem] lg:rounded-[3rem] overflow-hidden border border-border/30 relative">
@@ -167,7 +167,7 @@ const AlertDetails = () => {
                                         {getAlertTypeIcon(alert.type)}
                                     </div>
                                     <div>
-                                        <h2 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">{alert.type} breach sequence</h2>
+                                        <h2 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">{alert.type} reported</h2>
                                         <div className="flex items-center gap-2 text-muted-foreground mt-1.5 lg:mt-2">
                                             <MdLocationOn className="text-primary text-xl" />
                                             <span className="text-[10px] lg:text-xs font-black uppercase tracking-widest">{alert.region || alert.location_name || 'Unknown Location'}</span>
@@ -182,7 +182,7 @@ const AlertDetails = () => {
                             <div className="space-y-6 lg:space-y-8">
                                 <div className="flex items-center gap-3">
                                     <div className="h-0.5 w-6 lg:w-8 bg-primary/30 rounded-full"></div>
-                                    <h3 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-primary">Intelligence Briefing</h3>
+                                    <h3 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-primary">Details</h3>
                                 </div>
                                 <div className="relative p-6 lg:p-8 bg-slate-50/50 rounded-[1.5rem] lg:rounded-[2.5rem] border border-border/10 italic">
                                     <p className="text-muted-foreground text-base lg:text-lg font-medium leading-[1.8] m-0">
@@ -196,39 +196,39 @@ const AlertDetails = () => {
                             {(currentUser?.role?.toLowerCase() === 'admin' || (currentUser?.role?.toLowerCase() === 'investigator' && alert.owner_id === currentUser?.id)) && (
                                 <div className="mt-8 lg:mt-12 p-6 lg:p-8 bg-slate-900 rounded-[1.5rem] lg:rounded-[2.5rem] text-white overflow-hidden relative group">
                                     <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl group-hover:bg-primary/20 transition-colors"></div>
-                                    <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-white/40 mb-6 lg:mb-8 flex items-center gap-2">
-                                        <MdRefresh className="text-lg animate-spin-slow" /> Protocol Deployment Terminal
+                                    <h4 className="flex items-center gap-3 text-sm lg:text-base font-black font-display uppercase tracking-[0.2em] mb-6 lg:mb-8 relative z-10">
+                                        <MdRefresh className="text-lg animate-spin-slow" /> Action Menu
                                     </h4>
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4 relative z-10">
                                         {alert.status === 'active' && (
                                             <>
                                                 <button onClick={() => handleStatusChange('investigating')} className="w-full py-3.5 lg:py-4 bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-all">
-                                                    Initiate Investigation
+                                                    Start Checking
                                                 </button>
                                                 <button onClick={() => handleStatusChange('resolved')} className="w-full py-3.5 lg:py-4 bg-success rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-success/20 hover:scale-[1.02] transition-all">
-                                                    Neutralize Area
+                                                    Resolve Alert
                                                 </button>
                                             </>
                                         )}
                                         {alert.status === 'investigating' && (
                                             <>
                                                 <button onClick={() => handleStatusChange('verified')} className="w-full py-3.5 lg:py-4 bg-info rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-info/20 hover:scale-[1.02] transition-all">
-                                                    Confirm Anomaly
+                                                    Verify Issue
                                                 </button>
                                                 <button onClick={() => handleStatusChange('resolved')} className="w-full py-3.5 lg:py-4 bg-success rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-success/20 hover:scale-[1.02] transition-all">
-                                                    Neutralize Area
+                                                    Resolve Alert
                                                 </button>
                                             </>
                                         )}
                                         {alert.status === 'verified' && (
                                             <button onClick={() => handleStatusChange('resolved')} className="col-span-full w-full py-4 lg:py-5 bg-success rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-success/30 hover:scale-[1.01] transition-all">
-                                                Execute Resolution Protocol
+                                                Mark as Resolved
                                             </button>
                                         )}
                                         {alert.status === 'resolved' && (
                                             <button onClick={() => handleStatusChange('active')} className="col-span-full w-full py-4 lg:py-5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] transition-all">
-                                                Recalibrate Sensors (Re-activate)
+                                                Re-activate Alert
                                             </button>
                                         )}
                                     </div>
@@ -237,145 +237,145 @@ const AlertDetails = () => {
                         </div>
                     </div>
 
-                    {/* Geospatial locator */}
-                    <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 overflow-hidden relative">
-                        <div className="flex items-center gap-3 mb-6 lg:mb-8">
-                            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Satellite Telemetry</h3>
+                {/* Location Information */}
+                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 overflow-hidden relative">
+                    <div className="flex items-center gap-3 mb-6 lg:mb-8">
+                        <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
+                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Location Info</h3>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                        <div className="space-y-4">
+                            <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30 hover:border-primary/30 transition-colors group">
+                                <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">Area Name</p>
+                                <p className="text-sm font-bold m-0">{alert.region || alert.location_name || 'Unknown Location'}</p>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3 lg:gap-4">
+                                <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
+                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Latitude</p>
+                                    <p className="text-sm font-mono font-bold m-0">{alert.latitude || alert.location?.lat || 'N/A'}</p>
+                                </div>
+                                <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
+                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Longitude</p>
+                                    <p className="text-sm font-mono font-bold m-0">{alert.longitude || alert.location?.lng || 'N/A'}</p>
+                                </div>
+                            </div>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-                            <div className="space-y-4">
-                                <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30 hover:border-primary/30 transition-colors group">
-                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">Target Sector</p>
-                                    <p className="text-sm font-bold m-0">{alert.region || alert.location_name || 'Unknown Location'}</p>
-                                </div>
-                                <div className="grid grid-cols-2 gap-3 lg:gap-4">
-                                    <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
-                                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">LAT Coord</p>
-                                        <p className="text-sm font-mono font-bold m-0">{alert.latitude || alert.location?.lat || 'N/A'}</p>
-                                    </div>
-                                    <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
-                                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">LNG Coord</p>
-                                        <p className="text-sm font-mono font-bold m-0">{alert.longitude || alert.location?.lng || 'N/A'}</p>
-                                    </div>
-                                </div>
+                        <div className="bg-muted min-h-[160px] lg:min-h-[220px] rounded-[1.5rem] lg:rounded-[2rem] border border-border/30 flex flex-col items-center justify-center text-muted-foreground/30 gap-4 p-6 lg:p-8 text-center bg-nature-gradient opacity-80 relative overflow-hidden group">
+                            <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors"></div>
+                            <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full bg-white flex items-center justify-center text-primary shadow-2xl relative z-10 transition-transform group-hover:scale-110">
+                                <MdLocationOn className="text-2xl lg:text-3xl" />
                             </div>
-                            <div className="bg-muted min-h-[160px] lg:min-h-[220px] rounded-[1.5rem] lg:rounded-[2rem] border border-border/30 flex flex-col items-center justify-center text-muted-foreground/30 gap-4 p-6 lg:p-8 text-center bg-nature-gradient opacity-80 relative overflow-hidden group">
-                                <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors"></div>
-                                <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full bg-white flex items-center justify-center text-primary shadow-2xl relative z-10 transition-transform group-hover:scale-110">
-                                    <MdLocationOn className="text-2xl lg:text-3xl" />
-                                </div>
-                                <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] relative z-10 text-foreground/50">Tactical Map Link Initializing...</p>
-                            </div>
+                            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] relative z-10 text-foreground/50">Loading Map View...</p>
                         </div>
                     </div>
                 </div>
+                </div>
+            </div>
 
-                {/* Sidebar Analytics */}
-                <div className="space-y-6 lg:space-y-8">
-                    {/* Metadata Matrix */}
-                    <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30 relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-1.5 lg:w-2 h-full bg-primary/20"></div>
-                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-foreground mb-6 lg:mb-8 pl-2">Sync Parameters</h4>
-                        <div className="space-y-5 lg:space-y-6">
-                            <div className="flex items-center gap-4 group">
-                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                    <MdAccessTime className="text-xl" />
-                                </div>
-                                <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Uplink Timestamp</p>
-                                    <p className="text-xs font-bold">{new Date(alert.timestamp).toLocaleString()}</p>
-                                </div>
+            {/* Sidebar Analytics */}
+            <div className="space-y-6 lg:space-y-8">
+                {/* Summary */}
+                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30 relative overflow-hidden">
+                    <div className="absolute top-0 left-0 w-1.5 lg:w-2 h-full bg-primary/20"></div>
+                    <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-foreground mb-6 lg:mb-8 pl-2">Summary</h4>
+                    <div className="space-y-5 lg:space-y-6">
+                        <div className="flex items-center gap-4 group">
+                            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                <MdAccessTime className="text-xl" />
                             </div>
-                            <div className="flex items-center gap-4 group">
-                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                    <MdInfo className="text-xl" />
-                                </div>
-                                <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Primary Sensor</p>
-                                    <p className="text-xs font-bold">{alert.source}</p>
-                                </div>
+                            <div>
+                                <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Date & Time</p>
+                                <p className="text-xs font-bold">{new Date(alert.timestamp).toLocaleString()}</p>
                             </div>
-                            <div className="flex items-center gap-4 group">
-                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                    <MdOutlineAnalytics className="text-xl" />
-                                </div>
-                                <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Risk Level Calculation</p>
-                                    <div className="flex items-center gap-2 mt-1">
-                                        <div className={`h-1.5 w-10 lg:w-12 rounded-full ${getSeverityColor(alert.severity)}`}></div>
-                                        <span className="text-[9px] lg:text-[10px] font-black uppercase text-foreground">{alert.severity} Criticality</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {alert.created_by && (
-                                <div className="flex items-center gap-4 group">
-                                    <div className="w-10 h-10 rounded-[0.75rem] flex items-center justify-center text-primary group-hover:scale-110 transition-transform bg-primary/10">
-                                        <div className="w-full h-full rounded-[0.75rem] flex items-center justify-center font-black text-[14px]">
-                                            {alert.created_by?.full_name?.charAt(0) || 'S'}
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Analytical Officer</p>
-                                        <p className="text-xs font-bold">{alert.created_by?.full_name || '--'}</p>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Visibility Classification Selector */}
-                            {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && alert.owner_id === currentUser?.id)) && (
-                                <div className="pt-4 border-t border-border/30 group">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                            <MdOutlineShield className="text-xl" />
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">Intelligence Classification</p>
-                                            <select
-                                                value={alert.visibility || 'public'}
-                                                onChange={(e) => handleVisibilityChange(e.target.value)}
-                                                className="w-full bg-transparent border-none p-0 text-xs font-bold focus:ring-0 cursor-pointer uppercase tracking-wider text-foreground select-none"
-                                            >
-                                                <option value="public">Public Access</option>
-                                                <option value="organization">Internal Only</option>
-                                                <option value="private">Restricted Access</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
                         </div>
-                    </div>
-
-                    {/* System Warning Card */}
-                    <div className="bg-error/5 rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-error/10 text-error shadow-sm">
-                        <div className="flex items-center gap-3 mb-4 lg:mb-6">
-                            <MdWarning className="text-xl lg:text-2xl" />
-                            <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em]">Operational Alert</h4>
+                        <div className="flex items-center gap-4 group">
+                            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                <MdInfo className="text-xl" />
+                            </div>
+                            <div>
+                                <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Reported By</p>
+                                <p className="text-xs font-bold">{alert.source}</p>
+                            </div>
                         </div>
-                        <p className="text-[11px] lg:text-xs font-medium leading-relaxed m-0 opacity-80">
-                            This threat vector requires immediate cross-verification with regional drone networks. Unauthorized status changes are logged by Sentinel-Core.
-                        </p>
-                    </div>
-
-                    {/* Action Log */}
-                    <div className="bg-white shadow-xl rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30">
-                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mb-5 lg:mb-6">Transmission Log</h4>
-                        <div className="space-y-4">
-                            <div className="flex items-start gap-4">
-                                <div className="w-1 h-8 bg-success/30 rounded-full mt-1"></div>
-                                <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-success m-0">Inception</p>
-                                    <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">System initialized vector from {alert.source}</p>
+                        <div className="flex items-center gap-4 group">
+                            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                <MdOutlineAnalytics className="text-xl" />
+                            </div>
+                            <div>
+                                <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Priority Level</p>
+                                <div className="flex items-center gap-2 mt-1">
+                                    <div className={`h-1.5 w-10 lg:w-12 rounded-full ${getSeverityColor(alert.severity)}`}></div>
+                                    <span className="text-[9px] lg:text-[10px] font-black uppercase text-foreground">{alert.severity} Priority</span>
                                 </div>
                             </div>
-                            <div className="flex items-start gap-4">
-                                <div className="w-1 h-8 bg-primary/30 rounded-full mt-1"></div>
-                                <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-primary m-0">Synchronized</p>
-                                    <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">Linked with planetary monitoring matrix</p>
+                        </div>
+
+                        {alert.created_by && (
+                            <div className="flex items-center gap-4 group">
+                                <div className="w-10 h-10 rounded-[0.75rem] flex items-center justify-center text-primary group-hover:scale-110 transition-transform bg-primary/10">
+                                    <div className="w-full h-full rounded-[0.75rem] flex items-center justify-center font-black text-[14px]">
+                                        {alert.created_by?.full_name?.charAt(0) || 'S'}
+                                    </div>
                                 </div>
+                                <div>
+                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Reported By</p>
+                                    <p className="text-xs font-bold">{alert.created_by?.full_name || 'System'}</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Visibility Classification Selector */}
+                        {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && alert.owner_id === currentUser?.id)) && (
+                            <div className="pt-4 border-t border-border/30 group">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                        <MdOutlineShield className="text-xl" />
+                                    </div>
+                                    <div className="flex-1">
+                                        <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">Visibility Settings</p>
+                                        <select
+                                            value={alert.visibility || 'public'}
+                                            onChange={(e) => handleVisibilityChange(e.target.value)}
+                                            className="w-full bg-transparent border-none p-0 text-xs font-bold focus:ring-0 cursor-pointer uppercase tracking-wider text-foreground select-none"
+                                        >
+                                            <option value="public">Public</option>
+                                            <option value="organization">My Organization</option>
+                                            <option value="private">Private</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* System Warning Card */}
+                <div className="bg-error/5 rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-error/10 text-error shadow-sm">
+                    <div className="flex items-center gap-3 mb-4 lg:mb-6">
+                        <MdWarning className="text-xl lg:text-2xl" />
+                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em]">Important!</h4>
+                    </div>
+                    <p className="text-[11px] lg:text-xs font-medium leading-relaxed m-0 opacity-80">
+                        This issue needs to be checked carefully. Please make sure all details are correct before taking action.
+                    </p>
+                </div>
+
+                {/* Action Log */}
+                <div className="bg-white shadow-xl rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30">
+                    <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mb-5 lg:mb-6">Activity Log</h4>
+                    <div className="space-y-4">
+                        <div className="flex items-start gap-4">
+                            <div className="w-1 h-8 bg-success/30 rounded-full mt-1"></div>
+                            <div>
+                                <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-success m-0">Reported</p>
+                                <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">The issue was reported by {alert.source}</p>
+                            </div>
+                        </div>
+                        <div className="flex items-start gap-4">
+                            <div className="w-1 h-8 bg-primary/30 rounded-full mt-1"></div>
+                            <div>
+                                <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-primary m-0">System Log</p>
+                                <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">Details saved to our database</p>
                             </div>
                         </div>
                     </div>

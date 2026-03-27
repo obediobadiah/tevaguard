@@ -140,16 +140,16 @@ const Map = () => {
   };
 
   const handleDeleteArea = async (id) => {
-    if (!window.confirm("Delete this protected sector? This action cannot be reversed.")) return;
+    if (!window.confirm("Delete this protected area? This action cannot be reversed.")) return;
     try {
       await protectedAreaAPI.deleteProtectedArea(id);
       setSelectedArea(null);
       const geoJSONResponse = await protectedAreaAPI.getGeoJSON();
       setProtectedAreasGeoJSON(geoJSONResponse.data);
-      showToast("Protected sector record purged successfully.", "success");
+      showToast("Protected area removed successfully.", "success");
     } catch (err) {
       console.error(err);
-      showToast("Purge failure: Sector remains active.", "error");
+      showToast("Could not remove area.", "error");
     }
   };
 
@@ -162,10 +162,10 @@ const Map = () => {
 
       if (editingArea) {
         await protectedAreaAPI.updateProtectedArea(editingArea.properties.id, payload);
-        showToast("Protected sector calibration updated.", "success");
+        showToast("Protected area updated.", "success");
       } else {
         await protectedAreaAPI.createProtectedArea(payload);
-        showToast("New protected sector established.", "success");
+        showToast("New protected area created.", "success");
       }
       setShowAreaModal(false);
       setEditingArea(null);
@@ -173,7 +173,7 @@ const Map = () => {
       setProtectedAreasGeoJSON(geoJSONResponse.data);
     } catch (err) {
       console.error(err);
-      showToast("Calibration failed: Check mission boundary telemetry (JSON).", "error");
+      showToast("Update failed: Please check the area coordinates.", "error");
     }
   };
 
@@ -290,20 +290,19 @@ const Map = () => {
     "Bas-Uele", "Équateur", "Haut-Katanga", "Haut-Lomami", "Haut-Uele", "Ituri", "Kasaï", "Kasaï-Central", "Kasaï-Oriental", "Kinshasa", "Kongo-Central", "Kwango", "Kwilu", "Lomami", "Lualaba", "Mai-Ndombe", "Maniema", "Mongala", "Nord-Kivu", "Sud-Kivu", "Nord-Ubangi", "Sud-Ubangi", "Sankuru", "Tanganyika", "Tshopo", "Tshuapa"
   ];
   const [alertIntelligenceTypes, setAlertIntelligenceTypes] = useState([
-    { id: 'fire', name: 'Thermal Breaches', active: true, icon: <MdLocalFireDepartment className="text-error" /> },
+    { id: 'fire', name: 'Fires', active: true, icon: <MdLocalFireDepartment className="text-error" /> },
     { id: 'deforestation', name: 'Forest Loss', active: true, icon: <MdOutlineForest className="text-warning" /> },
-    { id: 'pollution', name: 'Contamination', active: true, icon: <MdWater className="text-info" /> },
-    { id: 'mining', name: 'Illegal Mining', active: true, icon: <MdConstruction className="text-secondary" /> },
-    // { id: 'fishing', name: 'Maritime Breach', active: true, icon: <MdSailing className="text-sky-500" /> },
-    { id: 'inland_fishing_risk', name: 'Illegal Fishing', active: true, icon: <MdSailing className="text-sky-500" /> }
+    { id: 'pollution', name: 'Pollution', active: true, icon: <MdWater className="text-info" /> },
+    { id: 'mining', name: 'Mining', active: true, icon: <MdConstruction className="text-secondary" /> },
+    { id: 'inland_fishing_risk', name: 'Fishing', active: true, icon: <MdSailing className="text-sky-500" /> }
   ]);
 
   const alertStatuses = [
     { id: 'all', label: 'All Status' },
     { id: 'active', label: 'Active' },
-    { id: 'investigating', label: 'Processing' },
+    { id: 'investigating', label: 'Checking' },
     { id: 'confirmed', label: 'Verified' },
-    { id: 'resolved', label: 'Neutralized' }
+    { id: 'resolved', label: 'Resolved' }
   ];
 
   // Center coordinates for the entire Democratic Republic of the Congo (DRC)
@@ -356,14 +355,12 @@ const Map = () => {
           setProvincesGeoJSON(provincesGeoResponse);
         }
 
-        // Do not aggressively auto-select a single protected sector (like Virunga) 
-        // to allow the user a clean view of the entire country map first.
         setSelectedArea(null);
 
         setLoading(false);
       } catch (err) {
         console.error('Error fetching map data:', err);
-        setError('Failed to load environmental data from uplink');
+        setError('Failed to load data from the network');
         setLoading(false);
       }
     };
@@ -468,11 +465,11 @@ const Map = () => {
   const getStatusBadge = (status) => {
     const base = "px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full border";
     switch (status) {
-      case 'active': return <span className={`${base} bg-error/10 text-error border-error/10`}>Active Vector</span>;
-      case 'investigating': return <span className={`${base} bg-warning/10 text-warning border-warning/10`}>Processing</span>;
-      case 'confirmed': return <span className={`${base} bg-info/10 text-info border-info/10`}>Verified Intel</span>;
-      case 'resolved': return <span className={`${base} bg-success/10 text-success border-success/10`}>Neutralized</span>;
-      case 'monitoring': return <span className={`${base} bg-muted text-muted-foreground border-border/50`}>Surveillance</span>;
+      case 'active': return <span className={`${base} bg-error/10 text-error border-error/10`}>Active</span>;
+      case 'investigating': return <span className={`${base} bg-warning/10 text-warning border-warning/10`}>Checking</span>;
+      case 'confirmed': return <span className={`${base} bg-info/10 text-info border-info/10`}>Verified</span>;
+      case 'resolved': return <span className={`${base} bg-success/10 text-success border-success/10`}>Resolved</span>;
+      case 'monitoring': return <span className={`${base} bg-muted text-muted-foreground border-border/50`}>Monitoring</span>;
       default: return <span className={`${base} bg-muted text-muted-foreground`}>{status}</span>;
     }
   };

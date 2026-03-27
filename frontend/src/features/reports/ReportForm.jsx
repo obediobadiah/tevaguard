@@ -25,6 +25,8 @@ const ReportForm = () => {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState(null);
+
 
   const [templates, setTemplates] = useState([]);
   const [areas, setAreas] = useState([]);
@@ -61,8 +63,8 @@ const ReportForm = () => {
         setAreas(areasRes.data || []);
         setAlerts(alertsRes.data || []);
       } catch (err) {
-        console.error('Failed to fetch protocol metadata:', err);
-        setErrors({ submit: 'Failed to synchronize with Archive Control' });
+        console.error('Failed to fetch report metadata:', err);
+        setError('Failed to load data');
       } finally {
         setFetching(false);
       }
@@ -109,10 +111,10 @@ const ReportForm = () => {
 
   const validateForm = () => {
     const newErrors = {};
-    if (!formData.title.trim()) newErrors.title = 'Title is required for protocol identification';
-    if (formData.alert_ids.length === 0) newErrors.alert_ids = 'At least one evidence alert must be mapped';
+    if (!formData.title.trim()) newErrors.title = 'Please enter a title for this report';
+    if (formData.alert_ids.length === 0) newErrors.alert_ids = 'Please select at least one alert to include';
     if (new Date(formData.start_date) > new Date(formData.end_date)) {
-      newErrors.date_range = 'Start sequence must precede termination sequence';
+      newErrors.date_range = 'Start date must be before end date';
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -141,8 +143,8 @@ const ReportForm = () => {
       setSuccess(true);
       setTimeout(() => navigate('/reports'), 3000);
     } catch (error) {
-      console.error("Transmission failure:", error);
-      setErrors({ submit: 'Uplink failure. Calculation protocol aborted.' });
+      console.error("Submission failure:", error);
+      setErrors({ submit: 'Failed to create report. Please try again' });
     } finally {
       setLoading(false);
     }
@@ -152,7 +154,7 @@ const ReportForm = () => {
     return (
       <div className="flex flex-col justify-center items-center h-[60vh]">
         <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin mb-4"></div>
-        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Synchronizing Archive Protocols...</p>
+        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Loading...</p>
       </div>
     );
   }
@@ -163,10 +165,8 @@ const ReportForm = () => {
         <div className="w-24 h-24 bg-success/10 text-success rounded-full flex items-center justify-center mx-auto mb-8 shadow-2xl">
           <MdCheckCircle className="text-5xl" />
         </div>
-        <h2 className="text-3xl font-black font-display text-foreground uppercase tracking-tight mb-4">Protocol Initiated</h2>
-        <p className="text-muted-foreground font-medium mb-10 italic">
-          High-fidelity analysis has been queued for processing. You will be redirected to the Analysis Archive momentarily.
-        </p>
+        <h2 className="text-3xl font-black font-display text-foreground uppercase tracking-tight mb-4">Report Created</h2>
+          Your report is being prepared. You will be redirected shortly.
         <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
           <div className="h-full bg-success animate-progress"></div>
         </div>
@@ -185,8 +185,8 @@ const ReportForm = () => {
             <MdChevronLeft className="text-2xl lg:text-3xl" />
           </button>
           <div>
-            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1">Analytical Intelligence</p>
-            <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Generate <span className="text-primary italic">Report</span></h1>
+            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1 pl-1">New Report</p>
+            <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Create <span className="text-primary italic">Report</span></h1>
           </div>
         </div>
       </div>
@@ -198,7 +198,7 @@ const ReportForm = () => {
 
           <div className="flex items-center gap-3 mb-8 lg:mb-10">
             <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Protocol Metadata</h3>
+            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Report Information</h3>
           </div>
 
           <div className="space-y-6">
@@ -210,14 +210,14 @@ const ReportForm = () => {
                 value={formData.title}
                 onChange={handleInputChange}
                 className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all"
-                placeholder="Declare identifying title for this analysis..."
+                placeholder="Enter a title for this report..."
               />
               {errors.title && <p className="mt-1 text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.title}</p>}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-3">
-                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Report Configuration</label>
+                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Report Type / Template</label>
                 <select
                   name="report_type"
                   value={formData.report_type}
@@ -229,10 +229,10 @@ const ReportForm = () => {
                   ))}
                   {templates.length === 0 && (
                     <>
-                      <option value="monthly_summary">Monthly Preservation Summary</option>
-                      <option value="area_analysis">Global Sector Analysis</option>
-                      <option value="alert_trends">Environmental Trend Matrix</option>
-                      <option value="ecosystem_health">Bio-Health Protocol</option>
+                      <option value="monthly_summary">Monthly Updates</option>
+                      <option value="area_analysis">Area Info</option>
+                      <option value="alert_trends">Trends</option>
+                      <option value="ecosystem_health">Nature Health</option>
                     </>
                   )}
                 </select>
@@ -245,22 +245,22 @@ const ReportForm = () => {
                   onChange={handleInputChange}
                   className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold appearance-none cursor-pointer"
                 >
-                  <option value="pdf">Secured PDF Document</option>
-                  <option value="csv">Raw CSV Data Matrix</option>
-                  <option value="json">JSON Intelligence Byte</option>
+                  <option value="pdf">PDF Document</option>
+                  <option value="csv">CSV Data</option>
+                  <option value="json">JSON Data</option>
                 </select>
               </div>
               <div className="space-y-3">
-                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Situational Classification</label>
+                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Visibility</label>
                 <select
                   name="visibility"
                   value={formData.visibility || 'public'}
                   onChange={handleInputChange}
                   className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold appearance-none cursor-pointer text-primary"
                 >
-                  <option value="public">Public Access</option>
-                  <option value="organization">Internal Only (Org)</option>
-                  <option value="private">Restricted Access (Private)</option>
+                  <option value="public">Everyone</option>
+                  <option value="organization">My Group</option>
+                  <option value="private">Only Me</option>
                 </select>
               </div>
             </div>
@@ -271,12 +271,12 @@ const ReportForm = () => {
         <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
           <div className="flex items-center gap-3 mb-8 lg:mb-10">
             <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Temporal Matrix</h3>
+            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Time Period</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-3">
-              <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Analysis Start</label>
+              <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Start Date</label>
               <input
                 type="date"
                 name="start_date"
@@ -286,7 +286,7 @@ const ReportForm = () => {
               />
             </div>
             <div className="space-y-3">
-              <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Analysis Termination</label>
+              <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">End Date</label>
               <input
                 type="date"
                 name="end_date"
@@ -303,13 +303,13 @@ const ReportForm = () => {
         <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
           <div className="flex items-center gap-3 mb-8 lg:mb-10">
             <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Incident Classification</h3>
+            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Alert Categories</h3>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
             {[
-              { id: 'fire', icon: <MdLocalFireDepartment />, label: 'Thermal' },
-              { id: 'deforestation', icon: <MdOutlineForest />, label: 'Vegetation' },
+              { id: 'fire', icon: <MdLocalFireDepartment />, label: 'Fire' },
+              { id: 'deforestation', icon: <MdOutlineForest />, label: 'Forest' },
               { id: 'pollution', icon: <MdWater />, label: 'Pollution' },
               { id: 'fishing', icon: <MdAnchor />, label: 'Fishing' },
               { id: 'mining', icon: <MdConstruction />, label: 'Mining' }
@@ -334,18 +334,18 @@ const ReportForm = () => {
         <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
           <div className="flex items-center gap-3 mb-8 lg:mb-10">
             <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Incident Evidence Mapping</h3>
+            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Select Alerts</h3>
           </div>
 
           <div className="space-y-4">
-            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Map Active Sector Incidents</label>
+            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Choose alerts to include</label>
             {formData.alert_types.length === 0 ? (
               <div className="p-10 bg-slate-50 rounded-3xl border border-dashed border-border/50 text-center">
-                <p className="text-xs font-bold text-muted-foreground opacity-50">Select an Incident Classification above to load available evidence.</p>
+                <p className="text-xs font-bold text-muted-foreground opacity-50">Select a category above first.</p>
               </div>
             ) : filteredAlerts.length === 0 ? (
               <div className="p-10 bg-slate-50 rounded-3xl border border-dashed border-border/50 text-center">
-                <p className="text-xs font-bold text-muted-foreground opacity-50 italic text-error">No active alerts found for the selected classification.</p>
+                <p className="text-xs font-bold text-muted-foreground opacity-50 italic text-error">No alerts found for the selected category.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[400px] overflow-y-auto pr-2 no-scrollbar">
@@ -378,7 +378,7 @@ const ReportForm = () => {
         <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
           <div className="flex items-center gap-3 mb-8 lg:mb-10">
             <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Operational Directive</h3>
+            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Notes</h3>
           </div>
           <textarea
             name="description"
@@ -386,7 +386,7 @@ const ReportForm = () => {
             value={formData.description}
             onChange={handleInputChange}
             className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-medium shadow-sm transition-all"
-            placeholder="Analytical context and operational guidance for this archive..."
+            placeholder="Provide any extra details or instructions for this report..."
           ></textarea>
         </div>
 
@@ -402,7 +402,7 @@ const ReportForm = () => {
             ) : (
               <>
                 <MdSend className="text-xl group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-                Initiate Analysis
+                Create Report
               </>
             )}
           </button>
@@ -411,7 +411,7 @@ const ReportForm = () => {
             onClick={() => navigate('/reports')}
             className="px-10 py-4 lg:py-5 bg-white border border-border/50 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground transition-all"
           >
-            Abort Protocol
+            Cancel
           </button>
         </div>
 

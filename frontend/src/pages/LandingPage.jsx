@@ -71,29 +71,29 @@ const LandingPage = () => {
   const features = [
     {
       icon: <MdMap className="text-secondary" />,
-      title: "Interactive Ecosystem Maps",
-      description: "Visualize forests, water bodies, and protected zones with detailed interactive maps and real-time data overlays.",
+      title: "Nature Maps",
+      description: "Explore forests, water, and protected areas with easy-to-use maps and real-time updates.",
       color: "secondary",
       delay: 0
     },
     {
       icon: <MdWarning className="text-error" />,
       title: "Real-time Alerts",
-      description: "Get notified about environmental threats like fires, deforestation, and droughts as they happen with smart alerts.",
+      description: "Get notified about environmental threats like fires and deforestation as they happen.",
       color: "error",
       delay: 100
     },
     {
       icon: <MdOutlineReportProblem className="text-primary-dark" />,
-      title: "Community Reporting",
-      description: "Report environmental threats you observe and contribute to ecosystem protection through our global network.",
+      title: "Community Reports",
+      description: "Report environmental issues you see and help our global network protect nature.",
       color: "primary-dark",
       delay: 200
     },
     {
       icon: <MdMenuBook className="text-success" />,
-      title: "Educational Content",
-      description: "Access insights on biodiversity, ecosystem health, and conservation efforts with our curated resources.",
+      title: "Learn & Protect",
+      description: "Browse our guides on wildlife, ecosystem health, and how to help with conservation.",
       color: "success",
       delay: 300
     }
@@ -179,13 +179,13 @@ const LandingPage = () => {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
                 </span>
-REAL-TIME PROTECTION ACTIVE
+                WATCHING OVER NATURE
               </div>
               <h1 className="text-6xl md:text-[8rem] font-black mb-6 text-white leading-[0.9] font-display drop-shadow-2xl tracking-[-0.05em]">
                 PROTECT OUR <br /> <span className="text-primary italic">PLANET</span>
               </h1>
               <p className="text-lg md:text-xl mb-10 text-white/80 max-w-xl leading-relaxed drop-shadow-md font-medium">
-                Watch for environmental threats in real-time. Get alerts. Take action. Join thousands protecting Earth's ecosystems.
+                Keep an eye on nature. Get alerts for fires and other threats. Join us in protecting Earth's ecosystems.
               </p>
               <div className="flex flex-wrap gap-6">
                 <button
@@ -212,14 +212,14 @@ REAL-TIME PROTECTION ACTIVE
                     <div className="w-1.5 h-4 bg-primary rounded-full"></div>
                     <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white italic">Live Data</span>
                   </div>
-                  <h2 className="text-3xl font-black text-white mb-8 font-display tracking-tight leading-tight uppercase">What's <br /> Happening Now</h2>
+                  <h2 className="text-3xl font-black text-white mb-8 font-display tracking-tight leading-tight uppercase">Dashboard <br /> Highlights</h2>
 
                   <div className="space-y-6">
                     {[
-                      { label: 'Satellites Active', val: '24/7', color: 'text-primary' },
-                      { label: 'Detection Rate', val: '98.4%', color: 'text-primary' },
-                      { label: 'Global Network', val: 'Connected', color: 'text-secondary' },
-                      { label: 'Data Secure', val: '✓ Yes', color: 'text-primary' }
+                      { label: 'Always Watching', val: '24/7', color: 'text-primary' },
+                      { label: 'Spotting Threats', val: 'Fast', color: 'text-primary' },
+                      { label: 'Global Team', val: 'Connected', color: 'text-secondary' },
+                      { label: 'Safe & Secure', val: '✓ Yes', color: 'text-primary' }
                     ].map((item, index) => (
                       <div key={index} className="flex justify-between items-center group/item hover:translate-x-2 transition-transform duration-500">
                         <span className="text-[11px] font-black uppercase tracking-widest text-white/40">{item.label}</span>
@@ -230,7 +230,7 @@ REAL-TIME PROTECTION ACTIVE
 
                   <div className="mt-16 pt-10 border-t border-white/5">
                     <div className="flex justify-between items-center mb-4">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-white/30">Conservation Efficiency</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-white/30">Conservation Action</span>
                       <span className="text-primary font-black text-xs">92%</span>
                     </div>
                     <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
@@ -255,7 +255,7 @@ REAL-TIME PROTECTION ACTIVE
               <div className="w-1.5 h-4 bg-primary rounded-full"></div>
               <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Key Features</span>
             </div>
-            <h2 className="text-5xl md:text-8xl font-black mb-6 text-foreground font-display tracking-tight uppercase leading-none">Powerful <span className="text-primary italic">Tools</span></h2>
+            <h2 className="text-5xl md:text-8xl font-black mb-6 text-foreground font-display tracking-tight uppercase leading-none">Simple <span className="text-primary italic">Tools</span></h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed italic opacity-70">
               Everything you need to monitor and protect Earth's ecosystems.
             </p>
@@ -299,9 +299,9 @@ REAL-TIME PROTECTION ACTIVE
                 <div className="w-1.5 h-4 bg-primary rounded-full"></div>
                 <span className="text-[10px] font-black uppercase tracking-[0.5em] text-white">About Us</span>
               </div>
-              <h2 className="text-4xl md:text-6xl font-black mb-8 text-white font-display tracking-tight leading-tight uppercase">Smart Monitoring <span className="text-primary italic">Dashboard</span></h2>
+              <h2 className="text-4xl md:text-6xl font-black mb-8 text-white font-display tracking-tight leading-tight uppercase">Easy-to-use <br /> <span className="text-primary italic">Dashboard</span></h2>
               <p className="text-lg mb-10 text-white/70 leading-relaxed font-medium max-w-xl">
-                TevaGuard brings together data, technology, and people to protect nature. We provide real-time monitoring and easy-to-understand insights to help everyone make a difference.
+                TevaGuard helps people use technology to protect nature. We provide real-time updates and simple guides to help everyone make a difference.
               </p>
 
               <div className="grid sm:grid-cols-2 gap-8 mt-16">
@@ -332,8 +332,8 @@ REAL-TIME PROTECTION ACTIVE
                     <MdScience className="text-white text-xl" />
                   </div>
                   <div className="text-white">
-                    <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Field Specimen 09</p>
-                    <p className="font-black italic">Emerald Canopy Hub</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Field Spot 09</p>
+                    <p className="font-black italic">Forest Green Hub</p>
                   </div>
                 </div>
               </div>
@@ -349,11 +349,11 @@ REAL-TIME PROTECTION ACTIVE
           <div className="text-center mb-24">
             <div className="flex items-center justify-center gap-3 mb-6 opacity-60">
               <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-              <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Data Integration</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Resources</span>
             </div>
-            <h2 className="text-5xl md:text-8xl font-black mb-10 text-foreground font-display tracking-tight leading-none uppercase text-center mx-auto">Global <br /> <span className="text-primary italic">Data Sources</span></h2>
+            <h2 className="text-5xl md:text-8xl font-black mb-10 text-foreground font-display tracking-tight leading-none uppercase text-center mx-auto">Where our info <br /> <span className="text-primary italic">comes from</span></h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed italic opacity-60">
-              We combine satellite imagery and environmental data from trusted sources worldwide.
+              We use information from satellite photos and environmental experts around the world.
             </p>
           </div>
 
@@ -389,7 +389,7 @@ REAL-TIME PROTECTION ACTIVE
                 <h3 className="text-4xl font-black uppercase tracking-[-0.05em] font-display">TEVA<span className="text-primary italic">GUARD</span></h3>
               </div>
               <p className="text-3xl text-white/30 max-w-md leading-[1.4] mb-12 font-medium italic">
-                Protecting Earth's ecosystems through data, technology, and <span className="text-white opacity-80">community action</span>.
+                Protecting our planet through simple tech and <span className="text-white opacity-80">local action</span>.
               </p>
               <div className="flex gap-4">
                 {['Twitter', 'LinkedIn', 'GitHub'].map(s => (
@@ -426,7 +426,7 @@ REAL-TIME PROTECTION ACTIVE
 
               <div className="col-span-2 md:col-span-1">
                 <h4 className="text-[10px] font-black uppercase tracking-[0.4em] mb-10 text-white opacity-30 italic">Newsletter</h4>
-                <p className="text-white/30 mb-10 text-sm font-medium leading-relaxed italic">Get updates on environmental alerts and conservation news.</p>
+                <p className="text-white/30 mb-10 text-sm font-medium leading-relaxed italic">Get the latest news on nature and how we're protecting it.</p>
                 <div className="relative group/input">
                   <input type="email" placeholder="ENTER YOUR EMAIL" className="w-full bg-white/5 border border-white/10 rounded-[1.5rem] px-6 py-5 text-[10px] font-black tracking-widest text-white focus:outline-none focus:border-primary transition-all group-hover/input:border-white/20" />
                   <button className="absolute right-2 top-2 bottom-2 bg-primary text-white px-5 rounded-2xl hover:bg-primary-hover transition-all shadow-2xl active:scale-95">

@@ -20,16 +20,16 @@ const Sidebar = ({ currentPath }) => {
 
   const fullNav = [
     { path: '/dashboard', icon: <MdDashboard />, label: 'Dashboard', roles: ['admin', 'investigator', 'observer'] },
-    { path: '/map', icon: <MdMap />, label: 'Map', roles: ['admin', 'investigator', 'observer'] },
-    { path: '/alerts', icon: <MdWarning />, label: 'Intelligence Alerts', roles: ['admin', 'investigator', 'observer'] },
-    { path: '/reports', icon: <MdReport />, label: 'Analytics Reports', roles: ['admin', 'investigator', 'observer'] },
+    { path: '/map', icon: <MdMap />, label: 'Map View', roles: ['admin', 'investigator', 'observer'] },
+    { path: '/alerts', icon: <MdWarning />, label: 'Alerts', roles: ['admin', 'investigator', 'observer'] },
+    { path: '/reports', icon: <MdReport />, label: 'Reports', roles: ['admin', 'investigator', 'observer'] },
   ];
 
   const mainNav = fullNav.filter(item => item.roles.includes(role));
 
   const secondaryNav = [
-    { path: '/admin/users', icon: <MdOutlineShield />, label: 'Identity & IAM', roles: ['admin'] },
-    { path: '/education', icon: <MdMenuBook />, label: 'Knowledge Base', roles: ['admin', 'investigator', 'observer'] },
+    { path: '/admin/users', icon: <MdOutlineShield />, label: 'Users', roles: ['admin'] },
+    { path: '/education', icon: <MdMenuBook />, label: 'Learn', roles: ['admin', 'investigator', 'observer'] },
   ];
 
   const secondNav = secondaryNav.filter(item => item.roles.includes(role));
@@ -47,7 +47,7 @@ const Sidebar = ({ currentPath }) => {
               TEVA<span className="text-primary italic">GUARD</span>
             </h1>
             <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.4em] mt-1.5 ml-1 opacity-50">
-              Monitoring
+              Watching Over Nature
             </p>
           </div>
         </Link>
@@ -76,7 +76,7 @@ const Sidebar = ({ currentPath }) => {
             ))}
           </div>
 
-          {/* Desktop view - Mission Directives */}
+          {/* Desktop view */}
           <div className="hidden lg:flex flex-col space-y-1.5 w-full">
             {mainNav.map((item) => (
               <Link
@@ -92,7 +92,7 @@ const Sidebar = ({ currentPath }) => {
           </div>
         </div>
 
-        {/* Desktop view - Intelligence section */}
+        {/* Desktop view - Extra section */}
         <div className="w-full hidden lg:block">
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 pl-4 opacity-40">
             More
@@ -123,14 +123,14 @@ const Sidebar = ({ currentPath }) => {
                 <MdOutlineShield className="text-lg" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-white block">Connection Status</span>
-                <span className="text-[8px] font-bold text-primary uppercase">Connected</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-white block">System Status</span>
+                <span className="text-[8px] font-bold text-primary uppercase">Online</span>
               </div>
             </div>
 
             <div className="space-y-3">
               <div className="flex justify-between items-center text-[10px] font-black">
-                <span className="text-white/40 uppercase tracking-widest">System Stability</span>
+                <span className="text-white/40 uppercase tracking-widest">Health</span>
                 <span className="text-primary">99.9%</span>
               </div>
               <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">

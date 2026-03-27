@@ -133,9 +133,9 @@ const Dashboard = () => {
       {/* 1. Stats Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
         <StatCard title="Total Alerts" value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={stats.trends.activeAlerts} />
-        <StatCard title="Active Investigators" value={stats.investigators} icon={<MdOutlineSpeed />} link="/user-management" trend={stats.trends.investigators} />
-        <StatCard title="Reports" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={stats.trends.reportsSubmitted} />
-        <StatCard title="Organizations" value={`${stats.organizations} Units`} icon={<MdPublic />} link="/user-management" trend={stats.trends.organizations} />
+        <StatCard title="Active Members" value={stats.investigators} icon={<MdOutlineSpeed />} link="/admin/users" trend={stats.trends.investigators} />
+        <StatCard title="Nature Reports" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={stats.trends.reportsSubmitted} trendSuffix="%" />
+        <StatCard title="Community Groups" value={`${stats.organizations} Groups`} icon={<MdPublic />} link="/admin/users" trend={stats.trends.organizations} />
       </div>
 
       {/* 2. Map Section - The "Centerpiece" */}
@@ -148,7 +148,7 @@ const Dashboard = () => {
                 Live Map
               </h3>
             </div>
-            <p className="text-[10px] lg:text-xs font-bold text-muted-foreground uppercase tracking-widest pl-4">Real-time Environmental Monitoring</p>
+            <p className="text-[10px] lg:text-xs font-bold text-muted-foreground uppercase tracking-widest pl-4">Watching nature in real-time</p>
           </div>
           <Link to="/map" className="btn-outline glass px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest no-underline flex items-center gap-2 hover:bg-primary hover:text-white transition-all w-full md:w-auto text-center justify-center">
             View Full Map <MdChevronRight className="text-base" />
@@ -165,14 +165,14 @@ const Dashboard = () => {
               style={{ background: 'rgba(15,0,33,0.8)', backdropFilter: 'blur(12px)' }}>
               <div className="flex items-center gap-2 lg:gap-3">
                 <MdInsights className="text-primary-light text-lg lg:text-xl" />
-                <span className="text-[8px] lg:text-[10px] font-black text-white uppercase tracking-widest whitespace-nowrap">Smart Analysis</span>
+                <span className="text-[8px] lg:text-[10px] font-black text-white uppercase tracking-widest whitespace-nowrap">Explore</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 3. Operational Grid - Row 1: Alerts & Weather */}
+      {/* 3. Operational Section - Row 1: Alerts & Weather */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
         <div className="lg:col-span-8 flex flex-col">
           <div className="flex justify-between items-center mb-6 px-2">
@@ -204,7 +204,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* 4. Operational Grid - Row 2: Reports & Activity */}
+      {/* 4. Operational Section - Row 2: Reports & Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
         <div className="lg:col-span-8 flex flex-col">
           <div className="flex justify-between items-center mb-6 px-2">
@@ -236,7 +236,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* 5. Tactical Actions Card - Full Width or Floating */}
+      {/* 5. Quick Actions Section */}
       <div className="animate-on-scroll">
         <div className="p-6 lg:p-12 rounded-[2.5rem] lg:rounded-[3.5rem] bg-foreground text-white relative overflow-hidden shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12">
           <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none hidden lg:block">
@@ -251,7 +251,7 @@ const Dashboard = () => {
               <h4 className="text-xl lg:text-2xl font-black font-display tracking-tight m-0 uppercase lg:normal-case">Quick Actions</h4>
             </div>
             <p className="text-xs lg:text-sm text-white/60 font-medium m-0 leading-relaxed max-w-md mx-auto lg:mx-0">
-              Create reports and manage alerts to protect ecosystems worldwide.
+              Create reports and see alerts to help protect our planet.
             </p>
           </div>
 

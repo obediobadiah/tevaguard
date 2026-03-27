@@ -73,7 +73,7 @@ const Alerts = () => {
         setLoading(false);
       } catch (err) {
         console.error('Error fetching alerts:', err);
-        setError('Failed to load environmental alerts');
+        setError('Failed to load alerts');
         setLoading(false);
       }
     };
@@ -184,10 +184,10 @@ const Alerts = () => {
     try {
       await alertAPI.deleteAlert(alertToDelete);
       setAlerts(prev => prev.filter(a => a.id !== alertToDelete));
-      showToast("Threat vector decommissioned successfully.", "success");
+      showToast("Alert removed successfully.", "success");
     } catch (err) {
       console.error('Failed to delete alert', err);
-      showToast("Decommissioning failed: Threat remains active.", "error");
+      showToast("Failed to remove alert. Please try again.", "error");
     } finally {
       setIsDeleting(false);
       setAlertToDelete(null);
@@ -217,13 +217,12 @@ const Alerts = () => {
             </div>
           </div>
           <div className="text-center group">
-            <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight">Loading Alerts</h3>
+            <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight">Loading</h3>
             <div className="flex items-center justify-center gap-2 mt-2">
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0s' }}></span>
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0.2s' }}></span>
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0.4s' }}></span>
             </div>
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground mt-6 pl-1 opacity-50">Sector 7.4 Uplink Active</p>
           </div>
         </div>
       </div>
@@ -250,10 +249,10 @@ const Alerts = () => {
         <div>
           <div className="flex items-center gap-3 mb-3">
             <div className="w-1.5 h-6 lg:h-8 bg-error rounded-full"></div>
-            <p className="text-xs lg:text-sm font-black uppercase tracking-wider text-error">Environmental Threats</p>
+            <p className="text-xs lg:text-sm font-black uppercase tracking-wider text-error">Active Alerts</p>
           </div>
-          <h1 className="text-3xl lg:text-5xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">Active <span className="text-error italic">Alerts</span></h1>
-          <p className="text-muted-foreground mt-2 font-medium text-sm">Monitor and manage environmental threats in real-time</p>
+          <h1 className="text-3xl lg:text-5xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">Nature <span className="text-error italic">Alerts</span></h1>
+          <p className="text-muted-foreground mt-2 font-medium text-sm">See what's happening in nature right now</p>
         </div>
         <div className="flex gap-3 lg:gap-4 w-full lg:w-auto flex-col sm:flex-row">
           <button
@@ -268,7 +267,7 @@ const Alerts = () => {
               className="flex items-center justify-center gap-2 px-6 lg:px-8 py-3 lg:py-4 rounded-[1.5rem] lg:rounded-2xl bg-error text-white hover:bg-error-dark shadow-lg shadow-error/20 hover:shadow-xl hover:shadow-error/30 transition-all font-black text-xs uppercase tracking-wider group"
             >
               <MdAdd className="text-lg group-hover:rotate-90 transition-transform duration-500" />
-              Report Alert
+              New Alert
             </button>
           )}
         </div>
@@ -298,7 +297,7 @@ const Alerts = () => {
                     {stat.icon}
                   </div>
                   <div className="text-right">
-                    <p className="text-[9px] lg:text-[10px] font-black text-muted-foreground opacity-50 uppercase tracking-wider leading-none mb-1">Currently</p>
+                    <p className="text-[9px] lg:text-[10px] font-black text-muted-foreground opacity-50 uppercase tracking-wider leading-none mb-1">Status</p>
                     <p className={`text-lg lg:text-xl font-black ${stat.color}`}>{activeCount}</p>
                   </div>
                 </div>
@@ -377,7 +376,7 @@ const Alerts = () => {
               <option value="fire">Fire</option>
               <option value="deforestation">Deforestation</option>
               <option value="pollution">Pollution</option>
-              <option value="poaching">Wildlife</option>
+              <option value="poaching">Hunting / Poaching</option>
             </select>
 
             <select
@@ -386,8 +385,8 @@ const Alerts = () => {
               className="bg-slate-50 hover:bg-white border-none rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 focus:ring-2 focus:ring-error/30 text-xs lg:text-sm font-bold appearance-none cursor-pointer transition-all"
             >
               <option value="all">All Severity</option>
-              <option value="high">High Risk</option>
-              <option value="medium">Medium Risk</option>
+              <option value="high">Urgent</option>
+              <option value="medium">Medium</option>
               <option value="low">Low Risk</option>
             </select>
 
@@ -419,10 +418,10 @@ const Alerts = () => {
               onChange={(e) => setFilterVisibility(e.target.value)}
               className="bg-slate-50 hover:bg-white border-none rounded-[1.25rem] lg:rounded-xl py-3 lg:py-3.5 px-4 lg:px-5 focus:ring-2 focus:ring-error/30 text-xs lg:text-sm font-bold appearance-none cursor-pointer transition-all"
             >
-              <option value="all">Every Archive</option>
-              <option value="mine">My Intel</option>
-              <option value="public">Public Relay</option>
-              <option value="organization">My Organisation</option>
+              <option value="all">Search Filter</option>
+              <option value="mine">My Alerts</option>
+              <option value="public">Public</option>
+              <option value="organization">My Organization</option>
             </select>
 
             <button
@@ -443,7 +442,7 @@ const Alerts = () => {
             <MdNotificationsActive className="text-4xl text-muted-foreground/30 relative z-10" />
           </div>
           <h3 className="text-xl lg:text-2xl font-black uppercase tracking-widest text-foreground m-0">No Alerts Found</h3>
-          <p className="text-muted-foreground mt-3 font-medium text-sm lg:text-base italic">No alerts match your search and filter criteria.</p>
+          <p className="text-muted-foreground mt-3 font-medium text-sm lg:text-base italic">We couldn't find any alerts matching your search.</p>
         </div>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-10 animate-visible" style={{ animationDelay: '0.3s' }}>
@@ -467,7 +466,7 @@ const Alerts = () => {
                 </h3>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <MdLocationOn className="text-primary text-xl" />
-                  <span className="text-[10px] lg:text-[11px] font-black uppercase tracking-widest">{alert.region || alert.location_name || 'Unknown Location'}</span>
+                  <span className="text-[10px] lg:text-[11px] font-black uppercase tracking-widest">{alert.region || alert.location_name || 'Location Unknown'}</span>
                 </div>
               </div>
 
@@ -482,11 +481,11 @@ const Alerts = () => {
 
                 <div className="space-y-4 pt-8 border-t border-border/50">
                   <div className="flex items-center justify-between text-[9px] lg:text-[10px] font-black uppercase tracking-[0.2em]">
-                    <span className="text-muted-foreground opacity-50">Reported On</span>
+                    <span className="text-muted-foreground opacity-50">Source</span>
                     <span className="text-foreground">{alert.source}</span>
                   </div>
                   <div className="flex items-center justify-between text-[9px] lg:text-[10px] font-black uppercase tracking-[0.2em]">
-                    <span className="text-muted-foreground opacity-50">Impact Stamp</span>
+                    <span className="text-muted-foreground opacity-50">Time</span>
                     <span className="text-foreground">{new Date(alert.timestamp).toLocaleTimeString()}</span>
                   </div>
                 </div>
@@ -505,14 +504,14 @@ const Alerts = () => {
                       <button
                         onClick={(e) => { e.stopPropagation(); handleEditAlert(alert.id); }}
                         className="h-10 lg:h-12 bg-white rounded-xl lg:rounded-2xl border border-border/50 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all shadow-sm active:scale-90"
-                        title="Calibrate"
+                        title="Edit Alert"
                       >
                         <MdEdit className="text-xl" />
                       </button>
                       <button
                         onClick={(e) => { e.stopPropagation(); handleDeleteAlert(alert.id); }}
                         className="h-10 lg:h-12 bg-white rounded-xl lg:rounded-2xl border border-border/50 flex items-center justify-center text-error hover:bg-error hover:text-white transition-all shadow-sm active:scale-90"
-                        title="Decommission"
+                        title="Remove Alert"
                       >
                         <MdDelete className="text-xl" />
                       </button>
@@ -530,10 +529,10 @@ const Alerts = () => {
               <thead>
                 <tr className="bg-slate-50 border-b border-border/10">
                   <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Alert Type</th>
-                  <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Risk Status</th>
-                  <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Geospatial Locator</th>
+                  <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Priority</th>
+                  <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Location</th>
                   <th className="px-8 lg:px-12 py-8 text-left text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Status</th>
-                  <th className="px-8 lg:px-12 py-8 text-right text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Command</th>
+                  <th className="px-8 lg:px-12 py-8 text-right text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-50">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/10">
@@ -545,8 +544,8 @@ const Alerts = () => {
                           {getAlertTypeIcon(alert.type)}
                         </div>
                         <div>
-                          <div className="text-sm lg:text-base font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors">{alert.type} Breach</div>
-                          <div className="text-[9px] lg:text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 opacity-50">{alert.source} Relay</div>
+                          <div className="text-sm lg:text-base font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors">{alert.type} Alert</div>
+                          <div className="text-[9px] lg:text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 opacity-50">{alert.source}</div>
                         </div>
                       </div>
                     </td>
@@ -558,7 +557,7 @@ const Alerts = () => {
                             alert.severity === 'medium' ? 'bg-warning shadow-[0_0_10px_rgba(255,152,0,0.5)]' :
                               'bg-info shadow-[0_0_10px_rgba(33,150,243,0.5)]'
                             }`}></div>
-                          {alert.severity} Risk
+                          {alert.severity} Priority
                         </span>
                         <div className="h-1 w-20 bg-slate-100 rounded-full overflow-hidden">
                           <div className={`h-full ${alert.severity === 'high' ? 'bg-error w-full' : alert.severity === 'medium' ? 'bg-warning w-2/3' : 'bg-info w-1/3'
@@ -569,7 +568,7 @@ const Alerts = () => {
                     <td className="px-8 lg:px-12 py-8 whitespace-nowrap">
                       <div className="flex items-center gap-3 text-muted-foreground group-hover:text-foreground transition-colors">
                         <MdLocationOn className="text-primary text-xl" />
-                        <span className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em]">{alert.region || alert.location_name || 'Unknown Location'}</span>
+                        <span className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em]">{alert.region || alert.location_name || 'Location Unknown'}</span>
                       </div>
                     </td>
                     <td className="px-8 lg:px-12 py-8 whitespace-nowrap">
@@ -583,14 +582,14 @@ const Alerts = () => {
                             <button
                               onClick={(e) => { e.stopPropagation(); handleEditAlert(alert.id); }}
                               className="w-10 h-10 lg:w-11 lg:h-11 bg-white shadow-lg rounded-xl flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all active:scale-90 border border-border/20"
-                              title="Calibrate"
+                              title="Edit"
                             >
                               <MdEdit className="text-lg lg:text-xl" />
                             </button>
                             <button
                               onClick={(e) => { e.stopPropagation(); handleDeleteAlert(alert.id); }}
                               className="w-10 h-10 lg:w-11 lg:h-11 bg-white shadow-lg rounded-xl flex items-center justify-center text-error hover:bg-error hover:text-white transition-all active:scale-90 border border-border/20"
-                              title="Decommission"
+                              title="Delete"
                             >
                               <MdDelete className="text-lg lg:text-xl" />
                             </button>
@@ -627,21 +626,21 @@ const Alerts = () => {
           <div className="text-center lg:text-left flex-1">
             <div className="flex items-center justify-center lg:justify-start gap-3 mb-4 opacity-50">
               <div className="w-1 h-3 bg-primary rounded-full"></div>
-              <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white">Advanced Telemetry</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white">Live Status</span>
             </div>
-            <h4 className="text-2xl lg:text-4xl font-black font-display text-white mb-4 uppercase tracking-tight">Quick <span className="text-primary italic">Actions</span></h4>
-            <p className="text-sm lg:text-lg text-white/40 font-medium leading-relaxed m-0 max-w-2xl italic">
-              "Sentinel-core cross-references 12.4M ecosystem identifiers per cycle. All threat declarations undergo triple-vector verification before global escalation to regional field units."
+            <h4 className="text-2xl lg:text-4xl font-black font-display text-white mb-4 uppercase tracking-tight">System <span className="text-primary italic">Status</span></h4>
+            <p className="text-white/80 text-sm lg:text-lg m-0">
+              Everything is running smoothly. We are watching nature 24/7.
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
             <div className="bg-white/5 border border-white/10 px-8 py-6 rounded-[1.5rem] lg:rounded-[2rem] text-center min-w-[160px]">
-              <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Grid Uptime</p>
-              <p className="text-2xl font-black font-display text-white m-0 tracking-tight">99.99%</p>
+              <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">System Uptime</p>
+              <p className="text-2xl font-black font-display text-white m-0 tracking-tight">99.9%</p>
             </div>
             <button className="btn-premium px-12 py-4 lg:py-5 rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.4em] shadow-xl shadow-primary/40 whitespace-nowrap ring-4 ring-primary/20">
-              Uplink Terminal
+              Dashboard
             </button>
           </div>
         </div>
@@ -656,9 +655,9 @@ const Alerts = () => {
             </div>
 
             <div className="text-center space-y-3">
-              <h3 className="text-2xl font-black uppercase tracking-tight text-foreground">Decommission Protocol</h3>
+              <h3 className="text-2xl font-black uppercase tracking-tight text-foreground">Delete Alert</h3>
               <p className="text-sm font-medium text-muted-foreground leading-relaxed">
-                You are about to execute a <span className="text-error font-extrabold uppercase underline">Full Purge</span> of this threat vector from the regional uplink. This action is terminal and non-reversible.
+                Are you sure you want to <span className="text-error font-extrabold uppercase underline">permanently delete</span> this alert? This action cannot be undone.
               </p>
             </div>
 
@@ -667,13 +666,13 @@ const Alerts = () => {
                 onClick={() => { setIsDeleting(false); setAlertToDelete(null); }}
                 className="py-5 rounded-2xl border border-border/50 text-[11px] font-black uppercase tracking-[0.3em] hover:bg-slate-50 transition-all active:scale-95"
               >
-                Abort
+                Cancel
               </button>
               <button
                 onClick={confirmDelete}
                 className="py-5 rounded-2xl bg-error text-white text-[11px] font-black uppercase tracking-[0.3em] shadow-2xl shadow-error/20 hover:bg-error-dark transition-all active:scale-95 ring-4 ring-error/10"
               >
-                Execute Purge
+                Delete Alert
               </button>
             </div>
           </div>
