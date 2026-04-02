@@ -1,134 +1,213 @@
 <!DOCTYPE html>
 <html>
-
 <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>High Severity Alert Notification</title>
   <style>
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       background-color: #0c0a09;
-      color: #ffffff;
-      padding: 40px;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
     }
-
-    .alert-box {
+    .wrapper {
+      width: 100%;
+      table-layout: fixed;
+      background-color: #0c0a09;
+      padding-bottom: 40px;
+    }
+    .container {
       max-width: 600px;
-      margin: 0 auto;
-      background: #1c1917;
-      border: 1px solid #78716c;
-      border-radius: 12px;
+      margin: 40px auto;
+      background-color: #111111;
+      border-radius: 24px;
       overflow: hidden;
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+      border: 1px solid #333333;
     }
-
     .header {
-      background: #dc2626;
-      padding: 20px;
+      background-color: #d94a38;
+      padding: 40px 20px;
       text-align: center;
+    }
+    .logo-container {
+      width: 70px;
+      height: 70px;
+      background-color: #ffffff;
+      border-radius: 20px;
+      margin: 0 auto 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+    .logo-img {
+      width: 45px;
+      height: 45px;
+    }
+    .brand-name {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.2em;
+      margin-top: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    .content {
+      padding: 40px;
+      color: #e2e8f0;
+    }
+    .content h2 {
+      margin-top: 0;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+    .intel-grid {
+      background-color: #1a1a1a;
+      border: 1px solid #333333;
+      border-radius: 20px;
+      margin: 30px 0;
+      padding: 24px;
+    }
+    .intel-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #333333;
+    }
+    .intel-item:last-child {
+      border-bottom: none;
+    }
+    .intel-row {
+      display: table;
+      width: 100%;
+    }
+    .intel-cell {
+      display: table-cell;
+      width: 50%;
+      vertical-align: top;
+      padding-bottom: 15px;
+    }
+    .intel-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+    .intel-value {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .severity-badge {
+      color: #d94a38;
       font-weight: 900;
     }
-
-    .content {
-      padding: 30px;
-    }
-
-    .intel-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 15px;
-      margin-bottom: 25px;
-      background: #292524;
-      padding: 20px;
-      border-radius: 8px;
-    }
-
-    .label {
-      font-size: 10px;
-      color: #a8a29e;
-      font-weight: 800;
-      text-transform: uppercase;
-    }
-
-    .value {
-      font-size: 14px;
-      color: #fafaf9;
-      font-weight: 600;
-    }
-
     .desc-box {
-      border-left: 3px solid #dc2626;
-      padding-left: 15px;
-      margin: 20px 0;
-      font-size: 14px;
+      border-left: 4px solid #d94a38;
+      padding: 15px 15px 15px 25px;
+      background-color: #1a1a1a;
+      border-radius: 4px 16px 16px 4px;
+      margin: 30px 0;
+      font-size: 15px;
       line-height: 1.6;
-      color: #d6d3d1;
+      color: #cbd5e1;
+      font-style: italic;
     }
-
+    .btn-container {
+      text-align: center;
+      margin-top: 40px;
+    }
     .btn {
       display: inline-block;
-      background: #ffffff;
+      padding: 16px 32px;
+      background-color: #ffffff;
       color: #000000;
-      padding: 12px 25px;
-      border-radius: 6px;
       text-decoration: none;
-      font-weight: 800;
-      font-size: 12px;
+      border-radius: 16px;
+      font-weight: 900;
+      font-size: 13px;
       text-transform: uppercase;
-      margin-top: 10px;
+      letter-spacing: 0.1em;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
     }
-
     .footer {
-      background: #141210;
-      padding: 15px;
+      padding: 30px;
       text-align: center;
       font-size: 11px;
-      color: #57534e;
-      border-top: 1px solid #292524;
+      color: #4b5563;
+      border-top: 1px solid #1f2937;
     }
   </style>
 </head>
-
 <body>
-  <div class="alert-box">
-    <div class="header" style="color: #ffffff;">🚨 High Severity Alert Detected</div>
-    <div class="content">
-      <p style="margin-top: 0; color: #ffffff;">Personnel <strong>{{to_name}}</strong>, a new high-impact intelligence
-        event has been registered in the TevaGuard theater.</p>
-
-      <div class="intel-grid">
-        <div>
-          <div class="label">Threat Type</div>
-          <div class="value">{{alert_type}}</div>
+  <div class="wrapper">
+    <div class="container">
+      <div class="header">
+        <h1 class="brand-name">🚨 SENTINEL-CORE BROADCAST</h1>
+        <div class="status-badge">HIGH SEVERITY BREACH</div>
+      </div>
+      
+      <div class="content">
+        <h2>Personnel Intelligence Alert</h2>
+        <p>A new high-severity environmental event has been registered within your assigned theater of operations. Immediate situation awareness is advised.</p>
+        
+        <div class="intel-grid">
+          <div class="intel-row">
+            <div class="intel-cell">
+              <div class="intel-label">Intelligence Type</div>
+              <div class="intel-value">{{alert_type}}</div>
+            </div>
+            <div class="intel-cell">
+              <div class="intel-label">Threat Severity</div>
+              <div class="intel-value severity-badge">{{severity}}</div>
+            </div>
+          </div>
+          <div class="intel-row" style="margin-top: 15px;">
+            <div class="intel-cell">
+              <div class="intel-label">Theater Location</div>
+              <div class="intel-value">{{location}}</div>
+            </div>
+            <div class="intel-cell">
+              <div class="intel-label">Timestamp (UTC)</div>
+              <div class="intel-value">{{timestamp}}</div>
+            </div>
+          </div>
         </div>
-        <div>
-          <div class="label">Severity Level</div>
-          <div class="value" style="color: #ef4444;">{{severity}}</div>
+        
+        <div class="intel-label" style="margin-bottom: 10px;">Operational Briefing</div>
+        <div class="desc-box">
+          "{{description}}"
         </div>
-        <div>
-          <div class="label">Primary Location</div>
-          <div class="value">{{location}}</div>
-        </div>
-        <div>
-          <div class="label">Timestamp (UTC)</div>
-          <div class="value">{{timestamp}}</div>
+        
+        <div class="btn-container">
+          <a href="{{view_link}}" class="btn">Assess Intelligence Dashboard</a>
         </div>
       </div>
-
-      <div class="label">Operational Description</div>
-      <div class="desc-box italic">
-        "{{description}}"
+      
+      <div class="footer">
+        &copy; 2026 Sentinel-Core Operations Unit. All Broadcasts Encrypted.<br>
+        Watching Over Nature. Strategic Intelligence Protocol active.
       </div>
-
-      <div style="text-align: center;">
-        <a href="{{view_link}}" class="btn">Access Intelligence Platform</a>
-      </div>
-    </div>
-    <div class="footer">
-      Sovereign Intelligence Unit • TEVAGUARD Operations Center<br>
-      © 2026 Advanced Planetary Surveillance
     </div>
   </div>
 </body>
-
 </html>

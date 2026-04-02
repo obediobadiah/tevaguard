@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Create an axios instance with default config
 const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8080',
+  baseURL: process.env.REACT_APP_API_URL || '',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -38,7 +38,7 @@ export const authAPI = {
   login: (formData) => {
     // For login, we need to use form data and set the correct content type
     return axios.post('/api/auth/login', formData, {
-      baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8080',
+      baseURL: process.env.REACT_APP_API_URL || '',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
@@ -62,6 +62,7 @@ export const geographyAPI = {
 // User Management APIs (Admin)
 export const userAPI = {
   getUsers: () => api.get('/api/users/'),
+  getUser: (id) => api.get(`/api/users/${id}`),
   updateStatus: (id, statusData) => api.put(`/api/users/${id}/status`, statusData),
   deleteUser: (id) => api.delete(`/api/users/${id}`),
 };

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, validator
 from typing import Optional, List
 from datetime import datetime
 
@@ -44,6 +44,12 @@ class User(UserBase):
     report_count: Optional[int] = 0
     country_name: Optional[str] = None  # Resolved from relationship
 
+    @validator("topics_interested", pre=True)
+    def split_topics(cls, v):
+        if isinstance(v, str):
+            return v.split(",") if v else []
+        return v
+
     class Config:
         orm_mode = True
 
@@ -59,6 +65,13 @@ class UserStatusUpdate(BaseModel):
     password: Optional[str] = Field(None, min_length=8)
     current_password: Optional[str] = None
     country_id: Optional[int] = None
+    sector: Optional[str] = None
+    job_title: Optional[str] = None
+    state_province: Optional[str] = None
+    preferred_language: Optional[str] = None
+    usage_type: Optional[str] = None
+    receive_updates: Optional[bool] = None
+    test_features: Optional[bool] = None
 
 class Token(BaseModel):
     access_token: str

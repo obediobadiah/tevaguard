@@ -162,6 +162,21 @@ async def update_user_status(
     if status_update.password is not None:
         target.hashed_password = get_password_hash(status_update.password)
 
+    if status_update.sector is not None:
+        target.sector = status_update.sector
+    if status_update.job_title is not None:
+        target.job_title = status_update.job_title
+    if status_update.state_province is not None:
+        target.state_province = status_update.state_province
+    if status_update.preferred_language is not None:
+        target.preferred_language = status_update.preferred_language
+    if status_update.usage_type is not None:
+        target.usage_type = status_update.usage_type
+    if status_update.receive_updates is not None:
+        target.receive_updates = status_update.receive_updates
+    if status_update.test_features is not None:
+        target.test_features = status_update.test_features
+
     update_data = status_update.dict(exclude_unset=True)
     if "country_id" in update_data:
         target.country_id = update_data["country_id"]
@@ -173,6 +188,24 @@ async def update_user_status(
     if was_pending and target.is_approved:
         send_email_to_user_approved(target)
 
+    return target
+
+
+@router.get("/{user_id}", response_model=User)
+async def get_user_detail(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: UserModel = Security(get_current_active_user, scopes=["admin"]),
+):
+    """Retrieve detailed personnel dossier for a specific user (Admin Restricted)"""
+    target = db.query(UserModel).filter(UserModel.id == user_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Resolve country name if exists
+    if target.country:
+        setattr(target, 'country_name', target.country.name)
+        
     return target
 
 

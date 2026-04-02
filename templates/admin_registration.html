@@ -1,44 +1,190 @@
-<div style="font-family: sans-serif; background-color: #f4f4f4; padding: 20px;">
-  <div
-    style="max-width: 600px; margin: 0 auto; background: #fff; border-radius: 8px; overflow: hidden; border: 1px solid #ddd;">
-    <div style="background: #0f172a; padding: 20px; text-align: center;">
-      <h1 style="color: #3b82f6; margin: 0; font-size: 24px;">TEVA<span style="color: #fff;">GUARD</span></h1>
-      <p style="color: #64748b; margin: 5px 0 0 0; text-transform: uppercase; letter-spacing: 2px; font-size: 10px;">
-        Security Intelligence Alert</p>
-    </div>
-    <div style="padding: 30px;">
-      <h2 style="color: #1e293b;">New Intelligence Roster Request</h2>
-      <p>A new investigator has registered for access to the platform. <strong>Administrative clearance is
-          required.</strong></p>
-
-      <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-        <tr>
-          <td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold;">Full Name</td>
-          <td style="padding: 10px; border-bottom: 1px solid #eee;">{{full_name}}</td>
-        </tr>
-        <tr>
-          <td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold;">Organization</td>
-          <td style="padding: 10px; border-bottom: 1px solid #eee;">{{organization}}</td>
-        </tr>
-        <tr>
-          <td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold;">Request Reason</td>
-          <td style="padding: 10px; border-bottom: 1px solid #eee;">{{reason}}</td>
-        </tr>
-        <tr>
-          <td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold;">Email</td>
-          <td style="padding: 10px; border-bottom: 1px solid #eee;">{{email}}</td>
-        </tr>
-      </table>
-
-      <div style="text-align: center; margin-top: 30px;">
-        <a href="http://localhost:3000/admin/users"
-          style="background: #3b82f6; color: #fff; padding: 12px 25px; border-radius: 6px; text-decoration: none; font-weight: bold;">Review
-          Clearance Request</a>
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personnel Registration Request</title>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrapper {
+      width: 100%;
+      table-layout: fixed;
+      background-color: #f8fafc;
+      padding-bottom: 40px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background-color: #ffffff;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      border: 1px solid #e2e8f0;
+    }
+    .header {
+      background-color: #0f172a;
+      padding: 40px 20px;
+      text-align: center;
+    }
+    .logo-container {
+      width: 70px;
+      height: 70px;
+      background-color: #ffffff;
+      border-radius: 20px;
+      margin: 0 auto 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      box-shadow: 0 10px 15px -3px rgba(82, 133, 64, 0.2);
+    }
+    .logo-img {
+      width: 45px;
+      height: 45px;
+    }
+    .brand-name {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+    .brand-accent {
+      color: #528540;
+      font-style: italic;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      background-color: #528540;
+      color: #ffffff;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 10px;
+    }
+    .content {
+      padding: 40px;
+      color: #1e293b;
+    }
+    .content h2 {
+      margin-top: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #0f172a;
+    }
+    .content p {
+      font-size: 15px;
+      line-height: 1.6;
+      color: #475569;
+    }
+    .intel-grid {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      margin: 30px 0;
+      padding: 24px;
+    }
+    .intel-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .intel-item:last-child {
+      border-bottom: none;
+    }
+    .intel-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+    .intel-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .btn-container {
+      text-align: center;
+      margin-top: 40px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 16px 32px;
+      background-color: #528540;
+      color: #ffffff;
+      text-decoration: none;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      box-shadow: 0 10px 15px -3px rgba(82, 133, 64, 0.3);
+    }
+    .footer {
+      padding: 30px;
+      text-align: center;
+      font-size: 11px;
+      color: #94a3b8;
+      border-top: 1px solid #f1f5f9;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="container">
+      <div class="header">
+        <div class="logo-container">
+          <img src="{{frontend_url}}/images/tevaguard-logo.svg" alt="TevaGuard" class="logo-img">
+        </div>
+        <h1 class="brand-name">TEVA<span class="brand-accent">GUARD</span></h1>
+        <div class="status-badge">Sentinel-Core Notification</div>
+      </div>
+      
+      <div class="content">
+        <h2>Personnel Registration Request</h2>
+        <p>A new applicant has submitted a request for access to the TevaGuard Intelligence Network. Administrative vetting is required to proceed with clearance.</p>
+        
+        <div class="intel-grid">
+          <div class="intel-item">
+            <div class="intel-label">Identity Handle</div>
+            <div class="intel-value">{{full_name}}</div>
+          </div>
+          <div class="intel-item">
+            <div class="intel-label">Agency / Organization</div>
+            <div class="intel-value">{{organization}}</div>
+          </div>
+          <div class="intel-item">
+            <div class="intel-label">Operational Intent</div>
+            <div class="intel-value">{{reason}}</div>
+          </div>
+          <div class="intel-item">
+            <div class="intel-label">Verification Channel</div>
+            <div class="intel-value">{{email}}</div>
+          </div>
+        </div>
+        
+        <div class="btn-container">
+          <a href="{{frontend_url}}/admin/users/{{user_id}}" class="btn">Initiate Vetting Protocol</a>
+        </div>
+      </div>
+      
+      <div class="footer">
+        &copy; 2026 TevaGuard Planetary Defense. Proprietary Intelligence Data.<br>
+        This communication is intended for authorized Administrative Personnel only.
       </div>
     </div>
-    <div
-      style="background: #f8fafc; padding: 15px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #eee;">
-      © 2026 TevaGuard Intelligence Systems. Confidential Internal Comms.
-    </div>
   </div>
-</div>
+</body>
+</html>
