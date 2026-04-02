@@ -17,6 +17,9 @@ class ProtectedAreaBase(BaseModel):
     
     # Ecosystem types as a comma-separated string
     ecosystem_types: Optional[str] = Field(None, description="Comma-separated list of ecosystem types")
+    
+    # Country scoping
+    country_id: Optional[int] = Field(None, description="The ID of the country this area belongs to")
 
 # Schema for creating a new protected area
 class ProtectedAreaCreate(ProtectedAreaBase):
@@ -33,6 +36,7 @@ class ProtectedAreaUpdate(BaseModel):
     status: Optional[str] = None
     boundaries: Optional[Dict[str, Any]] = None
     ecosystem_types: Optional[str] = None
+    country_id: Optional[int] = None
 
 # Schema for protected area in responses
 class ProtectedArea(ProtectedAreaBase):

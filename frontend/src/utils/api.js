@@ -47,6 +47,16 @@ export const authAPI = {
   register: (userData) => api.post('/api/auth/register', userData),
   getProfile: () => api.get('/api/users/me'),
   updateProfile: (userData) => api.put('/api/users/me', userData),
+  updateBaseCountry: (data) => api.patch('/api/users/me/country', null, { params: { country_id: data.country_id } }),
+};
+
+// Geography APIs
+export const geographyAPI = {
+  getCountries: (activeOnly = true) => api.get('/api/geography/countries', { params: { active_only: activeOnly } }),
+  getCountry: (id) => api.get(`/api/geography/countries/${id}`),
+  getProvinces: (countryId) => api.get('/api/geography/provinces', { params: { country_id: countryId } }),
+  getProvince: (id) => api.get(`/api/geography/provinces/${id}`),
+  updateCountry: (id, countryData) => api.put(`/api/geography/countries/${id}`, countryData),
 };
 
 // User Management APIs (Admin)
@@ -77,7 +87,7 @@ export const mapAPI = {
 export const reportAPI = {
   getReportTemplates: () => api.get('/api/reports'),
   generateReport: (reportData) => api.post('/api/reports', reportData),
-  listReports: () => api.get('/api/reports/list'),
+  listReports: (params) => api.get('/api/reports/list', { params }),
   getReport: (id) => api.get(`/api/reports/${id}`),
   updateReport: (id, reportData) => api.put(`/api/reports/${id}`, reportData),
   getStatistics: (params) => api.get('/api/reports/statistics', { params }),
@@ -90,7 +100,7 @@ export const protectedAreaAPI = {
   createProtectedArea: (areaData) => api.post('/api/protected-areas/', areaData),
   updateProtectedArea: (id, areaData) => api.put(`/api/protected-areas/${id}`, areaData),
   deleteProtectedArea: (id) => api.delete(`/api/protected-areas/${id}`),
-  getGeoJSON: () => api.get('/api/protected-areas/geojson/all'),
+  getGeoJSON: (params) => api.get('/api/protected-areas/geojson/all', { params }),
 };
 
 // Dashboard APIs

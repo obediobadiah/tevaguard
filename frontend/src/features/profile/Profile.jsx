@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
-import { authAPI } from '../../utils/api';
+import { authAPI, geographyAPI } from '../../utils/api';
 import { 
   MdPerson, 
   MdEmail, 
@@ -16,14 +16,20 @@ import {
   MdEdit,
   MdSave,
   MdCancel,
-  MdLock
+  MdLock,
+  MdPublic,
+  MdCheckCircle
 } from 'react-icons/md';
 
 const Profile = () => {
-  const { currentUser, updateProfile } = useAuth();
+  const { currentUser, updateProfile, userCountry, switchCountry } = useAuth();
   const { showToast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [countries, setCountries] = useState([]);
+  const [selectedCountryId, setSelectedCountryId] = useState('');
+  const [isSwitchingCountry, setIsSwitchingCountry] = useState(false);
+  const [countrySearch, setCountrySearch] = useState('');
   const [formData, setFormData] = useState({
     full_name: '',
     email: '',
@@ -46,6 +52,14 @@ const Profile = () => {
         current_password: ''
       });
     }
+    // Load countries for the switcher
+    const loadCountries = async () => {
+      try {
+        const res = await geographyAPI.getCountries();
+        setCountries(res.data || []);
+      } catch (e) { /* ignore */ }
+    };
+    loadCountries();
   }, [currentUser]);
 
   if (!currentUser) return null;
@@ -92,6 +106,21 @@ const Profile = () => {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleCountrySwitch = async () => {
+    if (!selectedCountryId) return;
+    const chosen = countries.find(c => c.id === parseInt(selectedCountryId));
+    if (!chosen) return;
+    setIsSwitchingCountry(true);
+    const result = await switchCountry(chosen.id, chosen.name);
+    if (result.success) {
+      showToast(`Base country changed to ${chosen.name}. Your alerts and reports are now filtered for this country.`, 'success');
+      setSelectedCountryId('');
+    } else {
+      showToast(result.error || 'Failed to switch country.', 'error');
+    }
+    setIsSwitchingCountry(false);
   };
 
   const initials = currentUser.full_name?.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) || 'TU';
@@ -363,7 +392,57 @@ const Profile = () => {
               </div>
             </div>
 
-            {/* Security / Activity Placeholder */}
+            {/* Base Country Switcher Card */}
+          <div className="glass-card border-white/40 shadow-xl overflow-hidden">
+            <div className="px-8 py-6 border-b border-border/50 bg-muted/30">
+              <h3 className="text-xs font-black uppercase tracking-widest text-foreground flex items-center gap-3">
+                <MdPublic className="text-lg text-primary" /> Base Country
+              </h3>
+            </div>
+            <div className="p-8 space-y-6">
+              <div className="flex items-center gap-4 p-4 rounded-2xl bg-primary/5 border border-primary/20">
+                <MdPublic className="text-2xl text-primary" />
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Current Base Country</p>
+                  <p className="text-lg font-black text-foreground">{userCountry?.name || 'Not set'}</p>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+                Your base country determines which alerts and reports you see by default. You can switch anytime.
+              </p>
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  placeholder="Search country..."
+                  value={countrySearch}
+                  onChange={e => setCountrySearch(e.target.value)}
+                  className="w-full bg-slate-50 border-none rounded-xl py-3 px-4 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all"
+                />
+                <select
+                  value={selectedCountryId}
+                  onChange={e => setSelectedCountryId(e.target.value)}
+                  className="w-full bg-slate-50 border-none rounded-xl py-3 px-4 focus:ring-4 focus:ring-primary/10 text-sm font-bold appearance-none cursor-pointer transition-all"
+                  size={5}
+                >
+                  <option value="">— Select a country —</option>
+                  {countries
+                    .filter(c => c.name.toLowerCase().includes(countrySearch.toLowerCase()))
+                    .map(c => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                </select>
+                <button
+                  onClick={handleCountrySwitch}
+                  disabled={!selectedCountryId || isSwitchingCountry}
+                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary text-white text-[11px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:opacity-90 transition-all active:scale-95 disabled:opacity-40"
+                >
+                  {isSwitchingCountry ? 'Switching...' : <><MdCheckCircle className="text-lg" /> Set as Base Country</>}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Security / Activity Placeholder */}
             <div className="glass-card border-white/40 shadow-xl overflow-hidden">
               <div className="px-8 py-6 border-b border-border/50 bg-muted/30">
                 <h3 className="text-xs font-black uppercase tracking-widest text-foreground flex items-center gap-3">

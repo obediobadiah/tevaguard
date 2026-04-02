@@ -15,9 +15,28 @@ from services.auth import (
 router = APIRouter(prefix="/api/users", tags=["users"])
 
 
+@router.patch("/me/country", response_model=User)
+async def update_my_country(
+    country_id: int,
+    db: Session = Depends(get_db),
+    current_user: UserModel = Depends(get_current_active_user),
+):
+    """Let a user change their base country (affects which alerts/reports they see by default)."""
+    from models.geography import Country
+    country = db.query(Country).filter(Country.id == country_id).first()
+    if not country:
+        raise HTTPException(status_code=404, detail="Country not found")
+    current_user.country_id = country_id
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
 @router.get("/me", response_model=User)
 async def get_my_profile(current_user: UserModel = Depends(get_current_active_user)):
-    """Return the profile of the currently logged-in user."""
+    """Return the profile of the currently logged-in user, including their country name."""
+    if current_user.country and not hasattr(current_user, '_country_name_set'):
+        setattr(current_user, 'country_name', current_user.country.name)
     return current_user
 
 
@@ -46,6 +65,10 @@ async def update_my_profile(
         )
     if profile_update.reason is not None:
         current_user.reason = profile_update.reason
+    
+    update_data = profile_update.dict(exclude_unset=True)
+    if "country_id" in update_data:
+        current_user.country_id = update_data["country_id"]
 
     # Password calibration requires verification of current credentials
     # If the user provides a current password OR is trying to change their password, we perform security verification
@@ -138,6 +161,10 @@ async def update_user_status(
         target.email = status_update.email
     if status_update.password is not None:
         target.hashed_password = get_password_hash(status_update.password)
+
+    update_data = status_update.dict(exclude_unset=True)
+    if "country_id" in update_data:
+        target.country_id = update_data["country_id"]
 
     db.commit()
     db.refresh(target)

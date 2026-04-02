@@ -188,11 +188,26 @@ async def generate_report(
 
 @router.get("/list")
 async def list_reports(
+    country_id: Optional[int] = None,
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user),
 ):
-    """Get a list of reports based on RBAC visibility."""
+    """Get a list of reports based on RBAC visibility and country scope."""
     query = db.query(ReportModel)
+
+    # ── COUNTRY SCOPING ─────────────────────────────────────────────────
+    # All users are now scoped to their theater by default.
+    effective_country = country_id
+    
+    if current_user.role != "admin":
+        effective_country = current_user.country_id
+    
+    if effective_country is not None and effective_country != 0:
+        query = query.filter(ReportModel.country_id == effective_country)
+    elif current_user.role != "admin" and effective_country is None:
+        # Mandatory Scoping: No country = No data access
+        query = query.filter(ReportModel.country_id == -1)
+    # ────────────────────────────────────────────────────────────────────
 
     # 1. RBAC Visibility Layer
     if current_user.role == "observer":
@@ -232,11 +247,20 @@ async def list_reports(
 async def get_statistics(
     time_period: str = "last_month",
     area_id: Optional[int] = None,
+    country_id: Optional[int] = None,
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user),
 ):
-    """Get environmental statistics for reporting (Blocked for Unapproved/Inactive via dependency)."""
+    """Get environmental statistics for reporting, optionally scoped by country."""
     now = datetime.utcnow()
+    
+    # ── COUNTRY SCOPING ─────────────────────────────────────────────────
+    # All users are now scoped to their theater by default.
+    if current_user.role != "admin":
+        country_id = current_user.country_id
+    elif country_id is None:
+        country_id = current_user.country_id
+    # ────────────────────────────────────────────────────────────────────
 
     # Calculate time period
     if time_period == "last_week":
@@ -250,6 +274,9 @@ async def get_statistics(
 
     # 1. Archive Strength (Total Reports Accessible)
     report_query = db.query(ReportModel)
+    if country_id:
+        report_query = report_query.filter(ReportModel.country_id == country_id)
+        
     if current_user.role != "admin":
         from sqlalchemy import or_
         org_clause = (
@@ -278,6 +305,9 @@ async def get_statistics(
 
     # 2. Security Coverage (Unique Sectors/Regions with Alerts)
     alert_query = db.query(AlertModel).filter(AlertModel.timestamp >= start_date)
+    if country_id:
+        alert_query = alert_query.filter(AlertModel.country_id == country_id)
+        
     if current_user.role != "admin":
         from sqlalchemy import or_
         a_org_clause = (

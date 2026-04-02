@@ -19,6 +19,7 @@ import AlertDetails from './features/alerts/AlertDetails.jsx';
 import Education from './features/education/Education.jsx';
 import Profile from './features/profile/Profile.jsx';
 import UserManagement from './pages/admin/UserManagement.jsx';
+import CountryManagement from './pages/admin/CountryManagement.jsx';
 import Activities from './pages/Activities.jsx';
 
 // Layouts
@@ -218,6 +219,17 @@ function AppRoutes() {
           <AdminRoute>
             <DashboardLayout>
               <UserManagement />
+            </DashboardLayout>
+          </AdminRoute>
+        }
+      />
+
+      <Route
+        path="/admin/countries"
+        element={
+          <AdminRoute>
+            <DashboardLayout>
+              <CountryManagement />
             </DashboardLayout>
           </AdminRoute>
         }

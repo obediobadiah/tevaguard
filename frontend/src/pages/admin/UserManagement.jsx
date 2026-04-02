@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { userAPI } from '../../utils/api';
+import { userAPI, geographyAPI } from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 import {
   MdCheckCircle,
@@ -26,6 +26,7 @@ const UserManagement = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isPurgeModalOpen, setIsPurgeModalOpen] = useState(false);
   const [userToPurge, setUserToPurge] = useState(null);
+  const [countries, setCountries] = useState([]);
 
   // Filter State
   const [filters, setFilters] = useState({
@@ -52,8 +53,18 @@ const UserManagement = () => {
     }
   };
 
+  const fetchCountries = async () => {
+    try {
+      const res = await geographyAPI.getCountries({ active_only: false });
+      setCountries(res.data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     fetchUsers();
+    fetchCountries();
   }, []);
 
   const handleUpdate = async () => {
@@ -118,7 +129,8 @@ const UserManagement = () => {
       username: user.username,
       organization: user.organization || "",
       reason: user.reason || "",
-      role: user.role
+      role: user.role,
+      country_id: user.country_id || ""
     });
     setIsModalOpen(true);
   };
@@ -281,6 +293,7 @@ const UserManagement = () => {
               <tr className="bg-muted/50 border-b border-border/30">
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Name</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Organization</th>
+                <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Theater</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Role</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Status</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Stats</th>
@@ -311,6 +324,13 @@ const UserManagement = () => {
                       <div className="text-[10px] text-muted-foreground italic truncate max-w-[200px]" title={user.reason}>
                         "{user.reason || "No context provided"}"
                       </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-6 transition-all">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest ${user.country_id ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-muted text-muted-foreground'}`}>
+                        {user.country_name || 'Global'}
+                      </span>
                     </div>
                   </td>
                   <td className="px-6 py-6" onClick={(e) => e.stopPropagation()}>
@@ -475,6 +495,19 @@ const UserManagement = () => {
                         <option value="observer">Observer</option>
                         <option value="investigator">Investigator</option>
                         <option value="admin">Admin</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-1">Regional Theater (Jurisdiction)</label>
+                      <select
+                        value={editForm.country_id || "null"}
+                        onChange={(e) => setEditForm({ ...editForm, country_id: e.target.value === "null" ? null : parseInt(e.target.value) })}
+                        className="w-full bg-white border border-border/50 rounded-xl px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+                      >
+                        <option value="null">Unassigned / Global Hub</option>
+                        {countries.map(c => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
                       </select>
                     </div>
                     <div>

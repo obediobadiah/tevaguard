@@ -122,7 +122,7 @@ const AlertDetails = () => {
     };
 
     return (
-        <div className="max-w-5xl mx-auto px-4 lg:px-6 py-8 lg:py-12 animate-visible">
+        <div className="max-w-7xl mx-auto px-4 lg:px-6 py-8 lg:py-12 animate-visible">
             {/* Header Navigation */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-8 lg:mb-12">
                 <div className="flex items-center gap-4">
@@ -153,8 +153,7 @@ const AlertDetails = () => {
                     </button>
                 </div>
             </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-10">
+            <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-10">
                 {/* Main Alert Body */}
                 <div className="lg:col-span-2 space-y-6 lg:space-y-10">
                     {/* Primary View Card */}
@@ -237,150 +236,151 @@ const AlertDetails = () => {
                         </div>
                     </div>
 
-                {/* Location Information */}
-                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 overflow-hidden relative">
-                    <div className="flex items-center gap-3 mb-6 lg:mb-8">
-                        <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Location Info</h3>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-                        <div className="space-y-4">
-                            <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30 hover:border-primary/30 transition-colors group">
-                                <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">Area Name</p>
-                                <p className="text-sm font-bold m-0">{alert.region || alert.location_name || 'Unknown Location'}</p>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3 lg:gap-4">
-                                <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
-                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Latitude</p>
-                                    <p className="text-sm font-mono font-bold m-0">{alert.latitude || alert.location?.lat || 'N/A'}</p>
+                    {/* Location Information */}
+                    <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 overflow-hidden relative">
+                        <div className="flex items-center gap-3 mb-6 lg:mb-8">
+                            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
+                            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Location Info</h3>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                            <div className="space-y-4">
+                                <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30 hover:border-primary/30 transition-colors group">
+                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">Area Name</p>
+                                    <p className="text-sm font-bold m-0">{alert.region || alert.location_name || 'Unknown Location'}</p>
                                 </div>
-                                <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
-                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Longitude</p>
-                                    <p className="text-sm font-mono font-bold m-0">{alert.longitude || alert.location?.lng || 'N/A'}</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="bg-muted min-h-[160px] lg:min-h-[220px] rounded-[1.5rem] lg:rounded-[2rem] border border-border/30 flex flex-col items-center justify-center text-muted-foreground/30 gap-4 p-6 lg:p-8 text-center bg-nature-gradient opacity-80 relative overflow-hidden group">
-                            <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors"></div>
-                            <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full bg-white flex items-center justify-center text-primary shadow-2xl relative z-10 transition-transform group-hover:scale-110">
-                                <MdLocationOn className="text-2xl lg:text-3xl" />
-                            </div>
-                            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] relative z-10 text-foreground/50">Loading Map View...</p>
-                        </div>
-                    </div>
-                </div>
-                </div>
-            </div>
-
-            {/* Sidebar Analytics */}
-            <div className="space-y-6 lg:space-y-8">
-                {/* Summary */}
-                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30 relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-1.5 lg:w-2 h-full bg-primary/20"></div>
-                    <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-foreground mb-6 lg:mb-8 pl-2">Summary</h4>
-                    <div className="space-y-5 lg:space-y-6">
-                        <div className="flex items-center gap-4 group">
-                            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                <MdAccessTime className="text-xl" />
-                            </div>
-                            <div>
-                                <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Date & Time</p>
-                                <p className="text-xs font-bold">{new Date(alert.timestamp).toLocaleString()}</p>
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-4 group">
-                            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                <MdInfo className="text-xl" />
-                            </div>
-                            <div>
-                                <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Reported By</p>
-                                <p className="text-xs font-bold">{alert.source}</p>
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-4 group">
-                            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                <MdOutlineAnalytics className="text-xl" />
-                            </div>
-                            <div>
-                                <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Priority Level</p>
-                                <div className="flex items-center gap-2 mt-1">
-                                    <div className={`h-1.5 w-10 lg:w-12 rounded-full ${getSeverityColor(alert.severity)}`}></div>
-                                    <span className="text-[9px] lg:text-[10px] font-black uppercase text-foreground">{alert.severity} Priority</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {alert.created_by && (
-                            <div className="flex items-center gap-4 group">
-                                <div className="w-10 h-10 rounded-[0.75rem] flex items-center justify-center text-primary group-hover:scale-110 transition-transform bg-primary/10">
-                                    <div className="w-full h-full rounded-[0.75rem] flex items-center justify-center font-black text-[14px]">
-                                        {alert.created_by?.full_name?.charAt(0) || 'S'}
+                                <div className="grid grid-cols-2 gap-3 lg:gap-4">
+                                    <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
+                                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Latitude</p>
+                                        <p className="text-sm font-mono font-bold m-0">{alert.latitude || alert.location?.lat || 'N/A'}</p>
                                     </div>
+                                    <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
+                                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Longitude</p>
+                                        <p className="text-sm font-mono font-bold m-0">{alert.longitude || alert.location?.lng || 'N/A'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="bg-muted min-h-[160px] lg:min-h-[220px] rounded-[1.5rem] lg:rounded-[2rem] border border-border/30 flex flex-col items-center justify-center text-muted-foreground/30 gap-4 p-6 lg:p-8 text-center bg-nature-gradient opacity-80 relative overflow-hidden group">
+                                <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors"></div>
+                                <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full bg-white flex items-center justify-center text-primary shadow-2xl relative z-10 transition-transform group-hover:scale-110">
+                                    <MdLocationOn className="text-2xl lg:text-3xl" />
+                                </div>
+                                <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] relative z-10 text-foreground/50">Loading Map View...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Sidebar Analytics */}
+                <div className="space-y-6 lg:space-y-8">
+                    {/* Summary */}
+                    <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30 relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-1.5 lg:w-2 h-full bg-primary/20"></div>
+                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-foreground mb-6 lg:mb-8 pl-2">Summary</h4>
+                        <div className="space-y-5 lg:space-y-6">
+                            <div className="flex items-center gap-4 group">
+                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                    <MdAccessTime className="text-xl" />
+                                </div>
+                                <div>
+                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Date & Time</p>
+                                    <p className="text-xs font-bold">{new Date(alert.timestamp).toLocaleString()}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-4 group">
+                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                    <MdInfo className="text-xl" />
                                 </div>
                                 <div>
                                     <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Reported By</p>
-                                    <p className="text-xs font-bold">{alert.created_by?.full_name || 'System'}</p>
+                                    <p className="text-xs font-bold">{alert.source}</p>
                                 </div>
                             </div>
-                        )}
-
-                        {/* Visibility Classification Selector */}
-                        {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && alert.owner_id === currentUser?.id)) && (
-                            <div className="pt-4 border-t border-border/30 group">
-                                <div className="flex items-center gap-4">
-                                    <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                        <MdOutlineShield className="text-xl" />
-                                    </div>
-                                    <div className="flex-1">
-                                        <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">Visibility Settings</p>
-                                        <select
-                                            value={alert.visibility || 'public'}
-                                            onChange={(e) => handleVisibilityChange(e.target.value)}
-                                            className="w-full bg-transparent border-none p-0 text-xs font-bold focus:ring-0 cursor-pointer uppercase tracking-wider text-foreground select-none"
-                                        >
-                                            <option value="public">Public</option>
-                                            <option value="organization">My Organization</option>
-                                            <option value="private">Private</option>
-                                        </select>
+                            <div className="flex items-center gap-4 group">
+                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                    <MdOutlineAnalytics className="text-xl" />
+                                </div>
+                                <div>
+                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Priority Level</p>
+                                    <div className="flex items-center gap-2 mt-1">
+                                        <div className={`h-1.5 w-10 lg:w-12 rounded-full ${getSeverityColor(alert.severity)}`}></div>
+                                        <span className="text-[9px] lg:text-[10px] font-black uppercase text-foreground">{alert.severity} Priority</span>
                                     </div>
                                 </div>
                             </div>
-                        )}
-                    </div>
-                </div>
 
-                {/* System Warning Card */}
-                <div className="bg-error/5 rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-error/10 text-error shadow-sm">
-                    <div className="flex items-center gap-3 mb-4 lg:mb-6">
-                        <MdWarning className="text-xl lg:text-2xl" />
-                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em]">Important!</h4>
-                    </div>
-                    <p className="text-[11px] lg:text-xs font-medium leading-relaxed m-0 opacity-80">
-                        This issue needs to be checked carefully. Please make sure all details are correct before taking action.
-                    </p>
-                </div>
+                            {alert.created_by && (
+                                <div className="flex items-center gap-4 group">
+                                    <div className="w-10 h-10 rounded-[0.75rem] flex items-center justify-center text-primary group-hover:scale-110 transition-transform bg-primary/10">
+                                        <div className="w-full h-full rounded-[0.75rem] flex items-center justify-center font-black text-[14px]">
+                                            {alert.created_by?.full_name?.charAt(0) || 'S'}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Reported By</p>
+                                        <p className="text-xs font-bold">{alert.created_by?.full_name || 'System'}</p>
+                                    </div>
+                                </div>
+                            )}
 
-                {/* Action Log */}
-                <div className="bg-white shadow-xl rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30">
-                    <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mb-5 lg:mb-6">Activity Log</h4>
-                    <div className="space-y-4">
-                        <div className="flex items-start gap-4">
-                            <div className="w-1 h-8 bg-success/30 rounded-full mt-1"></div>
-                            <div>
-                                <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-success m-0">Reported</p>
-                                <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">The issue was reported by {alert.source}</p>
-                            </div>
+                            {/* Visibility Classification Selector */}
+                            {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && alert.owner_id === currentUser?.id)) && (
+                                <div className="pt-4 border-t border-border/30 group">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                            <MdOutlineShield className="text-xl" />
+                                        </div>
+                                        <div className="flex-1">
+                                            <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">Visibility Settings</p>
+                                            <select
+                                                value={alert.visibility || 'public'}
+                                                onChange={(e) => handleVisibilityChange(e.target.value)}
+                                                className="w-full bg-transparent border-none p-0 text-xs font-bold focus:ring-0 cursor-pointer uppercase tracking-wider text-foreground select-none"
+                                            >
+                                                <option value="public">Public</option>
+                                                <option value="organization">My Organization</option>
+                                                <option value="private">Private</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
-                        <div className="flex items-start gap-4">
-                            <div className="w-1 h-8 bg-primary/30 rounded-full mt-1"></div>
-                            <div>
-                                <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-primary m-0">System Log</p>
-                                <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">Details saved to our database</p>
+                    </div>
+
+                    {/* System Warning Card */}
+                    <div className="bg-error/5 rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-error/10 text-error shadow-sm">
+                        <div className="flex items-center gap-3 mb-4 lg:mb-6">
+                            <MdWarning className="text-xl lg:text-2xl" />
+                            <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em]">Important!</h4>
+                        </div>
+                        <p className="text-[11px] lg:text-xs font-medium leading-relaxed m-0 opacity-80">
+                            This issue needs to be checked carefully. Please make sure all details are correct before taking action.
+                        </p>
+                    </div>
+
+                    {/* Action Log */}
+                    <div className="bg-white shadow-xl rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30">
+                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mb-5 lg:mb-6">Activity Log</h4>
+                        <div className="space-y-4">
+                            <div className="flex items-start gap-4">
+                                <div className="w-1 h-8 bg-success/30 rounded-full mt-1"></div>
+                                <div>
+                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-success m-0">Reported</p>
+                                    <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">The issue was reported by {alert.source}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-4">
+                                <div className="w-1 h-8 bg-primary/30 rounded-full mt-1"></div>
+                                <div>
+                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-primary m-0">System Log</p>
+                                    <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">Details saved to our database</p>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+
         </div>
     );
 };

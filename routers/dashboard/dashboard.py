@@ -20,6 +20,7 @@ router = APIRouter(
 
 @router.get("/summary")
 async def get_dashboard_summary(
+    country_id: Optional[int] = None,
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user),
 ):
@@ -67,44 +68,88 @@ async def get_dashboard_summary(
         alert_base = db.query(AlertModel)
         report_base = db.query(ReportModel)
 
+        # Apply Country Scoping
+        if not is_admin:
+            effective_country = current_user.country_id
+            if effective_country is not None:
+                alert_base = alert_base.filter(AlertModel.country_id == effective_country)
+                report_base = report_base.filter(ReportModel.country_id == effective_country)
+            else:
+                # Mandated Scoping: No country = No metrics access
+                alert_base = alert_base.filter(AlertModel.country_id == -1)
+                report_base = report_base.filter(ReportModel.country_id == -1)
+        # Admins see everything unless they explicitly filter
+
         if not is_admin:
             alert_base = alert_base.filter(alert_visibility_clause())
             report_base = report_base.filter(report_visibility_clause())
 
         active_alerts_count = alert_base.filter(AlertModel.status != "resolved").count()
         reports_count = report_base.count()
+        total_activities = active_alerts_count + reports_count
 
-        # High-value operational stats
-        investigators_count = db.query(UserModel).filter(UserModel.role == "investigator").count()
-        organizations_count = db.query(func.count(func.distinct(UserModel.organization))).filter(
-            UserModel.organization.isnot(None),
-            UserModel.organization != ""
-        ).scalar() or 0
-
-        stats = {
-            "activeAlerts": active_alerts_count,
-            "investigators": investigators_count,
-            "reportsSubmitted": reports_count,
-            "organizations": organizations_count,
-            "trends": {
-                "activeAlerts": 8.5,
-                "investigators": 4.2,
-                "reportsSubmitted": 15.3,
-                "organizations": 2.1,
-            },
-        }
+        # Stats bundle customized by role
+        if is_admin:
+            investigators_count = db.query(UserModel).filter(UserModel.role == "investigator").count()
+            organizations_count = db.query(func.count(func.distinct(UserModel.organization))).filter(
+                UserModel.organization.isnot(None),
+                UserModel.organization != ""
+            ).scalar() or 0
+            
+            stats = {
+                "activeAlerts": active_alerts_count,
+                "investigators": investigators_count,
+                "reportsSubmitted": reports_count,
+                "organizations": organizations_count,
+                "totalActivities": total_activities,
+                "trends": {
+                    "activeAlerts": 8.5,
+                    "investigators": 4.2,
+                    "reportsSubmitted": 15.3,
+                    "organizations": 2.1,
+                    "totalActivities": 10.0
+                },
+            }
+        else:
+            # Normal users see nature-focused stats only
+            stats = {
+                "activeAlerts": active_alerts_count,
+                "reportsSubmitted": reports_count,
+                "totalActivities": total_activities,
+                "trends": {
+                    "activeAlerts": 8.5,
+                    "reportsSubmitted": 15.3,
+                    "totalActivities": 10.0
+                },
+            }
 
         # ─── 2. Scoped Recent Intel (Reports) ────────────────────────────────
         recent_reports_q = db.query(ReportModel).order_by(ReportModel.created_at.desc())
+        
         if not is_admin:
+            # Strictly theater-scoped
+            theater_id = current_user.country_id if current_user.country_id is not None else -1
+            recent_reports_q = recent_reports_q.filter(ReportModel.country_id == theater_id)
             recent_reports_q = recent_reports_q.filter(report_visibility_clause())
+        elif country_id:
+            # Admins can filter by theater if they choose
+            recent_reports_q = recent_reports_q.filter(ReportModel.country_id == country_id)
+
         recent_reports = recent_reports_q.limit(5).all()
         intel = [report.to_dict() for report in recent_reports]
 
         # ─── 3. Scoped Recent Alerts ─────────────────────────────────────────
         recent_alerts_q = db.query(AlertModel).order_by(AlertModel.created_at.desc())
+
         if not is_admin:
+            # Strictly theater-scoped
+            theater_id = current_user.country_id if current_user.country_id is not None else -1
+            recent_alerts_q = recent_alerts_q.filter(AlertModel.country_id == theater_id)
             recent_alerts_q = recent_alerts_q.filter(alert_visibility_clause())
+        elif country_id:
+            # Admins can filter by theater if they choose
+            recent_alerts_q = recent_alerts_q.filter(AlertModel.country_id == country_id)
+
         recent_alerts = recent_alerts_q.limit(5).all()
 
         alerts = []
@@ -244,12 +289,16 @@ async def get_all_activities(
 
         # Alerts
         recent_alerts_q = db.query(AlertModel).order_by(AlertModel.created_at.desc())
+        if current_user.country_id:
+            recent_alerts_q = recent_alerts_q.filter(AlertModel.country_id == current_user.country_id)
         if not is_admin:
             recent_alerts_q = recent_alerts_q.filter(alert_visibility_clause())
         all_alerts = recent_alerts_q.limit(200).all()
 
         # Reports
         recent_reports_q = db.query(ReportModel).order_by(ReportModel.created_at.desc())
+        if current_user.country_id:
+            recent_reports_q = recent_reports_q.filter(ReportModel.country_id == current_user.country_id)
         if not is_admin:
             recent_reports_q = recent_reports_q.filter(report_visibility_clause())
         all_reports = recent_reports_q.limit(200).all()

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Boolean, Text, JSON
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Boolean, Text, JSON, and_
 from sqlalchemy.orm import relationship
 from datetime import datetime
 import json
@@ -22,8 +22,12 @@ class Report(Base):
     file_format = Column(String)  # pdf, csv, json
     file_path = Column(String, nullable=True)  # Path to the generated report file
     
+    # Country scoping
+    country_id = Column(Integer, ForeignKey("countries.id"), nullable=True, index=True)
+
     # Relationships
     created_by = relationship("User", back_populates="reports")
+    country = relationship("Country")
 
     def to_dict(self):
         params = self.parameters
@@ -49,6 +53,8 @@ class Report(Base):
             "visibility": self.visibility,
             "file_format": self.file_format,
             "file_path": self.file_path,
+            "country_id": self.country_id,
+            "country_name": self.country.name if self.country else None,
             "created_by": {
                 "id": self.created_by.id,
                 "username": self.created_by.username,

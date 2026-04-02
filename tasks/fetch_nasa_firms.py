@@ -16,7 +16,10 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from db.database import SessionLocal
 from models.alert.alert import Alert
-from services.geospatial import identify_province
+from models.user.user import User # Required by Alert relationship
+from models.report.report import Report # Required for User relationship
+from models.geography import Country
+from services.geospatial import identify_province, get_country_boundary
 from utils.smtp_dispatcher import broadcast_alert_notification
 
 
@@ -51,7 +54,7 @@ def get_location_name(lat: float, lon: float) -> str:
     except Exception as e:
         logger.warning(f"Reverse geocoding failed for ({lat}, {lon}): {str(e)}")
 
-    return f"Remote Uncharted Coordinates (Lat: {lat:.4f}, Lon: {lon:.4f}), DRC"
+    return f"Remote Uncharted Coordinates (Lat: {lat:.4f}, Lon: {lon:.4f})"
 
 
 # NASA FIRMS API Endpoints for MODIS (which provides 0-100% confidence)
@@ -61,16 +64,12 @@ DEFAULT_FIRMS_URL = (
 )
 
 
-def get_drc_polygon():
-    """Fetches the official DRC National Boundary to strictly filter out adjacent sovereign territories."""
-    try:
-        url = "https://raw.githubusercontent.com/johan/world.geo.json/master/countries/COD.geo.json"
-        response = requests.get(url, timeout=10)
-        if response.status_code == 200:
-            return shape(response.json().get("features", [{}])[0].get("geometry"))
-    except Exception as e:
-        logger.error(f"Failed to load DRC Polygon Boundary: {e}")
-    return None
+def get_bbox_from_polygon(polygon):
+    """Calculates a simple (west, south, east, north) bounding box string from a shapely polygon."""
+    if not polygon:
+        return None
+    bounds = polygon.bounds # (minx, miny, maxx, maxy)
+    return f"{bounds[0]:.2f},{bounds[1]:.2f},{bounds[2]:.2f},{bounds[3]:.2f}"
 
 
 def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
@@ -78,67 +77,57 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
     Fetch fire data from NASA FIRMS API and save new high-confidence alerts to the database.
     This function is designed to run periodically (e.g., every 15 minutes).
     """
-    logger.info("Initializing NASA FIRMS data fetch...")
+    # Open Database Session
+    db = SessionLocal()
+    active_countries = db.query(Country).filter(Country.is_active == True).all()
 
-    # We use MODIS_NRT source because it provides confidence as a percentage (0-100)
-    # VIIRS provides confidence as string categorical values (low, nominal, high)
-    # Democratic Republic of the Congo (DRC) Bounding Box (West, South, East, North)
-    # Roughly around user coordinate: 4°00′ S (lat), 21°00′ E (lon)
-    drc_bbox = "12.0,-13.5,31.5,5.5"
+    if not active_countries:
+        logger.warning("No active countries found in database. Skipping fire alerts fetch.")
+        db.close()
+        return
 
-    url = DEFAULT_FIRMS_URL.format(
-        map_key=map_key,
-        source="MODIS_NRT",
-        area=drc_bbox,
-        days="1",  # fetch past 1 days data (we only need latest, but 1 day is min unit)
-    )
+    for country in active_countries:
+        if not country.iso_code:
+            logger.warning(f"⚠️ Skipping {country.name}: ISO code missing.")
+            continue
+        logger.info(f"📍 Fetching fires for {country.name} ({country.iso_code})...")
+        
+        country_polygon = get_country_boundary(country.iso_code)
+        bbox = get_bbox_from_polygon(country_polygon)
+        
+        if not bbox:
+            logger.warning(f"Could not calculate BBox for {country.name}, using fallback.")
+            bbox = f"{country.longitude-5:.1f},{country.latitude-5:.1f},{country.longitude+5:.1f},{country.latitude+5:.1f}"
 
-    try:
-        response = requests.get(url, timeout=30)
-        # Check if response is valid (FIRMS might return "Invalid MAP_KEY" as text with 200 OK)
-        if response.status_code != 200:
-            logger.error(
-                f"Failed to fetch from NASA FIRMS. HTTP {response.status_code}"
-            )
-            return
-
-        text_data = response.text
-        if "Invalid MAP_KEY" in text_data or "Error" in text_data:
-            logger.error(f"NASA FIRMS API Error: {text_data.strip()}")
-            return
-
-        logger.info(
-            "Successfully fetched DRC region data from NASA FIRMS. Parsing CSV..."
+        url = DEFAULT_FIRMS_URL.format(
+            map_key=map_key,
+            source="MODIS_NRT",
+            area=bbox,
+            days="1",
         )
 
-        # Parse CSV
-        reader = csv.DictReader(io.StringIO(text_data))
-        alerts_created: int = 0
-        alerts_skipped_dup: int = 0
-        alerts_skipped_conf: int = 0
-
-        # Open Database Session
-        db = SessionLocal()
-
-        # Load the strict geographic perimeter
-        drc_polygon = get_drc_polygon()
-        alerts_skipped_bounds: int = 0
-
         try:
+            response = requests.get(url, timeout=30)
+            if response.status_code != 200:
+                continue
+            
+            text_data = response.text
+            if "Invalid MAP_KEY" in text_data or "Error" in text_data:
+                continue
+
+            reader = csv.DictReader(io.StringIO(text_data))
+            country_alerts = 0
+            
             for row in reader:
-                # MODIS CSV columns: latitude,longitude,brightness,scan,track,acq_date,acq_time,satellite,instrument,confidence,version,bright_t31,frp,daynight
                 confidence_str = row.get("confidence", "0")
                 try:
                     confidence = float(confidence_str)
                 except ValueError:
                     continue
 
-                # Filter for confidence > 50% (or min_confidence)
                 if confidence <= min_confidence:
-                    alerts_skipped_conf += 1
                     continue
 
-                # Assign severity based on confidence
                 if confidence >= 80:
                     severity = "high"
                 elif confidence >= 65:
@@ -146,9 +135,8 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                 else:
                     severity = "low"
 
-                # Determine detected_at timestamp combining acq_date (YYYY-MM-DD) and acq_time (HHMM in UTC)
                 acq_date = row.get("acq_date")
-                acq_time = row.get("acq_time") or ""  # e.g. "0425"
+                acq_time = row.get("acq_time") or "" 
                 if acq_date and acq_time:
                     try:
                         acq_time_str = str(acq_time)
@@ -163,14 +151,9 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                 lat = float(row.get("latitude", 0.0))
                 lon = float(row.get("longitude", 0.0))
 
-                # Filter points mathematically outside the strict DRC boundary
-                if drc_polygon and not drc_polygon.contains(Point(lon, lat)):
-                    alerts_skipped_bounds += 1
+                if country_polygon and not country_polygon.contains(Point(lon, lat)):
                     continue
 
-                # Check for existing duplicate to avoid spam
-                # The _alert_location_time_uc UniqueConstraint in SQLAlchemy will also prevent this,
-                # but explicit check saves us from transaction rollbacks.
                 existing = (
                     db.query(Alert)
                     .filter(
@@ -178,16 +161,14 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                         Alert.latitude == lat,
                         Alert.longitude == lon,
                         Alert.timestamp == detected_at,
+                        Alert.country_id == country.id
                     )
                     .first()
                 )
 
                 if existing:
-                    alerts_skipped_dup += 1
                     continue
 
-                # Calculate affected area roughly in hectares based on MODIS scan and track pixel footprints
-                # 1 km² = 100 hectares
                 try:
                     scan_val = float(row.get("scan", 1.0))
                     track_val = float(row.get("track", 1.0))
@@ -196,14 +177,10 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                 except ValueError:
                     affected_area = "Unknown"
 
-                # Perform reverse geocoding via OpenStreetMap Nominatim and identify province
                 loc_name = get_location_name(lat, lon)
-                province_name = identify_province(lat, lon)
-                
-                # Sleep briefly to respect Nominatim strictly free usage policy (1 request/sec max)
+                province_name = identify_province(lat, lon, country.iso_code)
                 time.sleep(1)
 
-                # Create the new alert
                 new_alert = Alert(
                     type="fire",
                     severity=severity,
@@ -214,19 +191,18 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                     region=province_name,
                     timestamp=detected_at,
                     description=f"Fire detected by NASA FIRMS (Sat: {row.get('satellite', 'Unknown')}, FRP: {row.get('frp', 'N/A')} MW)",
-                    status="New",  # User requested "New" explicitly vs our default "active"
+                    status="active",
                     source="NASA FIRMS",
                     affected_area=affected_area,
+                    country_id=country.id,
                 )
 
                 db.add(new_alert)
 
-                # We can commit individually or batch. For simplicity and unique constraints,
-                # committing individually is safer.
                 try:
                     db.commit()
+                    country_alerts += 1
                     
-                    # Post-commit Broadcast
                     if severity in ["medium", "high", "critical"]:
                         broadcast_alert_notification(db, {
                             "type": "fire",
@@ -235,27 +211,16 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                             "description": f"Fire detected by NASA FIRMS (Sat: {row.get('satellite', 'Unknown')}, FRP: {row.get('frp', 'N/A')} MW)",
                             "timestamp": detected_at.isoformat()
                         })
-                        
-                    alerts_created += 1
                 except IntegrityError:
                     db.rollback()
-                    alerts_skipped_dup += 1
+
+            logger.info(f"✅ Created {country_alerts} fire alerts for {country.name}")
 
         except Exception as e:
-            logger.error(f"Database operation failed: {str(e)}")
+            logger.error(f"Failed to process country {country.name}: {e}")
             db.rollback()
-        finally:
-            db.close()
 
-        logger.info(
-            f"NASA FIRMS processing complete. High-Confidence Alerts Created: {alerts_created}"
-        )
-        logger.info(
-            f"Skipped (Low Confidence): {alerts_skipped_conf} | Skipped (Out of Bounds): {alerts_skipped_bounds} | Skipped (Duplicates): {alerts_skipped_dup}"
-        )
-
-    except requests.exceptions.RequestException as e:
-        logger.error(f"Network error while fetching NASA FIRMS data: {str(e)}")
+    db.close()
 
 
 # This allows the file to be run directly as a management command

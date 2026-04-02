@@ -9,7 +9,8 @@ import {
   MdOutlineEco,
   MdOutlineSettings,
   MdHelpOutline,
-  MdOutlineShield
+  MdOutlineShield,
+  MdPublic
 } from 'react-icons/md';
 
 import { useAuth } from '../contexts/AuthContext';
@@ -29,6 +30,7 @@ const Sidebar = ({ currentPath }) => {
 
   const secondaryNav = [
     { path: '/admin/users', icon: <MdOutlineShield />, label: 'Users', roles: ['admin'] },
+    { path: '/admin/countries', icon: <MdPublic />, label: 'Countries', roles: ['admin'] },
     { path: '/education', icon: <MdMenuBook />, label: 'Learn', roles: ['admin', 'investigator', 'observer'] },
   ];
 
@@ -60,20 +62,33 @@ const Sidebar = ({ currentPath }) => {
             Main Menu
           </p>
           {/* Mobile view merged for bottom bar */}
-          <div className="flex lg:hidden w-full justify-around items-center">
-            {[...mainNav, ...secondNav].map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`nav-link-premium group relative ${currentPath === item.path ? 'active' : ''}`}
-                title={item.label}
-              >
-                <span className="text-xl relative z-10 transition-transform group-hover:scale-110">{item.icon}</span>
-                {currentPath === item.path && (
-                  <div className="absolute inset-0 bg-primary/10 rounded-2xl lg:hidden blur-xl animate-pulse"></div>
-                )}
-              </Link>
-            ))}
+          <div className="flex lg:hidden w-full px-2 justify-start sm:justify-center items-center overflow-x-auto gap-1 sm:gap-2 snap-x snap-mandatory [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+            {[...mainNav, ...secondNav].map((item) => {
+              const isActive = currentPath === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex flex-col items-center justify-center min-w-[4.5rem] py-2 px-1 rounded-xl transition-all duration-300 relative overflow-hidden group flex-shrink-0 snap-center ${isActive
+                    ? 'text-white shadow-lg shadow-primary/30 bg-nature-gradient-solid'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-slate-500/10'
+                    }`}
+                  title={item.label}
+                >
+                  <span className={`text-[22px] relative z-10 transition-transform duration-300 mb-1 ${isActive ? 'scale-110 drop-shadow-md' : 'group-hover:scale-110'}`}>
+                    {item.icon}
+                  </span>
+
+                  <span className={`text-[10px] sm:text-[11px] leading-none tracking-wide whitespace-nowrap relative z-10 ${isActive ? 'font-black' : 'font-medium'}`}>
+                    {item.label}
+                  </span>
+
+                  {isActive && (
+                    <div className="absolute inset-x-0 bottom-0 h-1/2 bg-white/20 blur-xl animate-pulse-soft rounded-full"></div>
+                  )}
+                </Link>
+              );
+            })}
           </div>
 
           {/* Desktop view */}

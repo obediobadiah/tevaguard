@@ -8,6 +8,16 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from dotenv import load_dotenv
 
+# Redis Cache
+try:
+    from fastapi_cache import FastAPICache
+    from fastapi_cache.backends.redis import RedisBackend
+    from fastapi_cache.backends.inmemory import InMemoryBackend
+    import redis.asyncio as aioredis
+    CACHE_ENABLED = True
+except ImportError:
+    CACHE_ENABLED = False
+
 # Load environment variables
 load_dotenv()
 
@@ -24,6 +34,7 @@ from models.user.user import User, UserPreference
 from models.alert.alert import Alert
 from models.ecosystem.protected_area import ProtectedArea
 from models.report.report import Report
+from models.geography import Country, Province, FishingZone, MiningZone, PollutionZone
 
 # Import routers
 from routers.auth.auth import router as auth_router
@@ -33,6 +44,7 @@ from routers.ecosystem.protected_area import router as protected_area_router
 from routers.map.map import router as map_router
 from routers.report.report import router as report_router
 from routers.dashboard.dashboard import router as dashboard_router
+from routers.geography import router as geography_router
 
 # Import scheduler
 # from utils.scheduler import init_scheduler, stop_scheduler, get_scheduled_jobs
@@ -48,11 +60,24 @@ Base.metadata.create_all(bind=engine)
 async def lifespan(app: FastAPI):
     """Manage application lifecycle (startup/shutdown)."""
     # Startup
-    logger.info("🚀 TEVAGUARD API Starting...")
+    logger.info("TEVAGUARD API Starting...")
+
+    # Initialise Redis cache (graceful fallback to in-memory if Redis is down)
+    if CACHE_ENABLED:
+        redis_url = os.getenv("REDIS_URL", "redis://localhost:6379")
+        try:
+            redis_client = aioredis.from_url(redis_url, encoding="utf8", decode_responses=True)
+            await redis_client.ping()  # confirm connection
+            FastAPICache.init(RedisBackend(redis_client), prefix="tevaguard-cache")
+            logger.info("Redis cache initialised at %s", redis_url)
+        except Exception as e:
+            logger.warning("Redis unavailable (%s) - falling back to in-memory cache", e)
+            FastAPICache.init(InMemoryBackend(), prefix="tevaguard-cache")
+
     # init_scheduler()
     yield
     # Shutdown
-    logger.info("🛑 TEVAGUARD API Shutting down...")
+    logger.info("TEVAGUARD API Shutting down...")
     # stop_scheduler()
 
 # Initialize FastAPI app with lifespan
@@ -96,6 +121,7 @@ app.include_router(protected_area_router)
 app.include_router(map_router)
 app.include_router(report_router)
 app.include_router(dashboard_router)
+app.include_router(geography_router)
 
 # Health check endpoint
 @app.get("/api/health")

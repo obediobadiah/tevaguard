@@ -331,10 +331,10 @@ h6 {
   }
 
   .nav-link-premium span:first-child {
-    @apply text-lg;
+    @apply text-[20px];
   }
 
   .nav-link-premium.active {
-    @apply border-r-0 border-t-4 border-primary bg-primary/5 rounded-none;
+    @apply border-primary bg-primary/5 p-4;
   }
 }

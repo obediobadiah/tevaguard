@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Float, Text, DateTime, JSON
+from sqlalchemy import Column, Integer, String, Float, Text, DateTime, JSON, ForeignKey
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from db.database import Base
 
@@ -19,6 +20,10 @@ class ProtectedArea(Base):
     
     # Comma-separated ecosystem types (forest, wetland, grassland, marine)
     ecosystem_types = Column(String, nullable=True)
+    
+    # Country scoping
+    country_id = Column(Integer, ForeignKey("countries.id"), nullable=True, index=True)
+    country = relationship("Country")
     
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())

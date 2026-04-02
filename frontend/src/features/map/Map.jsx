@@ -31,9 +31,11 @@ import {
   MdAccessTime,
   MdShare,
   MdOutlineDirectionsCar,
-  MdPublic
+  MdPublic,
+  MdAnchor,
+  MdPets
 } from 'react-icons/md';
-import { alertAPI, protectedAreaAPI, mapAPI } from '../../utils/api';
+import { alertAPI, protectedAreaAPI, mapAPI, geographyAPI } from '../../utils/api';
 import Pagination from '../../components/Pagination';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -109,11 +111,16 @@ function MapInvalidator() {
 }
 
 const Map = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, userCountry } = useAuth();
   const { showToast } = useToast();
   const role = currentUser?.role || 'observer';
   const isAdmin = role === 'admin';
   const isObserver = role === 'observer';
+
+  const [activeCountry, setActiveCountry] = useState(null);
+  const [availableProvinces, setAvailableProvinces] = useState([]);
+  const [countryGeoJSON, setCountryGeoJSON] = useState(null);
+  const [selectedProvinceObj, setSelectedProvinceObj] = useState(null);
 
   const [showAreaModal, setShowAreaModal] = useState(false);
   const [editingArea, setEditingArea] = useState(null);
@@ -188,7 +195,7 @@ const Map = () => {
     return (
       <>
         <Circle
-          center={[alert.location.lat, alert.location.lng]}
+          center={[alert.latitude, alert.longitude]}
           pathOptions={{
             fillColor: pulseColors[alert.severity] || '#ffffff',
             fillOpacity: 0.9,
@@ -286,15 +293,13 @@ const Map = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  const DRC_PROVINCES = [
-    "Bas-Uele", "Équateur", "Haut-Katanga", "Haut-Lomami", "Haut-Uele", "Ituri", "Kasaï", "Kasaï-Central", "Kasaï-Oriental", "Kinshasa", "Kongo-Central", "Kwango", "Kwilu", "Lomami", "Lualaba", "Mai-Ndombe", "Maniema", "Mongala", "Nord-Kivu", "Sud-Kivu", "Nord-Ubangi", "Sud-Ubangi", "Sankuru", "Tanganyika", "Tshopo", "Tshuapa"
-  ];
   const [alertIntelligenceTypes, setAlertIntelligenceTypes] = useState([
     { id: 'fire', name: 'Fires', active: true, icon: <MdLocalFireDepartment className="text-error" /> },
     { id: 'deforestation', name: 'Forest Loss', active: true, icon: <MdOutlineForest className="text-warning" /> },
     { id: 'pollution', name: 'Pollution', active: true, icon: <MdWater className="text-info" /> },
     { id: 'mining', name: 'Mining', active: true, icon: <MdConstruction className="text-secondary" /> },
-    { id: 'inland_fishing_risk', name: 'Fishing', active: true, icon: <MdSailing className="text-sky-500" /> }
+    { id: 'inland_fishing_risk', name: 'Inland Fishing', active: true, icon: <MdAnchor className="text-purple-500" /> },
+    { id: 'fishing', name: 'Coastal Fishing', active: true, icon: <MdAnchor className="text-sky-500" /> },
   ]);
 
   const alertStatuses = [
@@ -305,21 +310,60 @@ const Map = () => {
     { id: 'resolved', label: 'Resolved' }
   ];
 
-  // Center coordinates for the entire Democratic Republic of the Congo (DRC)
-  const mapCenter = [-4.3224, 23.6383];
+  // Default fallback center (Africa central)
+  const fallbackCenter = [1.6508, 11.5571];
   const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        // Fetch alerts, internal protected areas, and the overarching sovereign DRC national boundary in parallel
-        const [alertsResponse, geoJSONResponse, drcGeoResponse, provincesGeoResponse] = await Promise.all([
-          alertAPI.getAlerts({ limit: 100 }),
-          protectedAreaAPI.getGeoJSON(),
-          fetch("https://raw.githubusercontent.com/johan/world.geo.json/master/countries/COD.geo.json").then(res => res.json()).catch(() => null),
-          fetch("https://raw.githubusercontent.com/opendatalabrdc/OSM_Exports/master/data/rd_congo_admin_4_provinces.geojson").then(res => res.json()).catch(() => null)
+        const params = { limit: 200 };
+        // Pass user's country automatically to scope the theater
+        if (userCountry?.id) params.country_id = userCountry.id;
+
+        // Fetch alerts, internal protected areas
+        const [alertsResponse, geoJSONResponse, provincesListResponse] = await Promise.all([
+          alertAPI.getAlerts(params),
+          protectedAreaAPI.getGeoJSON({ country_id: userCountry?.id }),
+          geographyAPI.getProvinces(userCountry?.id)
         ]);
+
+        // If user has a country, try to find it in the global list to get its coords and ISO code
+        if (userCountry?.id) {
+          try {
+            const countryDetails = await geographyAPI.getCountry(userCountry.id);
+            const countryData = countryDetails.data;
+            setActiveCountry(countryData);
+
+            if (mapRef.current && countryData) {
+              mapRef.current.setView([countryData.latitude, countryData.longitude], 6);
+            }
+
+            // Fetch national boundary GeoJSON if ISO code is available
+            if (countryData.iso_code) {
+              const iso = countryData.iso_code.toUpperCase();
+
+              // ADM0: National Boundary
+              fetch(`https://raw.githubusercontent.com/johan/world.geo.json/master/countries/${iso}.geo.json`)
+                .then(res => res.ok ? res.json() : null)
+                .then(data => setCountryGeoJSON(data))
+                .catch(() => setCountryGeoJSON(null));
+
+              // ADM1: Provincial Boundaries (geoBoundaries)
+              fetch(`https://raw.githubusercontent.com/wmgeolab/geoBoundaries/main/releaseData/gbOpen/${iso}/ADM1/geoBoundaries-${iso}-ADM1.geojson`)
+                .then(res => res.ok ? res.json() : null)
+                .then(data => setProvincesGeoJSON(data))
+                .catch(() => setProvincesGeoJSON(null));
+            } else {
+              setCountryGeoJSON(null);
+              setProvincesGeoJSON(null);
+            }
+          } catch (e) { /* ignore */ }
+        }
+
+        // Handle Provinces list for filtering
+        setAvailableProvinces(provincesListResponse.data || []);
 
         const sortedAlerts = (alertsResponse.data || [])
           .map(alert => ({
@@ -335,28 +379,7 @@ const Map = () => {
         setFilteredAlerts(sortedAlerts);
 
         const dbGeoJSON = geoJSONResponse.data || { type: "FeatureCollection", features: [] };
-
-        // If the DRC geographic boundary fetched successfully, integrate it as the primary Protected Sector!
-        if (drcGeoResponse) {
-          drcGeoResponse.properties = {
-            id: 'drc-national-boundary',
-            name: "Democratic Republic of the Congo",
-            description: "This area is part of the TevaGuard global ecosystem protection network.",
-            status: "Protected",
-            biodiversity_level: "Critical National Priority",
-            ecosystem_types: "forest, wetland, grassland, marine"
-          };
-          // Insert the DRC country outline as the fundamental first layer in the geospatial structure
-          dbGeoJSON.features = [drcGeoResponse];
-        }
-
         setProtectedAreasGeoJSON(dbGeoJSON);
-        if (provincesGeoResponse) {
-          setProvincesGeoJSON(provincesGeoResponse);
-        }
-
-        setSelectedArea(null);
-
         setLoading(false);
       } catch (err) {
         console.error('Error fetching map data:', err);
@@ -365,7 +388,7 @@ const Map = () => {
       }
     };
     fetchData();
-  }, []);
+  }, [userCountry?.id]);
 
   useEffect(() => {
     const term = searchTerm.toLowerCase();
@@ -580,26 +603,46 @@ const Map = () => {
               </div>
 
               <div className="mt-4">
-                <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">DRC Provincial Tactical Filter</label>
+                <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">{userCountry?.name || 'Country'} Tactical Filter</label>
                 <select
                   className="w-full bg-primary/5 border border-primary/20 rounded-2xl py-3 px-4 text-xs font-black text-primary uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
                   value={filterProvince}
                   onChange={(e) => {
                     setFilterProvince(e.target.value);
-                    if (e.target.value !== 'all' && provincesGeoJSON) {
-                      const prov = provincesGeoJSON.features.find(f =>
-                        f.properties.name?.toLowerCase().includes(e.target.value.toLowerCase())
-                      );
+                    if (e.target.value !== 'all') {
+                      const prov = availableProvinces.find(p => p.name === e.target.value);
                       if (prov) {
-                        const bounds = L.geoJSON(prov).getBounds();
-                        mapRef.current?.flyToBounds(bounds, { padding: [50, 50], duration: 1.5 });
+                        setSelectedProvinceObj(prov);
+
+                        // Tactical Fit: Try to find GeoJSON for this province to fit bounds
+                        if (provincesGeoJSON) {
+                          const feature = provincesGeoJSON.features.find(f =>
+                          (f.properties?.shapeName?.toLowerCase() === prov.name.toLowerCase() ||
+                            f.properties?.ADM1_EN?.toLowerCase() === prov.name.toLowerCase() ||
+                            f.properties?.name?.toLowerCase() === prov.name.toLowerCase() ||
+                            f.properties?.PROVINCE?.toLowerCase() === prov.name.toLowerCase() ||
+                            f.properties?.PROVINCE_NAME?.toLowerCase() === prov.name.toLowerCase())
+                          );
+
+                          if (feature && mapRef.current) {
+                            const bounds = L.geoJSON(feature).getBounds();
+                            // Tactical Fit: Increased padding to ensure full province visibility
+                            mapRef.current.fitBounds(bounds, { padding: [80, 80], maxZoom: 9, animate: true });
+                            return;
+                          }
+                        }
+
+                        // Fallback to flyTo if no GeoJSON match
+                        mapRef.current?.flyTo([prov.latitude, prov.longitude], 10);
                       }
+                    } else {
+                      setSelectedProvinceObj(null);
                     }
                   }}
                 >
                   <option value="all">All Provinces</option>
-                  {DRC_PROVINCES.map(p => (
-                    <option key={p} value={p}>{p}</option>
+                  {availableProvinces.map(p => (
+                    <option key={p.id} value={p.name}>{p.name}</option>
                   ))}
                 </select>
               </div>
@@ -700,7 +743,7 @@ const Map = () => {
                         </select>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 gap-3">
                         <div>
                           <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">Severity</label>
                           <select
@@ -714,7 +757,7 @@ const Map = () => {
                             <option value="low">Standard</option>
                           </select>
                         </div>
-                        <div>
+                        {/* <div>
                           <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">Sector</label>
                           <select
                             className="w-full bg-white border border-border/50 rounded-xl py-2 px-3 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -726,7 +769,7 @@ const Map = () => {
                               <option key={i} value={f.properties.name}>{f.properties.name}</option>
                             ))}
                           </select>
-                        </div>
+                        </div> */}
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 mt-3">
@@ -856,7 +899,13 @@ const Map = () => {
         </div>
 
         <div className="flex-1 relative h-full w-full">
-          <MapContainer center={mapCenter} zoom={5} style={{ height: '100%', width: '100%', minHeight: '1000px' }} zoomControl={false} ref={mapRef}>
+          <MapContainer
+            center={activeCountry ? [activeCountry.latitude, activeCountry.longitude] : fallbackCenter}
+            zoom={activeCountry ? 6 : 4}
+            style={{ height: '100%', width: '100%', minHeight: '1000px' }}
+            zoomControl={false}
+            ref={mapRef}
+          >
             <MapInvalidator />
             {mapType === 'streets' && <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />}
             {mapType === 'satellite' && <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution='Esri' />}
@@ -865,6 +914,43 @@ const Map = () => {
             {/* Google Maps Premium Layers */}
             {mapType === 'google_streets' && <TileLayer url="https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}" subdomains={['mt0', 'mt1', 'mt2', 'mt3']} attribution='&copy; Google Maps' />}
             {mapType === 'google_satellite' && <TileLayer url="https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}" subdomains={['mt0', 'mt1', 'mt2', 'mt3']} attribution='&copy; Google Maps Satellite' />}
+
+            {/* Active Country Highlight Layer (Solid) */}
+            {countryGeoJSON && (
+              <GeoJSON
+                data={countryGeoJSON}
+                style={{
+                  color: '#22c55e',
+                  weight: 3,
+                  fillColor: 'rgba(34, 197, 94, 0.1)',
+                  fillOpacity: 0.1,
+                  dashArray: '',
+                }}
+              />
+            )}
+
+            {/* Provincial Boundaries & Highlight (Blue) */}
+            {provincesGeoJSON && (
+              <GeoJSON
+                data={provincesGeoJSON}
+                style={(feature) => {
+                  const isSelected = filterProvince && filterProvince !== 'all' &&
+                    (feature.properties.shapeName?.toLowerCase() === filterProvince.toLowerCase() ||
+                      feature.properties.ADM1_EN?.toLowerCase() === filterProvince.toLowerCase() ||
+                      feature.properties.name?.toLowerCase() === filterProvince.toLowerCase() ||
+                      feature.properties.PROVINCE?.toLowerCase() === filterProvince.toLowerCase() ||
+                      feature.properties.PROVINCE_NAME?.toLowerCase() === filterProvince.toLowerCase());
+
+                  return {
+                    color: isSelected ? '#3b82f6' : 'rgba(255, 255, 255, 0.1)',
+                    weight: isSelected ? 3 : 1,
+                    fillColor: isSelected ? '#3b82f6' : 'transparent',
+                    fillOpacity: isSelected ? 0.3 : 0,
+                    className: isSelected ? 'province-highlight' : ''
+                  };
+                }}
+              />
+            )}
 
             {/* ESA Sentinel-2 Web Map Service (WMS) Hook */}
             {mapType === 'sentinel2' && (
@@ -896,21 +982,23 @@ const Map = () => {
               />
             )}
 
-            {/* Province Highlighting Layer */}
+            {/* Province Highlighting Layer - Solid Blue Tactical Silhouette */}
             {filterProvince !== 'all' && provincesGeoJSON && (
               <GeoJSON
                 key={`province-highlight-${filterProvince}`}
                 data={provincesGeoJSON.features.filter(f =>
-                  f.properties.name?.toLowerCase().includes(filterProvince.toLowerCase()) ||
-                  f.properties.PROVINCE?.toLowerCase().includes(filterProvince.toLowerCase())
+                (f.properties?.shapeName?.toLowerCase() === filterProvince.toLowerCase() ||
+                  f.properties?.ADM1_EN?.toLowerCase() === filterProvince.toLowerCase() ||
+                  f.properties?.name?.toLowerCase() === filterProvince.toLowerCase() ||
+                  f.properties?.PROVINCE?.toLowerCase().includes(filterProvince.toLowerCase()))
                 )}
                 style={{
                   fillColor: '#3b82f6',
-                  weight: 3,
+                  weight: 4,
                   opacity: 1,
-                  color: '#1d4ed8',
-                  fillOpacity: 0.2,
-                  dashArray: '10, 10'
+                  color: '#2563eb', // Solid Deep Blue
+                  fillOpacity: 0.35,
+                  dashArray: '' // Ensure solid line as requested
                 }}
               />
             )}
@@ -931,7 +1019,7 @@ const Map = () => {
                   {/* The Sentinel Base: ONLY visible when the intelligence vector is engaged (selected) */}
                   {isSelected && (
                     <CircleMarker
-                      center={[alert.location.lat, alert.location.lng]}
+                      center={[alert.latitude, alert.longitude]}
                       radius={16}
                       pathOptions={{
                         fillColor: color,
@@ -945,7 +1033,7 @@ const Map = () => {
 
                   {/* The Tactical Signature: Permanent shape-coded marker for all threats */}
                   <Marker
-                    position={[alert.location.lat, alert.location.lng]}
+                    position={[alert.latitude, alert.longitude]}
                     icon={getTacticalIcon(alert.type, color)}
                     eventHandlers={{
                       click: (e) => {

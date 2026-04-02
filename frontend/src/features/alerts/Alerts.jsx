@@ -28,10 +28,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 
 const Alerts = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, userCountry } = useAuth();
   const { showToast } = useToast();
   const role = currentUser?.role || 'observer';
   const isObserver = role === 'observer';
+  const isAdmin = role === 'admin';
 
   const navigate = useNavigate();
   const [alerts, setAlerts] = useState([]);
@@ -51,7 +52,9 @@ const Alerts = () => {
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const initialUserId = queryParams.get('user_id');
+  const initialCountryId = queryParams.get('country_id');
   const [filterUserId, setFilterUserId] = useState(initialUserId || null);
+  const [filterCountryId, setFilterCountryId] = useState(initialCountryId || null);
   const [protectedAreas, setProtectedAreas] = useState([]);
   const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
@@ -61,8 +64,15 @@ const Alerts = () => {
     const fetchAlerts = async () => {
       try {
         setLoading(true);
+        const params = { limit: 200 };
+        // Pass user's country automatically to scope the theater, but allow URL override
+        if (filterCountryId) {
+          params.country_id = filterCountryId;
+        } else if (userCountry?.id) {
+          params.country_id = userCountry.id;
+        }
         const [alertsResponse, areasResponse] = await Promise.all([
-          alertAPI.getAlerts({ limit: 100 }),
+          alertAPI.getAlerts(params),
           protectedAreaAPI.getGeoJSON()
         ]);
         const sortedAlerts = (alertsResponse.data || []).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
@@ -78,7 +88,7 @@ const Alerts = () => {
       }
     };
     fetchAlerts();
-  }, []);
+  }, [userCountry?.id, filterCountryId]);
 
   const filteredAlerts = alerts.filter(alert => {
     const matchesSearch = searchTerm === '' ||
@@ -140,8 +150,9 @@ const Alerts = () => {
       case 'deforestation': return <MdOutlineForest className={`text-warning ${className}`} />;
       case 'pollution': return <MdWater className={`text-info ${className}`} />;
       case 'poaching': return <MdPets className={`text-secondary ${className}`} />;
-      case 'fishing': return <MdAnchor className={`text-primary ${className}`} />;
       case 'mining': return <MdConstruction className={`text-error ${className}`} />;
+      case 'inland_fishing_risk': return <MdAnchor className={`text-purple-500 ${className}`} />;
+      case 'fishing': return <MdAnchor className={`text-primary ${className}`} />;
       default: return <MdWarning className={`text-warning ${className}`} />;
     }
   };
@@ -244,6 +255,24 @@ const Alerts = () => {
       <div className="absolute top-[-10%] right-[5%] w-[45%] h-[45%] bg-error/8 rounded-full blur-[120px] pointer-events-none animate-pulse-soft"></div>
       <div className="absolute bottom-[2%] left-[-5%] w-[35%] h-[35%] bg-warning/6 rounded-full blur-[120px] pointer-events-none animate-pulse-soft" style={{ animationDelay: '2s' }}></div>
 
+      {/* Country Scope Banner */}
+      {userCountry?.name && (
+        <div className="flex items-center justify-between px-6 py-3 rounded-2xl bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/20 text-sm">
+          <div className="flex items-center gap-3">
+            <MdLocationOn className="text-primary text-xl" />
+            <span className="font-bold text-foreground">
+              Showing alerts for <span className="text-primary font-black">{userCountry.name}</span>
+            </span>
+          </div>
+          <a
+            href="/profile"
+            className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline"
+          >
+            Change Country →
+          </a>
+        </div>
+      )}
+
       {/* Header Section */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 relative z-10">
         <div>
@@ -274,13 +303,14 @@ const Alerts = () => {
       </div>
 
       {/* Alert Type Summary - Enhanced Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 lg:gap-6">
         {[
           { type: 'fire', label: 'Fires', icon: <MdLocalFireDepartment />, color: 'text-error', bg: 'bg-error/10', borderColor: 'border-error/20' },
           { type: 'deforestation', label: 'Deforestation', icon: <MdOutlineForest />, color: 'text-warning', bg: 'bg-warning/10', borderColor: 'border-warning/20' },
           { type: 'pollution', label: 'Pollution', icon: <MdWater />, color: 'text-info', bg: 'bg-info/10', borderColor: 'border-info/20' },
-          { type: 'fishing', label: 'Fishing', icon: <MdAnchor />, color: 'text-primary', bg: 'bg-primary/10', borderColor: 'border-primary/20' },
           { type: 'mining', label: 'Mining', icon: <MdConstruction />, color: 'text-error', bg: 'bg-error/10', borderColor: 'border-error/20' },
+          { type: 'inland_fishing_risk', label: 'Inland Fishing', icon: <MdAnchor />, color: 'text-purple-500', bg: 'bg-purple-500/10', borderColor: 'border-purple-500/20' },
+          { type: 'fishing', label: 'Caostal Fishing', icon: <MdAnchor />, color: 'text-primary', bg: 'bg-primary/10', borderColor: 'border-primary/20' },
         ].map((stat, idx) => {
           const count = filteredAlerts.filter(a => a.type === stat.type && a.status !== 'resolved').length;
           const activeCount = filteredAlerts.filter(a => a.type === stat.type && a.status === 'active').length;
@@ -288,7 +318,7 @@ const Alerts = () => {
           return (
             <div key={idx} className="group relative h-full p-6 lg:p-8 bg-gradient-to-br from-white to-slate-50 hover:from-slate-50 hover:to-white rounded-[1.75rem] lg:rounded-[2.25rem] border border-white hover:border-slate-200 shadow-lg hover:shadow-xl transition-all duration-500 overflow-hidden cursor-pointer hover:-translate-y-1">
               {/* Animated background gradient */}
-              <div className={`absolute top-0 right-0 w-24 h-24 ${stat.bg} rounded-full -mr-12 -mt-12 group-hover:scale-150 transition-transform duration-700`}></div>
+              {/* <div className={`absolute top-0 right-0 w-24 h-24 ${stat.bg} rounded-full -mr-12 -mt-12 group-hover:scale-150 transition-transform duration-700`}></div> */}
 
               <div className="relative z-10 flex flex-col h-full">
                 {/* Icon and Active Count */}
@@ -296,10 +326,10 @@ const Alerts = () => {
                   <div className={`w-14 h-14 lg:w-16 lg:h-16 rounded-2xl lg:rounded-3xl flex items-center justify-center text-2xl lg:text-3xl shadow-lg group-hover:scale-110 transition-transform duration-300 ${stat.bg} ${stat.color}`}>
                     {stat.icon}
                   </div>
-                  <div className="text-right">
+                  {/* <div className="text-right">
                     <p className="text-[9px] lg:text-[10px] font-black text-muted-foreground opacity-50 uppercase tracking-wider leading-none mb-1">Status</p>
                     <p className={`text-lg lg:text-xl font-black ${stat.color}`}>{activeCount}</p>
-                  </div>
+                  </div> */}
                 </div>
 
                 {/* Label and Total Count */}

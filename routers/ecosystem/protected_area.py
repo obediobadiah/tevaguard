@@ -20,9 +20,13 @@ router = APIRouter(
 async def get_protected_areas(
     skip: int = 0,
     limit: int = 100,
+    country_id: Optional[int] = None,
     db: Session = Depends(get_db)
 ):
-    protected_areas = db.query(ProtectedAreaModel).offset(skip).limit(limit).all()
+    query = db.query(ProtectedAreaModel)
+    if country_id:
+        query = query.filter(ProtectedAreaModel.country_id == country_id)
+    protected_areas = query.offset(skip).limit(limit).all()
     return protected_areas
 
 # Get a specific protected area by ID
@@ -117,9 +121,13 @@ async def delete_protected_area(
 # Get all protected area boundaries as GeoJSON for map display
 @router.get("/geojson/all")
 async def get_protected_areas_geojson(
+    country_id: Optional[int] = None,
     db: Session = Depends(get_db)
 ):
-    protected_areas = db.query(ProtectedAreaModel).all()
+    query = db.query(ProtectedAreaModel)
+    if country_id:
+        query = query.filter(ProtectedAreaModel.country_id == country_id)
+    protected_areas = query.all()
     
     # Create a GeoJSON FeatureCollection
     features = []

@@ -34,9 +34,10 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from db.database import SessionLocal
 from models.user.user import User  # noqa: E402, F401
-from models.report.report import Report  # noqa: F401 — required for SQLAlchemy relationship resolution
+from models.report.report import Report  # noqa: F401
 from models.alert.alert import Alert
-from services.geospatial import identify_province
+from models.geography import Country
+from services.geospatial import identify_province, get_country_boundary
 from utils.smtp_dispatcher import broadcast_alert_notification
 
 # ── Logging ──────────────────────────────────────────────────────────────────
@@ -52,13 +53,12 @@ GFW_BASE_URL = "https://gateway.api.globalfishingwatch.org/v3"
 # ── IUU Threat Zones ─────────────────────────────────────────────────────────
 # PRIMARY: DRC Atlantic EEZ and Congo River coast — major dark fishing corridor
 # (GFW has rich real vessel data here — 58K+ events/month in Africa)
-DRC_ATLANTIC_EEZ = Polygon(
-    [(9.80, -5.00), (13.50, -5.00), (13.50, -6.50), (9.80, -6.50), (9.80, -5.00)]
-)
-# SECONDARY: Lake Tanganyika (inland; GFW expands data coverage incrementally)
-LAKE_TANGANYIKA_POLY = Polygon(
-    [(29.00, -3.30), (31.20, -3.30), (31.20, -8.80), (29.00, -8.80), (29.00, -3.30)]
-)
+def get_country_polygon(iso_code):
+    try:
+        return get_country_boundary(iso_code)
+    except Exception:
+        pass
+    return None
 
 # IUU flag state list (flags-of-convenience used by illegal fishers)
 IUU_FLAGS = {"LBR", "MHL", "PAN", "BLZ", "VCT", "KNA", "COM", "TGO", "SLE"}
@@ -76,13 +76,13 @@ def get_location_name(lat: float, lon: float) -> str:
         )
         response = requests.get(url, headers=headers, timeout=10)
         if response.status_code == 200:
-            return response.json().get("display_name", "Maritime Patrol Zone, DRC")
+            return response.json().get("display_name", f"Maritime Patrol Zone ({round(lat, 4)}°, {round(lon, 4)}°)")
     except Exception:
         pass
     return f"Maritime Patrol Zone ({round(lat, 4)}°, {round(lon, 4)}°)"
 
 
-def fetch_gfw_loitering_events() -> list:
+def fetch_gfw_loitering_events(country_polygon=None) -> list:
     """
     Fetches real loitering detections from GFW for the DRC maritime region.
     Uses the GFW loitering dataset — the strongest real-world IUU fishing indicator.
@@ -99,18 +99,35 @@ def fetch_gfw_loitering_events() -> list:
 
     # Broad DRC Atlantic EEZ + surrounding coastal waters
     # This is where GFW has dense, real vessel tracking coverage
-    search_geometry = {
-        "type": "Polygon",
-        "coordinates": [
-            [
-                [8.00, -4.00],
-                [15.00, -4.00],
-                [15.00, -7.50],
-                [8.00, -7.50],
-                [8.00, -4.00],
-            ]
-        ],
-    }
+    if country_polygon:
+        bounds = country_polygon.bounds # (minx, miny, maxx, maxy)
+        # Pad bounds slightly for maritime coverage
+        search_geometry = {
+            "type": "Polygon",
+            "coordinates": [
+                [
+                    [bounds[0]-1.0, bounds[3]+1.0],
+                    [bounds[2]+1.0, bounds[3]+1.0],
+                    [bounds[2]+1.0, bounds[1]-1.0],
+                    [bounds[0]-1.0, bounds[1]-1.0],
+                    [bounds[0]-1.0, bounds[3]+1.0],
+                ]
+            ],
+        }
+    else:
+        # Default fallback
+        search_geometry = {
+            "type": "Polygon",
+            "coordinates": [
+                [
+                    [8.00, -4.00],
+                    [15.00, -4.00],
+                    [15.00, -7.50],
+                    [8.00, -7.50],
+                    [8.00, -4.00],
+                ]
+            ],
+        }
 
     payload = {
         "datasets": ["public-global-loitering-events:latest"],
@@ -200,7 +217,7 @@ def assess_severity(event: dict) -> str:
     return "low"
 
 
-def save_alerts(events: list) -> int:
+def save_alerts(events: list, country_id: int, iso_code: str, country_polygon=None) -> int:
     """Persist GFW loitering vessel events as fishing alerts."""
     db = SessionLocal()
     saved = 0
@@ -214,16 +231,13 @@ def save_alerts(events: list) -> int:
             if lat is None or lon is None:
                 continue
 
-            # Determine which zone this falls in
-            point = Point(lon, lat)
-            in_atlantic = DRC_ATLANTIC_EEZ.contains(point)
-            in_tanganyika = LAKE_TANGANYIKA_POLY.contains(point)
-
-            # Only save if within our designated threat zones
-            if not in_atlantic and not in_tanganyika:
-                zone = "DRC Atlantic EEZ"  # Default for broad search results
-            else:
-                zone = "Lake Tanganyika" if in_tanganyika else "DRC Atlantic EEZ"
+            if country_polygon and not country_polygon.contains(Point(lon, lat)):
+                # Filter for maritime proximity (within 50km of boundary if maritime)
+                # Actually, check if it's within a buffer of the country
+                if not country_polygon.buffer(0.5).contains(Point(lon, lat)):
+                    continue
+            
+            zone = f"{iso_code} Coastal Sector"
 
             # Deduplicate
             existing = (
@@ -232,6 +246,7 @@ def save_alerts(events: list) -> int:
                     Alert.type == "fishing",
                     Alert.latitude == lat,
                     Alert.longitude == lon,
+                    Alert.country_id == country_id
                 )
                 .first()
             )
@@ -267,7 +282,7 @@ def save_alerts(events: list) -> int:
 
             # Reverse geocode (with Nominatim rate limit)
             loc_name = get_location_name(lat, lon)
-            province_name = identify_province(lat, lon)
+            province_name = identify_province(lat, lon, iso_code)
             full_loc_name = f"{zone}: {loc_name}"
             time.sleep(1.2)
 
@@ -281,9 +296,10 @@ def save_alerts(events: list) -> int:
                 region=province_name,
                 timestamp=ts,
                 description=description,
-                status="New",
+                status="active",
                 source="Global Fishing Watch (IUU Loitering — Real)",
                 affected_area=zone,
+                country_id=country_id,
             )
             db.add(alert)
             db.commit()
@@ -315,24 +331,35 @@ def save_alerts(events: list) -> int:
 def fetch_gfw_fishing_alerts():
     """Main entry point for the GFW fishing alert pipeline."""
     if not GFW_API_TOKEN:
-        logger.error(
-            "❌ GFW_API_TOKEN not set. Add it to .env. "
-            "Get yours at: https://globalfishingwatch.org/our-apis/tokens"
-        )
+        logger.error("❌ GFW_API_TOKEN not set. Skipping fishing scan.")
+        return
+
+    db = SessionLocal()
+    active_countries = db.query(Country).filter(Country.is_active == True).all()
+
+    if not active_countries:
+        logger.warning("No active countries found. Skipping fishing scan.")
+        db.close()
         return
 
     logger.info("🌊 TevaGuard Maritime Intelligence — Global Fishing Watch Active")
-    events = fetch_gfw_loitering_events()
+    
+    for country in active_countries:
+        if not country.iso_code:
+            logger.warning(f"⚠️ Skipping {country.name}: ISO code missing.")
+            continue
+        logger.info(f"📍 Scanning maritime theater: {country.name} ({country.iso_code})...")
+        country_polygon = get_country_boundary(country.iso_code)
+        
+        events = fetch_gfw_loitering_events(country_polygon)
 
-    if not events:
-        logger.warning(
-            "⚠️ No events returned. GFW may be processing. "
-            "Try again later or expand the date range."
-        )
-        return
+        if events:
+            count = save_alerts(events, country.id, country.iso_code, country_polygon)
+            logger.info(f"🏁 Created {count} alerts for {country.name}")
+        else:
+            logger.info(f"🟢 No maritime detections for {country.name}")
 
-    count = save_alerts(events)
-    logger.info(f"🏁 Pipeline complete. {count} new illegal fishing alerts saved.")
+    db.close()
 
 
 if __name__ == "__main__":

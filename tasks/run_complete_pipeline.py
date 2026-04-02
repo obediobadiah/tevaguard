@@ -78,10 +78,10 @@ def main():
     )
 
     # --- 3. MARITIME FISHING ---
-    # results['Maritime Fishing'] = run_command(
-    #     ['fetch_fishing_alerts.py'],
-    #     'Step 3: Tracking Maritime Sovereign Violations (GFW)'
-    # )
+    results['Maritime Fishing'] = run_command(
+        ['fetch_fishing_alerts.py'],
+        'Step 3: Tracking Maritime Sovereign Violations (GFW)'
+    )
 
     # --- 4. DEFORESTATION ---
     results["Deforestation"] = run_command(

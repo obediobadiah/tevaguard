@@ -8,6 +8,18 @@ class UserBase(BaseModel):
     full_name: Optional[str] = None
     organization: Optional[str] = None
     reason: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    receive_updates: Optional[bool] = False
+    sector: Optional[str] = None
+    job_title: Optional[str] = None
+    city: Optional[str] = None
+    state_province: Optional[str] = None
+    topics_interested: Optional[List[str]] = None
+    preferred_language: Optional[str] = "English"
+    usage_type: Optional[str] = None
+    test_features: Optional[bool] = False
+    country_id: Optional[int] = None
 
 class UserCreate(UserBase):
     password: str = Field(..., min_length=8)
@@ -19,6 +31,7 @@ class UserUpdate(BaseModel):
     organization: Optional[str] = None
     is_active: Optional[bool] = None
     password: Optional[str] = Field(None, min_length=8)
+    country_id: Optional[int] = None
 
 class User(UserBase):
     id: int
@@ -29,6 +42,7 @@ class User(UserBase):
     updated_at: Optional[datetime] = None
     alert_count: Optional[int] = 0
     report_count: Optional[int] = 0
+    country_name: Optional[str] = None  # Resolved from relationship
 
     class Config:
         orm_mode = True
@@ -44,6 +58,7 @@ class UserStatusUpdate(BaseModel):
     email: Optional[EmailStr] = None
     password: Optional[str] = Field(None, min_length=8)
     current_password: Optional[str] = None
+    country_id: Optional[int] = None
 
 class Token(BaseModel):
     access_token: str

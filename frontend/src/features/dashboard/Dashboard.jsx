@@ -24,18 +24,22 @@ import ActivityFeed from '../../components/ActivityFeed.jsx';
 
 // Import API utilities
 import { dashboardAPI } from '../../utils/api';
+import { useAuth } from '../../contexts/AuthContext';
 
 const Dashboard = () => {
+  const { currentUser } = useAuth();
   const [stats, setStats] = useState({
     activeAlerts: 0,
     investigators: 0,
     reportsSubmitted: 0,
     organizations: 0,
+    totalActivities: 0,
     trends: {
       activeAlerts: 0,
       investigators: 0,
       reportsSubmitted: 0,
-      organizations: 0
+      organizations: 0,
+      totalActivities: 0
     }
   });
 
@@ -57,11 +61,13 @@ const Dashboard = () => {
           investigators: data.stats.investigators,
           reportsSubmitted: data.stats.reportsSubmitted,
           organizations: data.stats.organizations,
+          totalActivities: data.stats.totalActivities || 0,
           trends: data.stats.trends || {
             activeAlerts: 8.5,
             investigators: 4.2,
             reportsSubmitted: 15.3,
-            organizations: 2.1
+            organizations: 2.1,
+            totalActivities: 10.0
           }
         });
 
@@ -131,12 +137,20 @@ const Dashboard = () => {
       <div className="absolute bottom-[-5%] left-[-5%] w-[30%] h-[30%] bg-secondary/5 rounded-full blur-[100px] pointer-events-none"></div>
 
       {/* 1. Stats Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-        <StatCard title="Total Alerts" value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={stats.trends.activeAlerts} />
-        <StatCard title="Active Members" value={stats.investigators} icon={<MdOutlineSpeed />} link="/admin/users" trend={stats.trends.investigators} />
-        <StatCard title="Nature Reports" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={stats.trends.reportsSubmitted} trendSuffix="%" />
-        <StatCard title="Community Groups" value={`${stats.organizations} Groups`} icon={<MdPublic />} link="/admin/users" trend={stats.trends.organizations} />
-      </div>
+      {currentUser?.role === 'admin' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+          <StatCard title="Total Alerts" value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={stats.trends.activeAlerts} />
+          <StatCard title="Active Members" value={stats.investigators} icon={<MdOutlineSpeed />} link="/admin/users" trend={stats.trends.investigators} />
+          <StatCard title="Nature Reports" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={stats.trends.reportsSubmitted} trendSuffix="%" />
+          <StatCard title="Community Groups" value={`${stats.organizations} Groups`} icon={<MdPublic />} link="/admin/users" trend={stats.trends.organizations} />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
+          <StatCard title="Total Alerts" value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={stats.trends.activeAlerts} />
+          <StatCard title="Nature Reports" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={stats.trends.reportsSubmitted} trendSuffix="%" />
+          <StatCard title="Total Activities" value={stats.totalActivities} icon={<MdInsights />} link="/activities" trend={stats.trends.totalActivities} />
+        </div>
+      )}
 
       {/* 2. Map Section - The "Centerpiece" */}
       <div className="animate-on-scroll">

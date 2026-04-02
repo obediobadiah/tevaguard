@@ -17,10 +17,13 @@ import {
   MdAnchor,
   MdConstruction
 } from 'react-icons/md';
+import { useAuth } from '../../contexts/AuthContext';
 import { reportAPI, protectedAreaAPI, alertAPI } from '../../utils/api';
 
 const ReportForm = () => {
   const navigate = useNavigate();
+  const { currentUser, userCountry } = useAuth();
+  const isAdmin = currentUser?.role === 'admin';
   const { id } = useParams();
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -54,10 +57,13 @@ const ReportForm = () => {
     const fetchMetadata = async () => {
       setFetching(true);
       try {
+        const params = { limit: 500 };
+        if (userCountry?.id && !isAdmin) params.country_id = userCountry.id;
+        
         const [templatesRes, areasRes, alertsRes] = await Promise.all([
           reportAPI.getReportTemplates(),
           protectedAreaAPI.getProtectedAreas(),
-          alertAPI.getAlerts({ limit: 500 })
+          alertAPI.getAlerts(params)
         ]);
         setTemplates(templatesRes.data || []);
         setAreas(areasRes.data || []);

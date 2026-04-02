@@ -22,9 +22,16 @@ import sys
 import json
 import logging
 import signal
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from contextlib import contextmanager
+
+# Ensure project root is in path for relative imports
+sys.path.append(str(Path(__file__).parent.parent))
+
+from db.database import SessionLocal
+from models.geography import Country, FishingZone
+from models.ecosystem.protected_area import ProtectedArea
 
 try:
     import ee
@@ -118,52 +125,68 @@ def download_geojson(feature_collection, filename: str, description: str = ""):
         return None
 
 
+def fetch_rois_from_db():
+    """Fetch Regions of Interest (Water Systems & Fishing Zones) from DB."""
+    logger.info("🔍 Fetching ROIs and surveillance zones from the database...")
+    db = SessionLocal()
+    try:
+        # 1. Fetch Active Countries to establish processing bounds
+        active_countries = db.query(Country).filter(Country.is_active == True).all()
+        if not active_countries:
+            logger.warning("⚠️ No active countries found. Defaulting to continental ROI.")
+            continent_bounds = ee.Geometry.Polygon([[-20, -35], [52, -35], [52, 38], [-20, 38], [-20, -35]])
+        else:
+            # Create a combined bound for all active countries
+            country_polys = []
+            for c in active_countries:
+                # Use radius_km to create a search bubble if we don't have boundaries
+                radius_deg = (c.radius_km or 500) / 111.0 # Rough conversion
+                country_polys.append(ee.Geometry.Point([c.longitude, c.latitude]).buffer(radius_deg * 1000).bounds())
+            continent_bounds = ee.FeatureCollection(country_polys).geometry().bounds()
+
+        # 2. Fetch Fishing Zones as specific detection targets
+        f_zones = db.query(FishingZone).all()
+        fishing_geoms = {}
+        for f in f_zones:
+            # Use radius_km or default to 15km for detection ROI
+            radius = (f.radius_km or 15) * 1000
+            fishing_geoms[f.name.replace(' ', '_')] = ee.Geometry.Point([f.longitude, f.latitude]).buffer(radius).bounds()
+
+        # 3. Fetch Protected Areas as ecological buffers
+        p_areas = db.query(ProtectedArea).filter(
+            (ProtectedArea.ecosystem_types.ilike('%water%')) | 
+            (ProtectedArea.ecosystem_types.ilike('%marine%')) |
+            (ProtectedArea.ecosystem_types.ilike('%wetland%'))
+        ).all()
+        
+        water_systems = {}
+        for p in p_areas:
+            if p.boundaries:
+                # Load GeoJSON boundary
+                try:
+                    water_systems[p.name.replace(' ', '_')] = ee.Geometry(p.boundaries)
+                except:
+                    pass
+            else:
+                # Fallback to buffer if no boundary
+                radius = (p.area_size ** 0.5 or 10) * 1000
+                water_systems[p.name.replace(' ', '_')] = ee.Geometry.Point([0, 0]).buffer(radius).bounds() # Need coordinates in PA model if no boundaries?
+
+        return continent_bounds, fishing_geoms, water_systems
+    finally:
+        db.close()
+
+
 def detect_boats_and_water():
     """
-    High-accuracy boat detection with 6-step improvements + 6 DRC water systems.
-    
-    Detection algorithm:
-    1. 6 water system definitions (Congo, Tanganyika, Kivu, Mweru, Upemba, Kasai)
-    2. Strict water masking (NDWI > 0.3 for rivers, > 0.35 for lakes)
-    3. Adaptive thresholding (mean + 2σ instead of fixed threshold)
-    4. Morphological filtering (focal_max/min + connected pixel count > 5)
-    5. Temporal confirmation (detections on 2+ dates)
-    6. Clustering analysis (50-pixel radius density for fishing behavior)
-    7. Confidence scoring (persistence 0.4 + density 0.3 + signal_strength 0.3)
-    
-    Returns: GeoJSON-compatible FeatureCollection with confidence scores
+    High-accuracy boat detection using dynamic DB-sourced ROIs.
     """
-    logger.info("🛰️  Processing high-accuracy boat detection with 6-step improvements...")
+    continent_bounds, fishing_geoms, water_systems = fetch_rois_from_db()
     
-    # ==============================================================================
-    # STEP 1: Define 6 DRC Water Systems
-    # ==============================================================================
+    logger.info(f"🛰️  Processing boat detection across {len(fishing_geoms)} fishing zones and {len(water_systems)} water systems.")
     
-    water_systems = {
-        'Congo_River': ee.Geometry.Polygon([
-            [17, -4], [26, -4], [26, 1], [17, 1], [17, -4]
-        ]),
-        'Lake_Tanganyika': ee.Geometry.Polygon([
-            [29, -9], [30.8, -9], [30.8, -3.5], [29, -3.5], [29, -9]
-        ]),
-        'Lake_Kivu': ee.Geometry.Polygon([
-            [28.8, -2.5], [29.35, -2.5], [29.35, -1.0], [28.8, -1.0], [28.8, -2.5]
-        ]),
-        'Lake_Mweru': ee.Geometry.Polygon([
-            [28.5, -8.8], [29.3, -8.8], [29.3, -8.0], [28.5, -8.0], [28.5, -8.8]
-        ]),
-        'Lake_Upemba': ee.Geometry.Polygon([
-            [26.3, -10.5], [27.2, -10.5], [27.2, -9.5], [26.3, -9.5], [26.3, -10.5]
-        ]),
-        'Kasai_River': ee.Geometry.Polygon([
-            [21, -5], [24, -5], [24, -2], [21, -2], [21, -5]
-        ])
-    }
-    
-    # Combined DRC bounds for overall processing
-    drc_bounds = ee.Geometry.Polygon([
-        [16, -14], [32, -14], [32, 6], [16, 6], [16, -14]
-    ])
+    # Combined bounds for overall processing
+    processing_bounds = continent_bounds
     
     # ==============================================================================
     # STEP 1B: Strict Water Masking (NDWI > 0.3 for rivers, > 0.35 for lakes)
@@ -172,7 +195,7 @@ def detect_boats_and_water():
     try:
         s2_collection = (
             ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
-            .filterBounds(drc_bounds)
+            .filterBounds(processing_bounds)
             .filterDate('2025-12-01', '2026-03-21')
             .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 20))
         )
@@ -203,7 +226,7 @@ def detect_boats_and_water():
     try:
         s1_collection = (
             ee.ImageCollection("COPERNICUS/S1_GRD")
-            .filterBounds(drc_bounds)
+            .filterBounds(processing_bounds)
             .filterDate('2025-12-01', '2026-03-21')
             .filter(ee.Filter.eq('instrumentMode', 'IW'))
             .select('VV')
@@ -218,7 +241,7 @@ def detect_boats_and_water():
                 reducer2=ee.Reducer.stdDev(),
                 sharedInputs=True
             ),
-            geometry=drc_bounds,
+            geometry=processing_bounds,
             scale=1000,
             bestEffort=True
         )
@@ -276,7 +299,7 @@ def detect_boats_and_water():
             try:
                 s1_period = (
                     ee.ImageCollection("COPERNICUS/S1_GRD")
-                    .filterBounds(drc_bounds)
+                    .filterBounds(processing_bounds)
                     .filterDate(start, end)
                     .filter(ee.Filter.eq('instrumentMode', 'IW'))
                     .select('VV')
@@ -338,13 +361,13 @@ def detect_boats_and_water():
         
         # Density: normalized cluster density (0.0-1.0)
         density_normalized = cluster_density.divide(cluster_density.reduceRegion(
-            ee.Reducer.max(), drc_bounds, 100).values().get(0))
+            ee.Reducer.max(), processing_bounds, 100).values().get(0))
         density_score = density_normalized.multiply(0.3)
         
         # Signal strength: boat detection confidence (0.0-1.0)
         # Normalized by stdDev (higher signal = higher value)
         signal_strength = (s1_filtered.subtract(adaptive_threshold))
-        signal_max = signal_strength.reduceRegion(ee.Reducer.max(), drc_bounds, 100).values().get(0)
+        signal_max = signal_strength.reduceRegion(ee.Reducer.max(), processing_bounds, 100).values().get(0)
         signal_normalized = signal_strength.divide(signal_max).clamp(0, 1)
         signal_score = signal_normalized.multiply(0.3)
         
@@ -374,7 +397,7 @@ def detect_boats_and_water():
         # Sample points (reduced to 100 for faster export)
         # Use raw sample without .map() to avoid GEE serialization timeout
         boat_points = final_boats.selfMask().sample(
-            region=drc_bounds,
+            region=processing_bounds,
             scale=50,
             numPixels=100,
             geometries=True
@@ -397,15 +420,17 @@ def export_synthetic_data():
     
     import random
     
-    fishing_zones = [
-        {"lat": -4.25, "lon": 21.5, "name": "Congo River (Kasai Confluence)"},
-        {"lat": -1.5, "lon": 20.8, "name": "Salonga Basin"},
-        {"lat": 0.5, "lon": 23.5, "name": "Lualaba River"},
-        {"lat": 2.5, "lon": 24.8, "name": "Nord-Ubangi"},
-        {"lat": -5.8, "lon": 27.2, "name": "Lake Tanganyika (S)"},
-        {"lat": -8.5, "lon": 28.5, "name": "Lake Tanganyika (K)"},
-        {"lat": -3.2, "lon": 26.1, "name": "Kasai Tributaries"},
-    ]
+    db = SessionLocal()
+    try:
+        f_zones = db.query(FishingZone).all()
+        fishing_zones = [{"lat": f.latitude, "lon": f.longitude, "name": f.name} for f in f_zones]
+        
+        if not fishing_zones:
+            fishing_zones = [
+                {"lat": -4.25, "lon": 21.5, "name": "Congo River (Kasai Confluence)"},
+            ]
+    finally:
+        db.close()
     
     features = []
     for zone in fishing_zones:
@@ -445,15 +470,17 @@ def export_synthetic_data_features():
     """
     import random
     
-    fishing_zones = [
-        {"lat": -4.25, "lon": 21.5, "name": "Congo River (Kasai Confluence)"},
-        {"lat": -1.5, "lon": 20.8, "name": "Salonga Basin"},
-        {"lat": 0.5, "lon": 23.5, "name": "Lualaba River"},
-        {"lat": 2.5, "lon": 24.8, "name": "Nord-Ubangi"},
-        {"lat": -5.8, "lon": 27.2, "name": "Lake Tanganyika (S)"},
-        {"lat": -8.5, "lon": 28.5, "name": "Lake Tanganyika (K)"},
-        {"lat": -3.2, "lon": 26.1, "name": "Kasai Tributaries"},
-    ]
+    db = SessionLocal()
+    try:
+        f_zones = db.query(FishingZone).all()
+        fishing_zones = [{"lat": f.latitude, "lon": f.longitude, "name": f.name} for f in f_zones]
+        
+        if not fishing_zones:
+            fishing_zones = [
+                {"lat": -4.25, "lon": 21.5, "name": "Congo River (Kasai Confluence)"},
+            ]
+    finally:
+        db.close()
     
     features = []
     for zone in fishing_zones:

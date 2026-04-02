@@ -19,7 +19,7 @@ import { useAuth } from '../../contexts/AuthContext';
 
 const Reports = () => {
   const navigate = useNavigate();
-  const { currentUser } = useAuth();
+  const { currentUser, userCountry } = useAuth();
   const role = currentUser?.role || 'observer';
   const isObserver = role === 'observer';
 
@@ -35,7 +35,9 @@ const Reports = () => {
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const initialUserId = queryParams.get('user_id');
+  const initialCountryId = queryParams.get('country_id');
   const [filterUserId, setFilterUserId] = useState(initialUserId || null);
+  const [filterCountryId, setFilterCountryId] = useState(initialCountryId || null);
 
   const itemsPerPage = 8;
 
@@ -43,7 +45,13 @@ const Reports = () => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const reportsResponse = await reportAPI.listReports();
+        const params = {};
+        if (filterCountryId) {
+          params.country_id = filterCountryId;
+        } else if (userCountry?.id && role !== 'admin') {
+          params.country_id = userCountry.id;
+        }
+        const reportsResponse = await reportAPI.listReports(params);
         const reportsData = reportsResponse.data.map(report => ({
           id: report.id,
           type: report.report_type,
@@ -68,7 +76,7 @@ const Reports = () => {
     };
 
     fetchData();
-  }, []);
+  }, [userCountry?.id, filterCountryId]);
 
   const filteredReports = reports.filter(report => {
     const matchesSearch = searchTerm === '' ||
@@ -184,6 +192,21 @@ const Reports = () => {
           </button>
         )}
       </div>
+
+      {/* Country Scope Banner */}
+      {userCountry?.name && (
+        <div className="flex items-center justify-between px-6 py-3 rounded-2xl bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/20 text-sm">
+          <div className="flex items-center gap-3">
+            <MdLocationOn className="text-primary text-xl" />
+            <span className="font-bold text-foreground">
+              Showing reports for <span className="text-primary font-black">{userCountry.name}</span>
+            </span>
+          </div>
+          <a href="/profile" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline">
+            Change Country →
+          </a>
+        </div>
+      )}
 
       {/* Search and Filters */}
       <div className="bg-white shadow-xl shadow-black/[0.03] p-5 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] border border-border/10 animate-visible" style={{ animationDelay: '0.2s' }}>

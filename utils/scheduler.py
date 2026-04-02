@@ -12,7 +12,6 @@ Uses APScheduler for reliable background job execution.
 """
 
 import logging
-from datetime import datetime, timezone
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from dotenv import load_dotenv
@@ -184,6 +183,45 @@ def init_scheduler():
     except Exception as e:
         logger.warning(f"Pollution monitoring not configured: {e}")
     
+    # ==============================================================================
+    # ALERT DATA RETENTION — Auto-Archive Old Alerts (6-Month Policy)
+    # ==============================================================================
+    
+    try:
+        from tasks.cleanup_alerts import archive_and_cleanup_alerts
+        
+        scheduler.add_job(
+            func=archive_and_cleanup_alerts,
+            trigger=CronTrigger(day=1, hour=2, minute=0),  # 1st of every month at 2:00 AM
+            id="cleanup_old_alerts",
+            name="Archive & Cleanup Alerts (6-month retention)",
+            replace_existing=True,
+            max_instances=1,
+        )
+        logger.info("✅ Scheduled: Alert Cleanup / Data Retention (monthly on 1st at 2am)")
+    except Exception as e:
+        logger.error(f"Failed to schedule alert cleanup task: {e}")
+
+    # ==============================================================================
+    # AUTO PARTITION MANAGER — Creates next quarter's partition on 1st of each month
+    # Works perpetually: 2028, 2030, 2040+ without any manual migrations.
+    # ==============================================================================
+
+    try:
+        from tasks.auto_partition import ensure_next_quarter_partition
+
+        scheduler.add_job(
+            func=ensure_next_quarter_partition,
+            trigger=CronTrigger(day=1, hour=1, minute=0),  # 1st of month at 1:00 AM
+            id="auto_partition_alerts",
+            name="Auto-Create Next Quarter Alert Partition",
+            replace_existing=True,
+            max_instances=1,
+        )
+        logger.info("✅ Scheduled: Alert Auto-Partition (monthly on 1st at 1am)")
+    except Exception as e:
+        logger.error(f"Failed to schedule auto-partition task: {e}")
+
     # ==============================================================================
     # START THE SCHEDULER
     # ==============================================================================

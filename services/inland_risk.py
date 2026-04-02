@@ -16,54 +16,10 @@ from shapely.geometry import Point, shape, Polygon, LineString
 import logging
 
 logger = logging.getLogger(__name__)
+from db.database import SessionLocal
+from models.ecosystem.protected_area import ProtectedArea as ProtectedAreaModel
 
-# DRC Major Inland Water Systems (Coarse polygons/lines for validation)
-# Focus: Lake Tanganyika, Lake Kivu, Congo River main stem, Kasai River
-WATER_SYSTEMS = {
-    # Major Lakes
-    "Lake_Tanganyika": Polygon(
-        [(29.0, -3.3), (31.2, -3.3), (31.2, -8.8), (29.0, -8.8), (29.0, -3.3)]
-    ),
-    "Lake_Kivu": Polygon(
-        [(28.8, -1.0), (29.3, -1.0), (29.3, -2.5), (28.8, -2.5), (28.8, -1.0)]
-    ),
-    "Lake_Albert": Polygon(
-        [(30.2, 1.0), (31.5, 1.0), (31.5, 2.3), (30.2, 2.3), (30.2, 1.0)]
-    ),
-    "Lake_Edouard": Polygon(
-        [(29.3, -0.6), (29.9, -0.6), (29.9, 0.1), (29.3, 0.1), (29.3, -0.6)]
-    ),
-    "Lake_Moero": Polygon(
-        [(28.3, -9.5), (29.4, -9.5), (29.4, -8.5), (28.3, -8.5), (28.3, -9.5)]
-    ),
-    "Lake_Mai_Ndombe": Polygon(
-        [(18.0, -2.0), (18.6, -2.0), (18.6, -3.2), (18.0, -3.2), (18.0, -2.0)]
-    ),
-    "Lake_Tumba": Polygon(
-        [(17.7, -1.0), (18.3, -1.0), (18.3, -0.5), (17.7, -0.5), (17.7, -1.0)]
-    ),
-    # Major & Regional Rivers
-    "Fleuve_Congo": LineString(
-        [
-            (12.8, -5.8),
-            (15.3, -4.3),
-            (17.5, -3.2),
-            (21.5, -4.2),
-            (25.2, 0.5),
-            (19.0, 3.5),
-        ]
-    ),
-    "River_Kasai": LineString([(17.5, -3.2), (20.5, -4.3), (21.5, -4.2), (26.1, -3.2)]),
-    "River_Ubangi": LineString([(17.8, -0.5), (18.5, 2.0), (21.0, 4.0)]),
-    "River_Lukuga": LineString([(29.2, -5.9), (27.0, -6.1)]),
-    "River_Mongala": LineString([(19.0, 2.0), (21.5, 3.5)]),
-    "River_Ituri": LineString([(28.0, 1.0), (30.0, 2.0)]),
-    "River_Tshopo": LineString([(25.2, 0.5), (27.0, 1.0)]),
-    "River_Tshuapa": LineString([(20.0, -1.0), (22.0, -2.0)]),
-    "River_Sankuru": LineString([(22.0, -4.5), (25.0, -5.0)]),
-    "River_Kwilu": LineString([(18.5, -3.5), (20.5, -6.0)]),
-    "River_Kwango": LineString([(17.5, -4.5), (19.0, -7.5)]),
-}
+WATER_SYSTEMS = {} # Generalizing to use database or external sensing in future
 
 
 # ==============================================================================
@@ -71,82 +27,38 @@ WATER_SYSTEMS = {
 # ==============================================================================
 
 
-def load_protected_areas() -> List[Dict]:
-    """
-    Load protected area boundaries from database or GeoJSON.
-    These are critical no-fish zones.
-    """
-    # For now, return major DRC protected areas as polygons
-    protected_areas = [
-        {
-            "name": "Salonga National Park",
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [
-                        [20.5, -1.5],
-                        [22.0, -1.5],
-                        [22.0, -3.0],
-                        [20.5, -3.0],
-                        [20.5, -1.5],
-                    ]
-                ],
-            },
-            "buffer_km": 5,
-        },
-        {
-            "name": "Garamba National Park",
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [[26.5, 2.0], [27.5, 2.0], [27.5, 3.5], [26.5, 3.5], [26.5, 2.0]]
-                ],
-            },
-            "buffer_km": 5,
-        },
-        {
-            "name": "Upemba National Park",
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [
-                        [25.5, -7.5],
-                        [27.5, -7.5],
-                        [27.5, -9.5],
-                        [25.5, -9.5],
-                        [25.5, -7.5],
-                    ]
-                ],
-            },
-            "buffer_km": 5,
-        },
-    ]
-    return protected_areas
-
-
 def distance_to_protected_area(lat: float, lon: float) -> float:
     """
-    Calculate minimum distance (km) to nearest protected area.
-
-    Returns:
-        float: Distance in km (0-1000). Closer to 0 = in protected zone.
+    Calculate minimum distance (km) to nearest protected area from database.
     """
     point = Point(lon, lat)
-    protected_areas = load_protected_areas()
+    db = SessionLocal()
+    try:
+        # Fetch all protected areas (ideally we'd use a spatial query here)
+        areas = db.query(ProtectedAreaModel).all()
+        min_distance = float("inf")
 
-    min_distance = float("inf")
-
-    for area in protected_areas:
-        try:
-            polygon = shape(area["geometry"])
-            distance_m = point.distance(polygon) * 111000  # rough conversion to meters
-            distance_km = distance_m / 1000
-
-            min_distance = min(min_distance, distance_km)
-        except Exception:
-            continue
-
-    return min(min_distance, 100.0) if min_distance != float("inf") else 100.0
+        for area in areas:
+            try:
+                # We assume geometry is stored in a way shape() can handle, 
+                # or we use the lat/lon if it's a point
+                if hasattr(area, 'geom') and area.geom is not None:
+                    # For PostGIS/GeoAlchemy2, we might need a different way to convert to shapely
+                    # but if it was saved via shape(), it should be compatible
+                    from geoalchemy2.shape import to_shape
+                    polygon = to_shape(area.geom)
+                    distance_m = point.distance(polygon) * 111000 
+                    min_distance = min(min_distance, distance_m / 1000)
+                else:
+                    # Fallback to point distance
+                    dist = math.sqrt((lat - area.latitude)**2 + (lon - area.longitude)**2) * 111
+                    min_distance = min(min_distance, dist)
+            except Exception:
+                continue
+        
+        return min(min_distance, 100.0) if min_distance != float("inf") else 100.0
+    finally:
+        db.close()
 
 
 # ==============================================================================
@@ -360,7 +272,7 @@ def calculate_inland_fishing_risk(
         ):
             is_near_water = True
 
-    if not is_near_water:
+    if not is_near_water and WATER_SYSTEMS:
         logger.debug(
             f"⚠️ Point ({lat}, {lon}) is not near confirmed water system. Penalizing."
         )

@@ -25,8 +25,13 @@ httpx==0.28.1
 aiofiles==23.1.0
 
 # Geospatial & GIS
+geoalchemy2==0.14.1
 Shapely==2.1.2
 numpy==2.4.3
+
+# Caching
+redis==5.2.1
+fastapi-cache2==0.2.2
 
 # Background Task Scheduling
 APScheduler==3.10.4

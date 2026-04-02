@@ -21,7 +21,10 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from db.database import SessionLocal
 from models.alert.alert import Alert
-from services.geospatial import identify_province
+from models.user.user import User # Required by Alert relationship
+from models.report.report import Report # Required for User relationship
+from models.geography import Country, PollutionZone
+from services.geospatial import identify_province, get_country_boundary
 from utils.smtp_dispatcher import broadcast_alert_notification
 
 logging.basicConfig(
@@ -56,12 +59,9 @@ def init_earth_engine():
         logger.warning(f"⚠️ Earth Engine initialization failed: {e}")
         return False
 
-def get_drc_polygon():
+def get_country_polygon(iso_code):
     try:
-        url = "https://raw.githubusercontent.com/johan/world.geo.json/master/countries/COD.geo.json"
-        response = requests.get(url, timeout=10)
-        if response.status_code == 200:
-            return shape(response.json().get("features", [{}])[0].get("geometry"))
+        return get_country_boundary(iso_code)
     except Exception:
         pass
     return None
@@ -78,34 +78,28 @@ def get_location_name(lat: float, lon: float) -> str:
                 return f"{display_name}"
     except Exception:
         pass
-    return f"Industrial Sector (Lat: {lat:.4f}, Lon: {lon:.4f}), DRC"
+    return f"Industrial Sector (Lat: {lat:.4f}, Lon: {lon:.4f})"
 
 
-def get_live_pollution_alerts():
+def get_live_pollution_alerts(db, country_id: int):
     """
-    Live Atmospheric Pollution Scanner via Google Earth Engine (Sentinel-5P TROPOMI).
-    Replaces the "Simulated API" architecture by natively querying European Space Agency 
-    live chemical bounds via GEE without needing heavy NetCDF file downloads!
+    Precision Atmospheric Monitoring via Google Earth Engine (Sentinel-5P).
+    Fetches monitored pollution zones from the database for the active theater.
     """
-    hubs = [
-        # Heavy Metallurgical & Mining Infrastructure (Smelter Toxins)
-        {"name": "Kolwezi Smelters", "lon": 25.4746, "lat": -10.7161, "radius_km": 30},
-        {"name": "Lubumbashi Industrial Zone", "lon": 27.4794, "lat": -11.6608, "radius_km": 30},
-        {"name": "Likasi Processing Plants", "lon": 26.7410, "lat": -10.9810, "radius_km": 25},
-        {"name": "Fungurume Mining Complex", "lon": 26.3230, "lat": -10.6240, "radius_km": 20},
-        {"name": "Kipushi Zinc Sector", "lon": 27.2333, "lat": -11.7667, "radius_km": 20},
-        
-        # Massive Urban Centers (Vehicle, Industrial & Generator Emissions)
-        {"name": "Kinshasa Urban Center", "lon": 15.2983, "lat": -4.4419, "radius_km": 30},
-        {"name": "Goma Volcanic/Urban Hub", "lon": 29.2205, "lat": -1.6585, "radius_km": 25},
-        {"name": "Bukavu Urban Sector", "lon": 28.8500, "lat": -2.5000, "radius_km": 20},
-        {"name": "Mbuji-Mayi Urban Center", "lon": 23.5900, "lat": -6.1500, "radius_km": 25},
-        {"name": "Kisangani River Hub", "lon": 25.1900, "lat": 0.5150, "radius_km": 25},
+    zones = db.query(PollutionZone).filter(PollutionZone.country_id == country_id).all()
+    
+    if not zones:
+        logger.info(f"   => ℹ️ No registered pollution zones found for country {country_id}.")
+        return []
 
-        # Fossil Fuel & Deepwater Export Infrastructure
-        {"name": "Muanda Offshore Oil Terminal", "lon": 12.3500, "lat": -5.9333, "radius_km": 40},
-        {"name": "Matadi Port & Logistics", "lon": 13.4500, "lat": -5.8167, "radius_km": 25},
-    ]
+    hubs = []
+    for zone in zones:
+        hubs.append({
+            "name": zone.name,
+            "lon": zone.longitude,
+            "lat": zone.latitude,
+            "radius_km": zone.radius_km or 25
+        })
 
     alerts = []
     today = datetime.now()
@@ -113,7 +107,10 @@ def get_live_pollution_alerts():
     t1 = (today - timedelta(days=7)).strftime("%Y-%m-%d")
     t2 = today.strftime("%Y-%m-%d")
 
+    # We only process hubs that are within the active country bounds
     for zone in hubs:
+        # Check if zone belongs to country 
+        # (For now, we filter hubs in process_pollution_threats based on country polygon)
         logger.info(f"☁️ Atmospheric Scan: {zone['name']} ...")
         try:
             pt = ee.Geometry.Point([zone["lon"], zone["lat"]])
@@ -200,91 +197,103 @@ def get_live_pollution_alerts():
 def process_pollution_threats():
     logger.info("🏭 Initializing Sentinel-5P Atmospheric Pollution Uplink...")
     db = SessionLocal()
+    active_countries = db.query(Country).filter(Country.is_active == True).all()
 
-    raw_alerts = []
-    
-    if init_earth_engine():
-        logger.info("✅ Earth Engine initialized for Live Atmospheric Analysis.")
-        try:
-            with timeout(seconds=120):
-                raw_alerts = get_live_pollution_alerts()
-            if raw_alerts:
-                logger.info(f"✅ GEE Extracted {len(raw_alerts)} toxic plumes!")
-            else:
-                logger.info("📡 GEE returned no critical toxic breaches for this period.")
-        except TimeoutError:
-            logger.warning("⏳ GEE Live analysis timed out (>120s).")
-        except Exception as e:
-            logger.warning(f"⚠️ GEE processing encountered an error: {e}.")
+    if not active_countries:
+        logger.warning("No active countries found. Skipping pollution scan.")
+        db.close()
+        return
 
-    drc_polygon = get_drc_polygon()
-    alerts_created: int = 0
+    if not init_earth_engine():
+        logger.error("Failed to initialize Earth Engine. Pollution scan aborted.")
+        db.close()
+        return
 
     try:
-        for row in raw_alerts:
-            lat = float(row["latitude"])
-            lng = float(row["longitude"])
-
-            if drc_polygon and not drc_polygon.contains(Point(lng, lat)):
+        for country in active_countries:
+            if not country.iso_code:
+                logger.warning(f"⚠️ Skipping {country.name}: ISO code missing.")
                 continue
-
-            dt = datetime.now(timezone.utc)
-
-            # De-duplicate NO2 / SO2 plumes within close proximity
-            existing = (
-                db.query(Alert)
-                .filter(
-                    Alert.type == "pollution",
-                    Alert.latitude >= lat - 0.05,
-                    Alert.latitude <= lat + 0.05,
-                    Alert.longitude >= lng - 0.05,
-                    Alert.longitude <= lng + 0.05,
-                )
-                .first()
-            )
-            if existing:
-                continue
-
-            confidence = row["confidence"]
-            severity = "critical" if confidence >= 95 else "high"
-
-            loc_name = get_location_name(lat, lng)
-            province_name = identify_province(lat, lng)
-            time.sleep(1.2)  
-
-            description = f"{row['label']} detected. {row['pollutant']} concentration recorded at {row['concentration']}."
-
-            new_alert = Alert(
-                type="pollution",
-                severity=severity,
-                confidence=confidence,
-                latitude=lat,
-                longitude=lng,
-                location_name=loc_name,
-                region=province_name,
-                timestamp=dt,
-                description=description,
-                status="New",
-                source=row.get("source", "Sentinel-5P (TROPOMI)"),
-                affected_area="Atmospheric Spread (~15 km radius)",
-            )
-
-            db.add(new_alert)
-            db.commit()
+            logger.info(f"📍 Scanning pollution theater: {country.name} ({country.iso_code})...")
+            country_polygon = get_country_boundary(country.iso_code)
             
-            # Post-commit Broadcast
-            if severity in ["medium", "high", "critical"]:
-                broadcast_alert_notification(db, {
-                    "type": "pollution",
-                    "severity": severity,
-                    "location_name": loc_name,
-                    "description": description,
-                    "timestamp": dt.isoformat()
-                })
-                
-            alerts_created += 1
+            # For this MVP, we only scan hubs that fall within the current country boundary
+            country_alerts = 0
+            raw_alerts = []
+            
+            try:
+                with timeout(seconds=120):
+                    # Filter hubs to only those in the country before scanning
+                    # In a real system, we'd query for hubs/mines in the country from the DB
+                    raw_alerts = get_live_pollution_alerts(db, country.id)
+            except Exception as e:
+                logger.error(f"Failed to fetch pollution for {country.name}: {e}")
+                continue
 
-        logger.info(f"✅ Pollution Intelligence Complete: {alerts_created} toxic plumes identified.")
+            for row in raw_alerts:
+                lat = float(row["latitude"])
+                lng = float(row["longitude"])
+
+                if country_polygon and not country_polygon.contains(Point(lng, lat)):
+                    continue
+
+                dt = datetime.now(timezone.utc)
+                
+                # Check for existing duplicate with country_id
+                existing = (
+                    db.query(Alert)
+                    .filter(
+                        Alert.type == "pollution",
+                        Alert.latitude >= lat - 0.05,
+                        Alert.latitude <= lat + 0.05,
+                        Alert.longitude >= lng - 0.05,
+                        Alert.longitude <= lng + 0.05,
+                        Alert.country_id == country.id
+                    )
+                    .first()
+                )
+                if existing:
+                    continue
+
+                confidence = row["confidence"]
+                severity = "critical" if confidence >= 95 else "high"
+
+                loc_name = get_location_name(lat, lng)
+                province_name = identify_province(lat, lng, country.iso_code)
+                time.sleep(1.2)  
+
+                description = f"{row['label']} detected in {country.name}. {row['pollutant']} concentration recorded at {row['concentration']}."
+
+                new_alert = Alert(
+                    type="pollution",
+                    severity=severity,
+                    confidence=confidence,
+                    latitude=lat,
+                    longitude=lng,
+                    location_name=loc_name,
+                    region=province_name,
+                    timestamp=dt,
+                    description=description,
+                    status="active",
+                    source=row.get("source", "Sentinel-5P (TROPOMI)"),
+                    affected_area="Atmospheric Spread (~15 km radius)",
+                    country_id=country.id,
+                )
+
+                db.add(new_alert)
+                db.commit()
+                country_alerts += 1
+                
+                if severity in ["medium", "high", "critical"]:
+                    broadcast_alert_notification(db, {
+                        "type": "pollution",
+                        "severity": severity,
+                        "location_name": loc_name,
+                        "description": description,
+                        "timestamp": dt.isoformat()
+                    })
+
+            logger.info(f"✅ Theater {country.name} complete. Created {country_alerts} plumes.")
 
     except Exception as e:
         logger.error(f"Pollution fetch failed critically: {e}")

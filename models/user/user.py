@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Text
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from db.database import Base
@@ -12,7 +12,19 @@ class User(Base):
     hashed_password = Column(String)
     full_name = Column(String, nullable=True)
     organization = Column(String, nullable=True)
-    reason = Column(String, nullable=True)
+    reason = Column(Text, nullable=True)
+    first_name = Column(String, nullable=True)
+    last_name = Column(String, nullable=True)
+    receive_updates = Column(Boolean, default=False)
+    sector = Column(String, nullable=True)
+    job_title = Column(String, nullable=True)
+    city = Column(String, nullable=True)
+    state_province = Column(String, nullable=True)
+    topics_interested = Column(Text, nullable=True)
+    preferred_language = Column(String, default="English")
+    usage_type = Column(Text, nullable=True)
+    test_features = Column(Boolean, default=False)
+    country_id = Column(Integer, ForeignKey("countries.id"), nullable=True)
     role = Column(String, default="observer") # admin, investigator, observer
     is_approved = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
@@ -21,6 +33,7 @@ class User(Base):
     
     # Relationships
     reports = relationship("Report", back_populates="created_by")
+    country = relationship("Country", foreign_keys=[country_id])
 
 class UserPreference(Base):
     __tablename__ = "user_preferences"

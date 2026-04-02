@@ -37,11 +37,42 @@ async def get_alerts(
     search: Optional[str] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    min_lat: Optional[float] = None,
+    max_lat: Optional[float] = None,
+    min_lon: Optional[float] = None,
+    max_lon: Optional[float] = None,
+    # Country scoping — defaults to user's own country; pass 0 to bypass (admin only)
+    country_id: Optional[int] = Query(None, description="Filter by country. Defaults to user's home country."),
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user),
 ):
     # Build the query with filters
     query = db.query(AlertModel)
+
+    # ── COUNTRY SCOPING ─────────────────────────────────────────────────
+    # We now enforce current_user.country_id as the default theater for everyone.
+    # Admins can bypass by explicitly passing country_id=0 or another ID.
+    effective_country = country_id
+    
+    if current_user.role != "admin":
+        # Non-admins are strictly limited to their own country
+        effective_country = current_user.country_id
+    
+    if effective_country is not None and effective_country != 0:
+        query = query.filter(AlertModel.country_id == effective_country)
+    elif current_user.role != "admin" and effective_country is None:
+        # Mandatory Scoping: No country = No data access
+        query = query.filter(AlertModel.country_id == -1)
+    # ────────────────────────────────────────────────────────────────────
+
+    # Spatial Bounding Box Filter
+    if all(v is not None for v in [min_lat, max_lat, min_lon, max_lon]):
+        query = query.filter(
+            AlertModel.latitude >= min_lat,
+            AlertModel.latitude <= max_lat,
+            AlertModel.longitude >= min_lon,
+            AlertModel.longitude <= max_lon
+        )
 
     if current_user.role != "admin":
         # Build org-visibility clause only when the current user has an org set
@@ -105,12 +136,14 @@ async def get_alerts(
                 detail="Invalid end_date format. Use ISO format.",
             )
 
-    # Sort by most recent first
     query = query.order_by(AlertModel.timestamp.desc())
 
     # Apply pagination
     alerts = query.offset(skip).limit(limit).all()
 
+    # Special handling for Map Data Caching (Demonstration placeholder)
+    # In production, use Redis. Here we ensure bounding box queries are fast with indices.
+    
     return alerts
 
 

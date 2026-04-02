@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { authAPI } from '../utils/api';
+import axios from 'axios';
 
 // Create the auth context
 const AuthContext = createContext();
@@ -13,6 +14,10 @@ export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Derived country state — set from user profile on login
+  const [userCountry, setUserCountry] = useState(
+    () => JSON.parse(localStorage.getItem('userCountry') || 'null')
+  );
 
   // Check if user is logged in on initial load
   useEffect(() => {
@@ -29,11 +34,22 @@ export const AuthProvider = ({ children }) => {
     try {
       setLoading(true);
       const response = await authAPI.getProfile();
-      setCurrentUser(response.data);
+      const user = response.data;
+      setCurrentUser(user);
+      // Auto-set country from profile
+      if (user.country_id) {
+        const country = { id: user.country_id, name: user.country_name || '' };
+        setUserCountry(country);
+        localStorage.setItem('userCountry', JSON.stringify(country));
+      } else {
+        setUserCountry(null);
+        localStorage.removeItem('userCountry');
+      }
       setError(null);
     } catch (err) {
       console.error('Error fetching user profile:', err);
       localStorage.removeItem('token');
+      localStorage.removeItem('userCountry');
       setError('Session expired. Please login again.');
     } finally {
       setLoading(false);
@@ -91,7 +107,23 @@ export const AuthProvider = ({ children }) => {
   // Logout function
   const logout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('userCountry');
     setCurrentUser(null);
+    setUserCountry(null);
+  };
+
+  // Switch the user's base country (persists to server + local state)
+  const switchCountry = async (countryId, countryName) => {
+    try {
+      await authAPI.updateBaseCountry({ country_id: countryId });
+      const country = { id: countryId, name: countryName };
+      setUserCountry(country);
+      localStorage.setItem('userCountry', JSON.stringify(country));
+      return { success: true };
+    } catch (err) {
+      console.error('Switch country error:', err);
+      return { success: false, error: err.response?.data?.detail || 'Failed to switch country' };
+    }
   };
 
   // Update user profile
@@ -121,12 +153,14 @@ export const AuthProvider = ({ children }) => {
   // Auth context value
   const value = {
     currentUser,
+    userCountry,
     loading,
     error,
     login,
     register,
     logout,
     updateProfile,
+    switchCountry,
   };
 
   return (
