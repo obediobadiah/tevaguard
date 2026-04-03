@@ -198,7 +198,7 @@ const ReportForm = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6 lg:space-y-8 pb-12">
-        {/* Basic Parameters */}
+        {/* Report Information */}
         <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary via-secondary to-primary opacity-50"></div>
 
@@ -273,7 +273,7 @@ const ReportForm = () => {
           </div>
         </div>
 
-        {/* Temporal Matrix */}
+        {/* Time Period */}
         <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
           <div className="flex items-center gap-3 mb-8 lg:mb-10">
             <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
@@ -305,7 +305,7 @@ const ReportForm = () => {
           {errors.date_range && <p className="mt-4 text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.date_range}</p>}
         </div>
 
-        {/* Threat Selection */}
+        {/* Alert Categories */}
         <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
           <div className="flex items-center gap-3 mb-8 lg:mb-10">
             <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
@@ -336,7 +336,7 @@ const ReportForm = () => {
           </div>
         </div>
 
-        {/* Incident Evidence Mapping */}
+        {/* Select Alerts */}
         <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
           <div className="flex items-center gap-3 mb-8 lg:mb-10">
             <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
@@ -380,7 +380,7 @@ const ReportForm = () => {
           </div>
         </div>
 
-        {/* Briefing Text */}
+        {/* Notes */}
         <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
           <div className="flex items-center gap-3 mb-8 lg:mb-10">
             <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>

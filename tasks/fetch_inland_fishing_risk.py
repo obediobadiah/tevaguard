@@ -358,7 +358,7 @@ def fetch_inland_fishing_alerts():
                     db.rollback()
                     continue
             
-            logger.info(f"✅ Theater {country.name} processed. alerts created: {country_alerts}")
+            logger.info(f"✅ Country {country.name} processed. alerts created: {country_alerts}")
 
         # ==============================================================================
         # STEP 7: AQUACULTURE MAPPING (OPTIONAL ADVANCED)

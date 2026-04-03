@@ -21,8 +21,8 @@ const UserManagement = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [isPurgeModalOpen, setIsPurgeModalOpen] = useState(false);
-  const [userToPurge, setUserToPurge] = useState(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState(null);
 
   // Filter State
   const [filters, setFilters] = useState({
@@ -68,16 +68,16 @@ const UserManagement = () => {
   };
 
   const handleDelete = (id) => {
-    setUserToPurge(id);
-    setIsPurgeModalOpen(true);
+    setUserToDelete(id);
+    setIsDeleteModalOpen(true);
   };
 
-  const confirmPurge = async () => {
-    if (!userToPurge) return;
+  const confirmDelete = async () => {
+    if (!userToDelete) return;
     try {
-      await userAPI.deleteUser(userToPurge);
-      setIsPurgeModalOpen(false);
-      setUserToPurge(null);
+      await userAPI.deleteUser(userToDelete);
+      setIsDeleteModalOpen(false);
+      setUserToDelete(null);
       fetchUsers();
       showToast("User deleted successfully.", "success");
     } catch (err) {
@@ -122,7 +122,7 @@ const UserManagement = () => {
     return (
       <div className="h-full w-full flex flex-col justify-center items-center p-12">
         <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin mb-4"></div>
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary/60">Loading users...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary/60">Loading...</p>
       </div>
     );
   }
@@ -137,8 +137,8 @@ const UserManagement = () => {
               <MdShield />
             </div>
             <div>
-              <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight">Users & <span className="text-primary italic">Access</span></h1>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-1">Manage user accounts and permissions</p>
+              <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight">User <span className="text-primary italic">Management</span></h1>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-1">Manage who can access the platform</p>
             </div>
           </div>
         </div>
@@ -178,7 +178,7 @@ const UserManagement = () => {
           <MdSearch className="absolute left-4 lg:left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-xl lg:text-2xl" />
           <input
             type="text"
-            placeholder="Name, UID, or Org..."
+            placeholder="Search by name, ID or organization..."
             className="w-full bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-4 pl-12 lg:pl-16 pr-6 focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-medium transition-all"
             value={filters.search}
             onChange={(e) => setFilters({ ...filters, search: e.target.value })}
@@ -235,7 +235,7 @@ const UserManagement = () => {
         </div>
       </div>
 
-      {/* Main Roster Table */}
+      {/* User Table */}
       <div className="glass-card overflow-hidden border-white/40 shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
@@ -243,7 +243,7 @@ const UserManagement = () => {
               <tr className="bg-muted/50 border-b border-border/30">
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Name</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Organization</th>
-                <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Theater</th>
+                <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Country</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Role</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Status</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Stats</th>
@@ -307,14 +307,14 @@ const UserManagement = () => {
                       <button
                         onClick={(e) => { e.stopPropagation(); navigate(`/alerts?user_id=${user.id}`); }}
                         className="text-[10px] sm:text-xs font-bold font-display text-primary hover:text-primary-dark uppercase tracking-widest text-left transition-colors flex items-center gap-1"
-                        title="View User's Alerts"
+                        title="View alerts by this user"
                       >
                         {user.alert_count || 0} Alerts
                       </button>
                       <button
                         onClick={(e) => { e.stopPropagation(); navigate(`/reports?user_id=${user.id}`); }}
                         className="text-[10px] sm:text-xs font-bold font-display text-secondary hover:text-secondary-dark uppercase tracking-widest text-left transition-colors flex items-center gap-1"
-                        title="View User's Reports"
+                        title="View reports by this user"
                       >
                         {user.report_count || 0} Reports
                       </button>
@@ -353,7 +353,7 @@ const UserManagement = () => {
                   <td colSpan="7" className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center gap-4 text-muted-foreground/30">
                       <MdShield className="text-6xl" />
-                      <p className="text-xs font-black uppercase tracking-[0.4em]">Zero records found in Roster</p>
+                      <p className="text-xs font-black uppercase tracking-[0.4em]">No users found</p>
                     </div>
                   </td>
                 </tr>
@@ -363,8 +363,8 @@ const UserManagement = () => {
         </div>
       </div>
 
-      {/* Purge Confirmation Modal */}
-      {isPurgeModalOpen && (
+      {/* Delete Confirmation Modal */}
+      {isDeleteModalOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl p-8 space-y-6 animate-in zoom-in-95 duration-200 border border-error/20">
             <div className="w-16 h-16 rounded-2xl bg-error/10 flex items-center justify-center text-error text-3xl mx-auto shadow-inner">
@@ -378,13 +378,13 @@ const UserManagement = () => {
             </div>
             <div className="grid grid-cols-2 gap-4 pt-4">
               <button
-                onClick={() => { setIsPurgeModalOpen(false); setUserToPurge(null); }}
+                onClick={() => { setIsDeleteModalOpen(false); setUserToDelete(null); }}
                 className="py-4 rounded-xl border border-border/50 text-[10px] font-black uppercase tracking-widest hover:bg-muted transition-all active:scale-95"
               >
                 Cancel
               </button>
               <button
-                onClick={confirmPurge}
+                onClick={confirmDelete}
                 className="py-4 rounded-xl bg-error text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-error/20 hover:bg-error-dark transition-all active:scale-95"
               >
                 Delete User

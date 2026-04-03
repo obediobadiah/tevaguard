@@ -208,7 +208,7 @@ def fetch_gfw_deforestation_alerts():
                         "timestamp": dt.isoformat()
                     })
 
-            logger.info(f"✅ Theater {country.name} processed. Created {country_alerts} deforestation alerts.")
+            logger.info(f"✅ Country {country.name} processed. Created {country_alerts} deforestation alerts.")
 
     except Exception as e:
         logger.error(f"Deforestation fetch failed critically: {e}")

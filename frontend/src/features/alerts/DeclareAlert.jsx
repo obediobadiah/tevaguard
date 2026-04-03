@@ -171,13 +171,13 @@ const DeclareAlert = () => {
                 <div className="text-right">
                     <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1 pl-1">Alert Details</p>
                     <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">
-                        {isEdit ? 'Update Alert' : <><span className="hidden sm:inline">Share</span> New Alert</>}
+                        {isEdit ? 'Update Alert' : <><span className="hidden sm:inline">Create</span> New Alert</>}
                     </h1>
                 </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6 lg:space-y-8 pb-12">
-                {/* Alert Information */}
+                {/* Alert Details */}
                 <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary via-secondary to-primary opacity-50"></div>
 
@@ -199,7 +199,7 @@ const DeclareAlert = () => {
                                     <option value="fire">Fire / Heat</option>
                                     <option value="deforestation">Deforestation / Logging</option>
                                     <option value="pollution">Pollution / Contamination</option>
-                                    <option value="poaching">Poaching / Hunting</option>
+                                    <option value="poaching">Hunting</option>
                                     <option value="fishing">Illegal Fishing</option>
                                     <option value="mining">Illegal Mining</option>
                                 </select>
@@ -243,7 +243,7 @@ const DeclareAlert = () => {
                     {errors.description && <p className="mt-3 text-[9px] lg:text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.description}</p>}
                 </div>
 
-                {/* Geospatial locator */}
+                {/* Location */}
                 <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
                     <div className="flex items-center gap-3 mb-8 lg:mb-10">
                         <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
@@ -299,12 +299,12 @@ const DeclareAlert = () => {
                         </div>
                         <div>
                             <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary/70 m-0">Location Info</p>
-                            <p className="text-[11px] lg:text-xs font-bold text-foreground mt-0.5 leading-tight">Your coordinates help us see exactly where the threat is.</p>
+                            <p className="text-[11px] lg:text-xs font-bold text-foreground mt-0.5 leading-tight">Your coordinates help us see exactly where the issue is.</p>
                         </div>
                     </div>
                 </div>
 
-                {/* Operational Status */}
+                {/* Alert Status */}
                 <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
                     <div className="flex items-center gap-3 mb-8 lg:mb-10">
                         <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
@@ -313,7 +313,7 @@ const DeclareAlert = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
                         <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Initial Status</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Current Status</label>
                             <select
                                 name="status"
                                 value={formData.status}
@@ -321,13 +321,13 @@ const DeclareAlert = () => {
                                 className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
                             >
                                 <option value="active">Active Now</option>
-                                <option value="investigating">Checking</option>
+                                <option value="investigating">Reviewing</option>
                                 <option value="verified">Verified</option>
                                 <option value="resolved">Resolved / Fixed</option>
                             </select>
                         </div>
                         <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Visibility Level</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Who can see this?</label>
                             <select
                                 name="visibility"
                                 value={formData.visibility || 'public'}
@@ -340,7 +340,7 @@ const DeclareAlert = () => {
                             </select>
                         </div>
                         <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Information Source</label>
+                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">Where did you hear this?</label>
                             <input
                                 type="text"
                                 name="source"
@@ -386,7 +386,7 @@ const DeclareAlert = () => {
                                 </div>
                             ) : (
                                 <div className="flex items-center justify-center gap-2">
-                                    {isEdit ? 'Save Changes' : 'Submit Alert'} <MdSend className="text-lg" />
+                                    {isEdit ? 'Save Changes' : 'Create Alert'} <MdSend className="text-lg" />
                                 </div>
                             )}
                         </button>

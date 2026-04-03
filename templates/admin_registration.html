@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Personnel Registration Request</title>
+  <title>New Account Request</title>
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -149,16 +149,16 @@
           <img src="{{frontend_url}}/images/tevaguard-logo.svg" alt="TevaGuard" class="logo-img">
         </div>
         <h1 class="brand-name">TEVA<span class="brand-accent">GUARD</span></h1>
-        <div class="status-badge">Sentinel-Core Notification</div>
+        <div class="status-badge">System Update</div>
       </div>
       
       <div class="content">
-        <h2>Personnel Registration Request</h2>
-        <p>A new applicant has submitted a request for access to the TevaGuard Intelligence Network. Administrative vetting is required to proceed with clearance.</p>
+        <h2>New Account Request</h2>
+        <p>A new person has asked for access to TevaGuard. Please review their details to approve or decline their request.</p>
         
         <div class="intel-grid">
           <div class="intel-item">
-            <div class="intel-label">Identity Handle</div>
+            <div class="intel-label">Name</div>
             <div class="intel-value">{{full_name}}</div>
           </div>
           <div class="intel-item">
@@ -166,23 +166,23 @@
             <div class="intel-value">{{organization}}</div>
           </div>
           <div class="intel-item">
-            <div class="intel-label">Operational Intent</div>
+            <div class="intel-label">Reason for Access</div>
             <div class="intel-value">{{reason}}</div>
           </div>
           <div class="intel-item">
-            <div class="intel-label">Verification Channel</div>
+            <div class="intel-label">Email Address</div>
             <div class="intel-value">{{email}}</div>
           </div>
         </div>
         
         <div class="btn-container">
-          <a href="{{frontend_url}}/admin/users/{{user_id}}" class="btn">Initiate Vetting Protocol</a>
+          <a href="{{frontend_url}}/admin/users/{{user_id}}" class="btn">Review and Approve</a>
         </div>
       </div>
       
       <div class="footer">
-        &copy; 2026 TevaGuard Planetary Defense. Proprietary Intelligence Data.<br>
-        This communication is intended for authorized Administrative Personnel only.
+        &copy; 2026 TevaGuard. Protecting our nature.<br>
+        This email is for system administrators only.
       </div>
     </div>
   </div>

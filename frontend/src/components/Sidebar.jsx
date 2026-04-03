@@ -21,7 +21,7 @@ const Sidebar = ({ currentPath }) => {
 
   const fullNav = [
     { path: '/dashboard', icon: <MdDashboard />, label: 'Dashboard', roles: ['admin', 'investigator', 'observer'] },
-    { path: '/map', icon: <MdMap />, label: 'Map View', roles: ['admin', 'investigator', 'observer'] },
+    { path: '/map', icon: <MdMap />, label: 'Map', roles: ['admin', 'investigator', 'observer'] },
     { path: '/alerts', icon: <MdWarning />, label: 'Alerts', roles: ['admin', 'investigator', 'observer'] },
     { path: '/reports', icon: <MdReport />, label: 'Reports', roles: ['admin', 'investigator', 'observer'] },
   ];
@@ -138,7 +138,7 @@ const Sidebar = ({ currentPath }) => {
                 <MdOutlineShield className="text-lg" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-white block">System Status</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-white block">Status</span>
                 <span className="text-[8px] font-bold text-primary uppercase">Online</span>
               </div>
             </div>

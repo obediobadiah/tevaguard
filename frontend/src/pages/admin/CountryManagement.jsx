@@ -38,7 +38,7 @@ const CountryManagement = () => {
       const response = await geographyAPI.getCountries(false);
       setCountries(response.data);
     } catch (err) {
-      showToast('error', 'Failed to load countries');
+      showToast('error', 'Failed to load countries.');
     } finally {
       setLoading(false);
     }
@@ -64,7 +64,7 @@ const CountryManagement = () => {
       setIsModalOpen(false);
       fetchCountries();
     } catch (err) {
-      showToast('error', 'Failed to update country properties');
+      showToast('error', 'Failed to update country.');
     } finally {
       setIsSaving(false);
     }
@@ -73,21 +73,21 @@ const CountryManagement = () => {
   const toggleStatus = async (country) => {
     try {
       await geographyAPI.updateCountry(country.id, { is_active: !country.is_active });
-      showToast('success', `${country.name} theater ${!country.is_active ? 'activated' : 'deactivated'}`);
+      showToast('success', `${country.name} is now ${!country.is_active ? 'active' : 'inactive'}`);
       fetchCountries();
     } catch (err) {
-      showToast('error', 'Failed to update theater status');
+      showToast('error', 'Failed to update status');
     }
   };
 
   const handleDelete = async (country) => {
-    if (!window.confirm(`Retire ${country.name} theater? This will not delete data but will deactivate surveillance.`)) return;
+    if (!window.confirm(`Deactivate ${country.name}? This will stop monitoring but keep existing data.`)) return;
     try {
       await geographyAPI.updateCountry(country.id, { is_active: false });
-      showToast('success', `${country.name} has been retired.`);
+      showToast('success', `${country.name} has been deactivated.`);
       fetchCountries();
     } catch (err) {
-      showToast('error', 'Failed to retire theater');
+      showToast('error', 'Failed to deactivate country');
     }
   };
 
@@ -107,10 +107,10 @@ const CountryManagement = () => {
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
         <div>
           <h1 className="text-3xl lg:text-5xl font-black font-display text-foreground tracking-tight m-0 uppercase flex items-center gap-3">
-            Territorial <span className="text-primary italic">Control</span>
+            Country <span className="text-primary italic">Management</span>
             <div className="hidden lg:flex w-2 h-2 rounded-full bg-primary animate-pulse"></div>
           </h1>
-          <p className="text-[10px] lg:text-xs font-black text-muted-foreground uppercase tracking-[0.3em] mt-2 opacity-60">Manage Multi-National Data Theaters</p>
+          <p className="text-[10px] lg:text-xs font-black text-muted-foreground uppercase tracking-[0.3em] mt-2 opacity-60">Manage monitoring by country</p>
         </div>
 
         {/* Global Search & Tools */}
@@ -119,7 +119,7 @@ const CountryManagement = () => {
             <MdSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-lg text-muted-foreground group-focus-within:text-primary transition-colors duration-300" />
             <input 
               type="text" 
-              placeholder="Filter by name or ISO code..."
+              placeholder="Search countries..."
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
@@ -144,8 +144,8 @@ const CountryManagement = () => {
             <thead>
               <tr className="bg-white/50 border-b border-white/60">
                 <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">ID</th>
-                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">Sovereign State</th>
-                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">ISO Index</th>
+                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">Country Name</th>
+                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">Country Code</th>
                 <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">Coordinates</th>
                 <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60 text-center">Status</th>
                 <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60 text-right">Actions</th>
@@ -181,7 +181,7 @@ const CountryManagement = () => {
                       }`}
                     >
                       {country.is_active ? (
-                        <><div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></div> Live Theater</>
+                        <><div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></div> Active</>
                       ) : (
                         <><MdCancel className="text-sm opacity-60" /> Inactive</>
                       )}
@@ -209,7 +209,7 @@ const CountryManagement = () => {
                       </button>
                       <button 
                         onClick={() => handleDelete(country)}
-                        className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-muted-foreground hover:bg-error/10 hover:text-error transition-all active:scale-90" title="Retire Theater"
+                        className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-muted-foreground hover:bg-error/10 hover:text-error transition-all active:scale-90" title="Deactivate Country"
                       >
                         <MdDelete />
                       </button>
@@ -227,7 +227,7 @@ const CountryManagement = () => {
             <div className="w-20 h-20 rounded-[2rem] bg-slate-50 flex items-center justify-center text-muted-foreground/30 mb-4 border border-slate-100">
               <MdPublic size={40} />
             </div>
-            <p className="text-sm font-bold text-muted-foreground/60">No theaters match your refined search index.</p>
+            <p className="text-sm font-bold text-muted-foreground/60">No countries match your search.</p>
           </div>
         )}
       </div>
@@ -245,9 +245,9 @@ const CountryManagement = () => {
             {/* Modal Header */}
             <div className="p-8 lg:p-12 pb-6 flex justify-between items-start">
               <div>
-                <h3 className="text-3xl lg:text-4xl font-black uppercase tracking-tight text-foreground m-0">Theater <span className="text-primary italic">Config</span></h3>
+                <h3 className="text-3xl lg:text-4xl font-black uppercase tracking-tight text-foreground m-0">Country <span className="text-primary italic">Settings</span></h3>
                 <p className="text-xs font-bold text-muted-foreground/60 mt-2 flex items-center gap-2">
-                  <MdVerified className="text-primary" /> Calibrating territorial data for {selectedCountry?.name}
+                  <MdVerified className="text-primary" /> Updating settings for {selectedCountry?.name}
                 </p>
               </div>
               <button 
@@ -267,8 +267,8 @@ const CountryManagement = () => {
                     {editForm.is_active ? <MdCheckCircle /> : <MdCancel />}
                   </div>
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 leading-none">Operational Status</p>
-                    <p className="text-sm font-bold text-foreground leading-none">{editForm.is_active ? 'Mission Active' : 'Theater Retired'}</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 leading-none">Status</p>
+                    <p className="text-sm font-bold text-foreground leading-none">{editForm.is_active ? 'Active' : 'Inactive'}</p>
                   </div>
                 </div>
                 <div className="flex bg-white/80 p-1.5 rounded-2xl border border-slate-200 shadow-inner">
@@ -282,7 +282,7 @@ const CountryManagement = () => {
                     onClick={() => setEditForm({...editForm, is_active: false})}
                     className={`px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${!editForm.is_active ? 'bg-slate-900 text-white shadow-lg' : 'text-muted-foreground hover:text-foreground'}`}
                   >
-                    Retired
+                    Inactive
                   </button>
                 </div>
               </div>
@@ -291,13 +291,13 @@ const CountryManagement = () => {
               <div className="space-y-6">
                 <div className="flex items-center gap-3 ml-2">
                   <MdInfo className="text-primary text-xl" />
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 leading-none">Core Configuration</h4>
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 leading-none">Basic Information</h4>
                   <div className="flex-1 h-px bg-slate-100"></div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">Identity Label</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">Display Name</label>
                     <input
                       type="text"
                       placeholder="e.g. Democratic Republic of Congo"
@@ -307,7 +307,7 @@ const CountryManagement = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">ISO Master Index</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">ISO Code</label>
                     <input
                       type="text"
                       placeholder="e.g. COD"
@@ -321,7 +321,7 @@ const CountryManagement = () => {
 
                 <div className="flex items-center gap-3 ml-2 pt-4">
                   <MdPublic className="text-primary text-xl" />
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 leading-none">Spatial Calibration</h4>
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 leading-none">Location Settings</h4>
                   <div className="flex-1 h-px bg-slate-100"></div>
                 </div>
 
@@ -358,14 +358,14 @@ const CountryManagement = () => {
                 onClick={() => setIsModalOpen(false)}
                 className="flex-1 py-5 rounded-[2rem] border-2 border-slate-100 text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:bg-slate-50 transition-all active:scale-95"
               >
-                Abort Calibration
+                Cancel
               </button>
               <button
                 onClick={handleSave}
                 disabled={isSaving}
                 className="flex-[1.5] py-5 rounded-[2rem] bg-primary text-white text-[11px] font-black uppercase tracking-[0.2em] shadow-[0_15px_40px_-10px_rgba(25,118,210,0.4)] hover:opacity-90 hover:-translate-y-0.5 transition-all active:scale-95 disabled:opacity-50 disabled:translate-y-0"
               >
-                {isSaving ? 'Processing Evolution...' : 'Commit Configuration'}
+                {isSaving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
           </div>

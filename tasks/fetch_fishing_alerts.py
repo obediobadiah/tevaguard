@@ -269,7 +269,7 @@ def save_alerts(events: list, country_id: int, iso_code: str, country_polygon=No
             confidence = 95 if flag.upper() in IUU_FLAGS else 85
 
             description = (
-                f"GFW Maritime Breach: '{vessel_name}' (🏴 {flag}{iuu_flag_warning}) "
+                f"GFW Alert: '{vessel_name}' (🏴 {flag}{iuu_flag_warning}) "
                 f"loitered {round(duration_h, 1)}h at avg {round(avg_speed, 2)} knots "
                 f"over {round(total_dist, 1)} km — no port declaration. "
                 f"High-confidence IUU / illegal fishing signal in {zone}."

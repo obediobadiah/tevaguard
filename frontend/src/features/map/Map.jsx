@@ -98,7 +98,7 @@ function LocateControl() {
   );
 }
 
-// Tactical fix for Leaflet size issues in flex/dynamic containers
+// Fix for Leaflet size issues in flex/dynamic containers
 function MapInvalidator() {
   const map = useMap();
   useEffect(() => {
@@ -184,7 +184,7 @@ const Map = () => {
     }
   };
 
-  // Tactical LED Component for alerting
+  // Indicator Component for alerting
   const SelectedPulse = ({ alert }) => {
     const pulseColors = {
       high: '#ef4444', // Red-500
@@ -222,6 +222,7 @@ const Map = () => {
   const [alerts, setAlerts] = useState([]);
   const [protectedAreasGeoJSON, setProtectedAreasGeoJSON] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('layers');
   const [showSidebar, setShowSidebar] = useState(true);
@@ -317,9 +318,11 @@ const Map = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        setLoading(true);
+        if (alerts.length > 0) setIsRefreshing(true);
+        else setLoading(true);
+        
         const params = { limit: 200 };
-        // Pass user's country automatically to scope the theater
+        // Pass user's country automatically
         if (userCountry?.id) params.country_id = userCountry.id;
 
         // Fetch alerts, internal protected areas
@@ -381,10 +384,12 @@ const Map = () => {
         const dbGeoJSON = geoJSONResponse.data || { type: "FeatureCollection", features: [] };
         setProtectedAreasGeoJSON(dbGeoJSON);
         setLoading(false);
+        setIsRefreshing(false);
       } catch (err) {
         console.error('Error fetching map data:', err);
         setError('Failed to load data from the network');
         setLoading(false);
+        setIsRefreshing(false);
       }
     };
     fetchData();
@@ -392,11 +397,11 @@ const Map = () => {
 
   useEffect(() => {
     const term = searchTerm.toLowerCase();
-    const activeBreaches = alertIntelligenceTypes.filter(t => t.active).map(t => t.id);
+    const activeIssues = alertIntelligenceTypes.filter(t => t.active).map(t => t.id);
     const filtered = alerts.filter(alert => {
       const regionMatch = (alert.region || alert.location_name || '').toLowerCase().includes(term);
       const descriptionMatch = (alert.description || '').toLowerCase().includes(term);
-      const typeMatch = (filterType === 'all' || alert.type === filterType) && activeBreaches.includes(alert.type);
+      const typeMatch = (filterType === 'all' || alert.type === filterType) && activeIssues.includes(alert.type);
       const statusMatch = filterStatus === 'all' || alert.status === filterStatus;
       const severityMatch = filterSeverity === 'all' || alert.severity === filterSeverity;
       const areaMatch = filterArea === 'all' || (alert.region || alert.location_name || '').toLowerCase().includes(filterArea.toLowerCase());
@@ -407,10 +412,10 @@ const Map = () => {
       // Handle array or single string for ecosystem types
       let ecoMatch = true;
       if (alert.ecosystem_type) {
-        ecoMatch = activeBreaches.includes(alert.ecosystem_type.toLowerCase());
+        ecoMatch = activeIssues.includes(alert.ecosystem_type.toLowerCase());
       } else if (alert.ecosystem_types) {
         const types = alert.ecosystem_types.split(',').map(t => t.trim().toLowerCase());
-        ecoMatch = types.some(t => activeBreaches.includes(t));
+        ecoMatch = types.some(t => activeIssues.includes(t));
       }
 
       let matchesDateTime = true;
@@ -497,9 +502,9 @@ const Map = () => {
     }
   };
 
-  const getTacticalIcon = (type, color) => {
+  const getMapIcon = (type, color) => {
     let shapeHtml = '';
-    // SVG tactical shapes for instant risk identification 
+    // SVG shapes for instant risk identification 
     switch (type) {
       case 'fire':
         shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
@@ -522,7 +527,7 @@ const Map = () => {
     }
 
     return L.divIcon({
-      className: 'tactical-icon',
+      className: 'map-icon',
       html: `<svg width="20" height="20" viewBox="0 0 20 20" style="filter: drop-shadow(0 0 3px ${color}88);">${shapeHtml}</svg>`,
       iconSize: [20, 20],
       iconAnchor: [10, 10],
@@ -573,7 +578,7 @@ const Map = () => {
         <div className="w-20 h-20 bg-error/10 rounded-3xl flex items-center justify-center text-error mb-6"><MdWarning className="text-5xl" /></div>
         <h3 className="text-2xl font-black font-display text-foreground uppercase tracking-tight">{error}</h3>
         <button onClick={() => window.location.reload()} className="mt-8 btn-premium py-4 px-10 rounded-2xl">
-          <MdOutlineRefresh className="text-xl" /> <span className="ml-2 uppercase tracking-widest text-xs font-black">Reload Uplink</span>
+          <MdOutlineRefresh className="text-xl" /> <span className="ml-2 uppercase tracking-widest text-xs font-black">Reload Map</span>
         </button>
       </div>
     );
@@ -581,6 +586,12 @@ const Map = () => {
 
   return (
     <div className="h-auto md:h-[calc(100vh-2rem)] flex flex-col md:flex-row md:overflow-hidden rounded-[2.5rem] glass-card border-white/20 relative animate-visible">
+      {isRefreshing && (
+        <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[10000] glass px-4 py-2 rounded-2xl border-white/50 flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
+          <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <span className="text-[10px] font-black uppercase tracking-widest text-primary">Updating Feed...</span>
+        </div>
+      )}
       {/* Sidebar - Block layout on mobile (auto height), side-by-side on desktop */}
       <div className={`glass border-b md:border-b-0 md:border-r border-white/20 overflow-hidden transition-all duration-500 flex flex-col z-[40] shadow-2xl relative ${showSidebar ? 'w-full md:w-96 h-auto md:h-full opacity-100' : 'h-0 md:h-full md:w-0 opacity-0'}`}>
         {showSidebar && (
@@ -588,7 +599,7 @@ const Map = () => {
             <div className="p-6 lg:p-8 bg-white/5 border-b border-white/10 flex justify-between items-center">
               <div>
                 <h2 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight">Ecosystem <span className="text-primary">Explorer</span></h2>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-1 text-primary/60">Geospatial Uplink</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-1 text-primary/60">Map Connection</p>
               </div>
               <button className="w-10 h-10 rounded-2xl glass flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-90" onClick={() => setShowSidebar(false)}>
                 <MdClose className="text-2xl md:hidden" />
@@ -598,12 +609,12 @@ const Map = () => {
 
             <div className="p-6 border-b border-white/10 bg-white/5 space-y-4">
               <div className="relative group">
-                <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Scan sectors..." className="w-full bg-muted/50 border border-border/50 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium text-sm" />
+                <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search areas..." className="w-full bg-muted/50 border border-border/50 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium text-sm" />
                 <MdSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-xl text-muted-foreground group-focus-within:text-primary" />
               </div>
 
               <div className="mt-4">
-                <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">{userCountry?.name || 'Country'} Tactical Filter</label>
+                <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">{userCountry?.name || 'Country'} Area Filter</label>
                 <select
                   className="w-full bg-primary/5 border border-primary/20 rounded-2xl py-3 px-4 text-xs font-black text-primary uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
                   value={filterProvince}
@@ -614,7 +625,7 @@ const Map = () => {
                       if (prov) {
                         setSelectedProvinceObj(prov);
 
-                        // Tactical Fit: Try to find GeoJSON for this province to fit bounds
+                        // Fit to area: Try to find GeoJSON for this province to fit bounds
                         if (provincesGeoJSON) {
                           const feature = provincesGeoJSON.features.find(f =>
                           (f.properties?.shapeName?.toLowerCase() === prov.name.toLowerCase() ||
@@ -626,7 +637,7 @@ const Map = () => {
 
                           if (feature && mapRef.current) {
                             const bounds = L.geoJSON(feature).getBounds();
-                            // Tactical Fit: Increased padding to ensure full province visibility
+                            // Fit to area: Increased padding to ensure full province visibility
                             mapRef.current.fitBounds(bounds, { padding: [80, 80], maxZoom: 9, animate: true });
                             return;
                           }
@@ -657,7 +668,7 @@ const Map = () => {
               {activeTab === 'layers' ? (
                 <div className="space-y-8">
                   <div>
-                    <h3 className="text-[9px] lg:text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:ml-1">Imaging Mode</h3>
+                    <h3 className="text-[9px] lg:text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:ml-1">Map Style</h3>
                     <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3">
                       {[
                         { id: 'streets', label: 'OpenStreet', icon: <MdMapIcon /> },
@@ -688,7 +699,7 @@ const Map = () => {
                   </div>
                   <div className="p-6 bg-nature-gradient rounded-[2rem] border border-primary/10 relative overflow-hidden group">
                     <div className="relative z-10">
-                      <h3 className="text-[11px] lg:text-sm font-black text-foreground uppercase tracking-tight mb-2">Protected sector</h3>
+                      <h3 className="text-[11px] lg:text-sm font-black text-foreground uppercase tracking-tight mb-2">Protected Area</h3>
                       <div className="flex items-center gap-2 lg:gap-3 mb-4">
                         <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
                         <span className="text-[11px] lg:text-xs font-bold">{selectedArea ? selectedArea.properties.name : "System Standby"}</span>
@@ -727,7 +738,7 @@ const Map = () => {
 
                     <div className="grid grid-cols-1 gap-3">
                       <div>
-                        <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">Vector Type</label>
+                        <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">Issue Type</label>
                         <select
                           className="w-full bg-white border border-border/50 rounded-xl py-2 px-3 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                           value={filterType}
@@ -1031,10 +1042,10 @@ const Map = () => {
                     />
                   )}
 
-                  {/* The Tactical Signature: Permanent shape-coded marker for all threats */}
+                  {/* The indicator: Permanent shape-coded marker for all threats */}
                   <Marker
                     position={[alert.latitude, alert.longitude]}
-                    icon={getTacticalIcon(alert.type, color)}
+                    icon={getMapIcon(alert.type, color)}
                     eventHandlers={{
                       click: (e) => {
                         L.DomEvent.stopPropagation(e);
@@ -1045,9 +1056,9 @@ const Map = () => {
                   >
                     <Popup className="premium-popup">
                       <div className="p-1">
-                        <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{alert.type} breach</div>
+                        <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{alert.type} alert</div>
                         <div className="text-xs font-bold text-foreground mb-1">{alert.region || alert.location_name}</div>
-                        {alert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">Confidence: {alert.severity}</div>}
+                        {alert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">Urgency: {alert.severity}</div>}
                         <div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{alert.description}"</div>
                       </div>
                     </Popup>
@@ -1101,7 +1112,7 @@ const Map = () => {
                       <MdClose className="text-xl" />
                     </button>
                   </div>
-                  <p className="text-[8px] lg:text-[10px] font-black uppercase tracking-[0.3em] text-white/70 mb-1">{selectedAlert ? `${selectedAlert.type} vector detected` : "Protected Sector Uplink"}</p>
+                  <p className="text-[8px] lg:text-[10px] font-black uppercase tracking-[0.3em] text-white/70 mb-1">{selectedAlert ? `${selectedAlert.type} alert detected` : "Protected Area Info"}</p>
                   <h3 className="text-[8px] lg:text-[15px] font-black font-display text-white m-0 uppercase tracking-tight">{selectedAlert ? (selectedAlert.region || selectedAlert.location_name) : selectedArea.properties.name}</h3>
                 </div>
               </div>
@@ -1110,7 +1121,7 @@ const Map = () => {
                 <div className="flex items-center justify-between">
                   {selectedAlert ? getStatusBadge(selectedAlert.status) : <span className="px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full border bg-success/10 text-success border-success/10">{selectedArea.properties.status || "Active Protection"}</span>}
                   <div className="flex items-center gap-2">
-                    <span className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Confidence</span>
+                    <span className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Priority</span>
                     <div className="flex gap-0.5">
                       {selectedAlert ?
                         <div className={`text-[10px] font-bold uppercase tracking-widest ${getSeverityColor(selectedAlert.severity).replace('bg-', 'text-')}`}>
@@ -1137,7 +1148,7 @@ const Map = () => {
                     </div>
                   </div>
                   <div className="space-y-0.5 lg:space-y-1">
-                    <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground block text-right md:text-left">Sector Area</span>
+                    <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground block text-right md:text-left">Area Size</span>
                     <div className="flex items-center justify-end md:justify-start gap-1.5 text-[10px] lg:text-xs font-bold leading-none">
                       <MdZoomOutMap className="text-primary text-sm shrink-0" />
                       {selectedAlert ? selectedAlert.affected_area : `${selectedArea.properties.area || "?"} ${selectedArea.properties.area_unit || "km²"}`}
@@ -1147,18 +1158,18 @@ const Map = () => {
 
                 {selectedAlert && (
                   <div className="bg-primary/5 p-4 rounded-2xl border border-primary/10">
-                    <h4 className="text-[9px] font-black uppercase tracking-widest text-primary mb-2">Advanced Satellite Telemetry</h4>
+                    <h4 className="text-[9px] font-black uppercase tracking-widest text-primary mb-2">Satellite Information</h4>
                     <div className="grid grid-cols-1 gap-2">
                       <div className="flex justify-between text-[10px] font-medium border-b border-primary/5 pb-1">
-                        <span className="text-muted-foreground">GPS LAT</span>
+                        <span className="text-muted-foreground">Latitude</span>
                         <span className="font-mono text-primary">{selectedAlert.latitude?.toFixed(5)}</span>
                       </div>
                       <div className="flex justify-between text-[10px] font-medium border-b border-primary/5 pb-1">
-                        <span className="text-muted-foreground">GPS LON</span>
+                        <span className="text-muted-foreground">Longitude</span>
                         <span className="font-mono text-primary">{selectedAlert.longitude?.toFixed(5)}</span>
                       </div>
                       <div className="flex justify-between text-[10px] font-medium">
-                        <span className="text-muted-foreground">ORBITAL SOURCE</span>
+                        <span className="text-muted-foreground">Data Source</span>
                         <span className="text-primary font-bold">ESA SENTINEL-2 (STAC)</span>
                       </div>
                     </div>
@@ -1168,7 +1179,7 @@ const Map = () => {
                 <div className="flex gap-2 pt-4 border-t border-border/50">
                   {selectedAlert ? (
                     <button className={`flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest ${isObserver ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isObserver}>
-                      {isObserver ? 'Surveillance Only' : 'Deploy Link'}
+                      {isObserver ? 'View Only' : 'View Details'}
                     </button>
                   ) : isAdmin ? (
                     <>
@@ -1176,7 +1187,7 @@ const Map = () => {
                       <button onClick={() => handleDeleteArea(selectedArea.properties.id)} className="flex-1 bg-error/10 hover:bg-error/20 text-error py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-colors font-display">Delete</button>
                     </>
                   ) : (
-                    <button className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">Sector Analysis</button>
+                    <button className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">Area Analysis</button>
                   )}
                   <button className="w-10 h-10 lg:w-12 lg:h-12 glass rounded-2xl flex items-center justify-center text-primary transition-all hover:bg-white shadow-sm"><MdShare className="text-lg lg:text-xl" /></button>
                 </div>
@@ -1190,7 +1201,7 @@ const Map = () => {
         <div className="fixed inset-0 z-[10000] bg-background/80 backdrop-blur-sm flex justify-center items-center p-4">
           <div className="glass-card w-full max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col border border-primary/20 shadow-2xl">
             <div className="p-6 border-b border-border/30 flex justify-between items-center bg-white/5">
-              <h2 className="text-xl font-black font-display uppercase tracking-tight text-foreground">{editingArea ? 'Update Sector Uplink' : 'Initialize New Sector'}</h2>
+              <h2 className="text-xl font-black font-display uppercase tracking-tight text-foreground">{editingArea ? 'Update Area' : 'New Protected Area'}</h2>
               <button onClick={() => setShowAreaModal(false)} className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
                 <MdClose />
               </button>
@@ -1198,7 +1209,7 @@ const Map = () => {
             <form onSubmit={handleSaveArea} className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Sector Name</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Area Name</label>
                   <input required value={areaFormData.name} onChange={e => setAreaFormData({ ...areaFormData, name: e.target.value })} className="w-full bg-background border border-border rounded-xl py-2 px-3 text-sm" />
                 </div>
                 <div className="space-y-1">
@@ -1249,7 +1260,7 @@ const Map = () => {
 
               <div className="pt-4 flex justify-end gap-3">
                 <button type="button" onClick={() => setShowAreaModal(false)} className="px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest bg-muted/50 hover:bg-muted text-foreground transition-colors">Cancel</button>
-                <button type="submit" className="px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest btn-premium">Deploy Data</button>
+                <button type="submit" className="px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest btn-premium">Save Changes</button>
               </div>
             </form>
           </div>

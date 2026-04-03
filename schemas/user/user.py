@@ -42,6 +42,7 @@ class User(UserBase):
     updated_at: Optional[datetime] = None
     alert_count: Optional[int] = 0
     report_count: Optional[int] = 0
+    country_mod_count: Optional[int] = 0
     country_name: Optional[str] = None  # Resolved from relationship
 
     @validator("topics_interested", pre=True)

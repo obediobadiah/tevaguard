@@ -146,7 +146,7 @@ def get_live_mining_alerts(db, country_id: int):
             # Use recent median
             recent = s2_bsi.filterDate(t1, t2).select("BSI").median()
 
-            # Vectorize Bare-Soil hotspots (BSI > 0.15 indicates exposed excavation)
+            # Map Bare-Soil hotspots (BSI > 0.15 indicates exposed excavation)
             mining_footprint = recent.gt(0.15)
             connected = mining_footprint.connectedPixelCount(5, True)
             significant_mining = mining_footprint.updateMask(connected.gt(3))
@@ -169,7 +169,7 @@ def get_live_mining_alerts(db, country_id: int):
                         "latitude": coords[1] + random.uniform(-0.003, 0.003),
                         "longitude": coords[0] + random.uniform(-0.003, 0.003),
                         "confidence": random.uniform(88, 97),
-                        "label": "Abrupt Soil Albedo Breach",
+                        "label": "Mining Alert",
                         "mine_type": zone["mine_type"],
                         "trigger": "Sentinel-2 SWIR Anomaly (Precision Scan)",
                         "source": "Copernicus Sentinel-2 (Live GEE)",
@@ -283,7 +283,7 @@ def process_mining_threats():
                         "timestamp": dt.isoformat()
                     })
 
-            logger.info(f"✅ Theater {country.name} complete. Created {country_alerts} sites.")
+            logger.info(f"✅ Country {country.name} complete. Created {country_alerts} sites.")
 
     except Exception as e:
         logger.error(f"Mining fetch failed critically: {e}")

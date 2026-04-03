@@ -37,7 +37,7 @@ const ActivityFeed = ({ initialActivities }) => {
     {
       id: 'm3',
       type: 'system',
-      description: 'Satellite imagery update completed',
+      description: 'Satellite photos updated',
       time: '2 hours ago',
       color: '#2196f3',
       bg: 'rgba(33,150,243,0.1)',
@@ -103,7 +103,7 @@ const ActivityFeed = ({ initialActivities }) => {
       <div className="p-6 border-b border-border/50 flex justify-between items-center bg-gray-50/50">
         <h3 className="text-sm font-black uppercase tracking-widest text-foreground m-0 flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
-          Activity Feed
+          Recent Activity
         </h3>
         <span className="text-[10px] font-black text-primary bg-primary/10 px-2 py-0.5 rounded-lg uppercase tracking-wider">
           {activities.length} Updates
@@ -149,7 +149,7 @@ const ActivityFeed = ({ initialActivities }) => {
       {/* Footer */}
       <div className="p-4 bg-gray-50/80 text-center border-t border-border/50">
         <button onClick={() => navigate('/activities')} className="text-[10px] font-black uppercase tracking-[0.2em] text-primary hover:text-primary-dark transition-all duration-300">
-          View All Network Activity
+          View all activity
         </button>
       </div>
     </div>

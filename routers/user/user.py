@@ -22,12 +22,24 @@ async def update_my_country(
     current_user: UserModel = Depends(get_current_active_user),
 ):
     """Let a user change their base country (affects which alerts/reports they see by default)."""
+    if current_user.role != "admin" and current_user.country_mod_count >= 3:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Country modification limit reached (3/3). Please contact an administrator."
+        )
+
     from models.geography import Country
     country = db.query(Country).filter(Country.id == country_id).first()
     if not country:
         raise HTTPException(status_code=404, detail="Country not found")
-    current_user.country_id = country_id
-    db.commit()
+    
+    # Only increment if it's actually a different country
+    if current_user.country_id != country_id:
+        if current_user.role != "admin":
+            current_user.country_mod_count += 1
+        current_user.country_id = country_id
+        db.commit()
+    
     db.refresh(current_user)
     return current_user
 
@@ -68,7 +80,17 @@ async def update_my_profile(
     
     update_data = profile_update.dict(exclude_unset=True)
     if "country_id" in update_data:
-        current_user.country_id = update_data["country_id"]
+        new_country_id = update_data["country_id"]
+        # Only process if different
+        if current_user.country_id != new_country_id:
+            if current_user.role != "admin":
+                if current_user.country_mod_count >= 3:
+                    raise HTTPException(
+                        status_code=403,
+                        detail="Country modification limit reached (3/3). Please contact an administrator."
+                    )
+                current_user.country_mod_count += 1
+            current_user.country_id = new_country_id
 
     # Password calibration requires verification of current credentials
     # If the user provides a current password OR is trying to change their password, we perform security verification

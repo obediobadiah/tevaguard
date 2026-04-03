@@ -115,10 +115,12 @@ export const AuthProvider = ({ children }) => {
   // Switch the user's base country (persists to server + local state)
   const switchCountry = async (countryId, countryName) => {
     try {
-      await authAPI.updateBaseCountry({ country_id: countryId });
+      const response = await authAPI.updateBaseCountry({ country_id: countryId });
       const country = { id: countryId, name: countryName };
       setUserCountry(country);
       localStorage.setItem('userCountry', JSON.stringify(country));
+      // Update the current user state to reflect new data from server (like mod count)
+      setCurrentUser(response.data);
       return { success: true };
     } catch (err) {
       console.error('Switch country error:', err);

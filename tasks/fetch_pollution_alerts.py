@@ -148,7 +148,7 @@ def get_live_pollution_alerts(db, country_id: int):
             )
             no2_samples = no2_plumes.limit(3).getInfo()
             
-            # Vectorize SO2 hotspots over threshold
+            # Map SO2 hotspots over threshold
             so2_plumes = so2_max.gt(0.0002).selfMask().reduceToVectors(
                 geometry=roi, scale=3500, geometryType='centroid', maxPixels=1e9
             )
@@ -165,7 +165,7 @@ def get_live_pollution_alerts(db, country_id: int):
                         "confidence": random.uniform(85, 96),
                         "pollutant": "NO2 (Nitrogen Dioxide)",
                         "concentration": f"Extreme Density Plume ~{no2_val:.6f} mol/m²",
-                        "label": "Industrial Combustion Vector",
+                        "label": "Industrial Hotspot",
                         "source": "Sentinel-5P (TROPOMI) Live GEE"
                     })
 
@@ -293,7 +293,7 @@ def process_pollution_threats():
                         "timestamp": dt.isoformat()
                     })
 
-            logger.info(f"✅ Theater {country.name} complete. Created {country_alerts} plumes.")
+            logger.info(f"✅ Country {country.name} complete. Created {country_alerts} plumes.")
 
     except Exception as e:
         logger.error(f"Pollution fetch failed critically: {e}")

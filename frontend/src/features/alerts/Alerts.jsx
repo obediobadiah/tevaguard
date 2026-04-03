@@ -162,7 +162,7 @@ const Alerts = () => {
       case 'active':
         return <span className="px-3 py-1 bg-error/10 text-error text-[10px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-error/10"><MdNotificationsActive /> Active</span>;
       case 'investigating':
-        return <span className="px-3 py-1 bg-warning/10 text-warning text-[10px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-warning/10"><MdInfo /> Investigating</span>;
+        return <span className="px-3 py-1 bg-warning/10 text-warning text-[10px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-warning/10"><MdInfo /> Reviewing</span>;
       case 'verified':
         return <span className="px-3 py-1 bg-info/10 text-info text-[10px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-info/10"><MdCheckCircle /> Verified</span>;
       case 'resolved':
@@ -427,7 +427,7 @@ const Alerts = () => {
             >
               <option value="all">All Status</option>
               <option value="active">Active</option>
-              <option value="investigating">In Review</option>
+              <option value="investigating">Reviewing</option>
               <option value="verified">Verified</option>
               <option value="resolved">Resolved</option>
             </select>

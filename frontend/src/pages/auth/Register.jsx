@@ -108,20 +108,20 @@ const Register = () => {
   };
 
   const topicOptions = [
-    "Illegal Fire Breach", "Illegal Mining", "Illegal Deforestation", "Environmental Pollution", "Illegal Inland Fishing", "Illegal Coastal Fishing",
+    "Illegal Fires", "Illegal Mining", "Illegal Deforestation", "Environmental Pollution", "Illegal Inland Fishing", "Illegal Coastal Fishing",
   ];
 
   const usageOptions = [
-    "Identify & Halt Illegal Activity",
-    "Plan Field Patrols & Investigations",
-    "Monitor Protected Sovereignty",
-    "Gather Evidence for Legal Enforcement",
-    "Real-time Emergency Response",
-    "Policy Development & Enforcement",
-    "Inform Community Surveillance",
-    "Scientific Research & Data Modeling",
-    "Institutional Reporting & Compliance",
-    "General Awareness & Exploration",
+    "Stop illegal activities",
+    "Plan field visits and checks",
+    "Monitor protected areas",
+    "Gather evidence",
+    "Emergency response",
+    "Create and follow rules",
+    "Community monitoring",
+    "Research and data analysis",
+    "Official reporting",
+    "Learn and browse",
     "Other"
   ];
 
@@ -143,12 +143,12 @@ const Register = () => {
                 <MdAppRegistration className="text-5xl text-success animate-pulse" />
               </div>
               <div className="space-y-4">
-                <h2 className="text-3xl font-black uppercase tracking-tight text-gray-800">Clearance Pending</h2>
+                <h2 className="text-3xl font-black uppercase tracking-tight text-gray-800">Registration Received</h2>
                 <p className="text-gray-600 max-w-md mx-auto leading-relaxed">
-                  Your registration in the <strong>TevaGuard Sovereign Network</strong> has been successfully submitted to the Platform Administrator for clearance.
+                  Your registration for the <strong>TevaGuard Network</strong> has been successfully submitted to the TevaGuard team for approval.
                 </p>
                 <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-sm italic text-slate-500">
-                  "Administrative approval is required before you can access the tactical dashboard. You will receive an email confirmation once your clearance is granted."
+                  "We need to approve your account before you can see the dashboard. We'll email you once your account is ready."
                 </div>
               </div>
               <div className="pt-4">
@@ -156,13 +156,13 @@ const Register = () => {
                   onClick={() => navigate('/login')}
                   className="px-12 py-4 bg-primary text-white rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 active:scale-95 transition-all"
                 >
-                  Return to Base
+                  Go to Login
                 </button>
               </div>
             </div>
           ) : (
             <>
-              <h1 className="text-2xl font-bold text-center mb-2 text-gray-800">Your profile</h1>
+              <h1 className="text-2xl font-bold text-center mb-2 text-gray-800">Create your profile</h1>
               <p className="text-sm text-center text-gray-600 mb-8">
                 We use this information to make Tevaguard more useful for you. Your privacy is important to us and we'll never share your information without your consent.
               </p>
@@ -342,7 +342,7 @@ const Register = () => {
                   ) : (
                     <MdAppRegistration className="mr-2" />
                   )}
-                  Save
+                  Create Account
                 </button>
               </form>
 

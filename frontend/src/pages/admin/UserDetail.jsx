@@ -66,7 +66,7 @@ const UserDetail = () => {
         setCountries(countriesRes.data);
       } catch (err) {
         console.error(err);
-        showToast("Failed to load personnel dossier.", "error");
+        showToast("Failed to load user profile.", "error");
       } finally {
         setLoading(false);
       }
@@ -77,14 +77,20 @@ const UserDetail = () => {
   const handleUpdate = async () => {
     setIsSaving(true);
     try {
-      await userAPI.updateStatus(userId, editForm);
-      showToast("Personnel records updated successfully.", "success");
+      // Clean up the form data: convert empty string to null for integer field country_id
+      const payload = {
+        ...editForm,
+        country_id: editForm.country_id === '' ? null : parseInt(editForm.country_id)
+      };
+
+      await userAPI.updateStatus(userId, payload);
+      showToast("User records updated successfully.", "success");
       // Refresh user data
       const updated = await userAPI.getUser(userId);
       setUser(updated.data);
     } catch (err) {
       console.error(err);
-      showToast("Dossier update failed.", "error");
+      showToast("Profile update failed.", "error");
     } finally {
       setIsSaving(false);
     }
@@ -94,21 +100,21 @@ const UserDetail = () => {
     const newStatus = !user.is_approved;
     try {
       await userAPI.updateStatus(userId, { is_approved: newStatus });
-      showToast(newStatus ? "Clearance GRANTED." : "Clearance REVOKED.", "success");
+      showToast(newStatus ? "Access APPROVED." : "Access SUSPENDED.", "success");
       setUser({ ...user, is_approved: newStatus });
     } catch (err) {
-      showToast("Operational status change failed.", "error");
+      showToast("Status change failed.", "error");
     }
   };
 
   const handleDelete = async () => {
-    if (window.confirm("CRITICAL: Are you sure you want to PERMANENTLY PURGE this personnel record?")) {
+    if (window.confirm("ARE YOU SURE? This will PERMANENTLY DELETE this user account.")) {
       try {
         await userAPI.deleteUser(userId);
-        showToast("Personnel record purged.", "success");
+        showToast("User account deleted.", "success");
         navigate('/admin/users');
       } catch (err) {
-        showToast("Purge operation failed.", "error");
+        showToast("Delete operation failed.", "error");
       }
     }
   };
@@ -117,7 +123,7 @@ const UserDetail = () => {
     return (
       <div className="h-full w-full flex flex-col justify-center items-center p-20 text-center">
         <div className="w-20 h-20 border-4 border-primary/20 border-t-primary rounded-full animate-spin mb-8 shadow-2xl"></div>
-        <p className="text-[10px] font-black uppercase tracking-[0.6em] text-primary/60">Decrypting Personnel Intelligence...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.6em] text-primary/60">Loading User Data...</p>
       </div>
     );
   }
@@ -132,14 +138,14 @@ const UserDetail = () => {
           className="flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground hover:text-primary transition-all group w-fit"
         >
           <MdArrowBack className="text-2xl group-hover:-translate-x-2 transition-transform" />
-          Strategic Roster
+          Back to Users
         </button>
 
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-end mr-4 hidden sm:flex">
-            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Personnel Status</span>
+            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Account Status</span>
             <span className={`text-[11px] font-bold uppercase tracking-widest ${user.is_approved ? 'text-success' : 'text-warning'}`}>
-              {user.is_approved ? 'Level 4: Cleared' : 'Level 1: Verification Required'}
+              {user.is_approved ? 'Approved' : 'Pending Approval'}
             </span>
           </div>
           <div className="h-10 w-px bg-border/50 hidden sm:block"></div>
@@ -152,12 +158,12 @@ const UserDetail = () => {
                 }`}
             >
               {user.is_approved ? <MdCancel className="text-lg" /> : <MdCheckCircle className="text-lg" />}
-              {user.is_approved ? 'Revoke Clearance' : 'Grant Clearance'}
+              {user.is_approved ? 'Suspend Access' : 'Approve Access'}
             </button>
             <button
               onClick={handleDelete}
               className="w-14 h-14 rounded-2xl bg-error/10 text-error flex items-center justify-center hover:bg-error hover:text-white transition-all shadow-xl shadow-error/5 active:scale-95"
-              title="Purge Personnel Record"
+              title="Delete User Account"
             >
               <MdDeleteForever className="text-2xl" />
             </button>
@@ -165,7 +171,7 @@ const UserDetail = () => {
         </div>
       </div>
 
-      {/* Main Dossier Header */}
+      {/* Main Profile Header */}
       <div className="glass-card overflow-hidden border-white/40">
         <div className="p-8 lg:p-12 -mt-0 flex flex-col lg:flex-row items-center justify-center gap-8">
           <div className="w-32 h-32 lg:w-44 lg:h-44 rounded-[3rem] bg-background border-[8px] border-white shadow-2xl flex items-center justify-center text-7xl text-slate-800 relative z-10 group overflow-hidden">
@@ -182,7 +188,7 @@ const UserDetail = () => {
                 <h1 className="text-4xl lg:text-5xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">
                   {user.full_name}
                 </h1>
-                <span className="px-3 py-1 rounded bg-slate-100 text-[10px] font-black text-slate-400 tracking-tighter uppercase">SERIAL: EXT-{user.id}</span>
+                <span className="px-3 py-1 rounded bg-slate-100 text-[10px] font-black text-slate-400 tracking-tighter uppercase">ID: {user.id}</span>
               </div>
               <div className="flex items-center justify-center lg:justify-start gap-3 flex-wrap">
                 <p className="text-[11px] font-black text-muted-foreground tracking-[0.3em] flex items-center gap-2 uppercase">
@@ -190,7 +196,7 @@ const UserDetail = () => {
                 </p>
                 <div className="w-1.5 h-1.5 rounded-full bg-border"></div>
                 <p className="text-[11px] font-black text-primary tracking-[0.3em] flex items-center gap-2 uppercase">
-                  <MdExplore className="text-base" /> {user.country_name || 'Global Reach'}
+                  <MdExplore className="text-base" /> {user.country_name || 'Global'}
                 </p>
               </div>
             </div>
@@ -198,7 +204,7 @@ const UserDetail = () => {
             <div className="flex flex-wrap justify-center lg:justify-start gap-4">
               <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 shadow-sm">
                 <MdHistory className="text-muted-foreground" />
-                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Joined Theater {new Date(user.created_at).toLocaleDateString()}</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Joined on {new Date(user.created_at).toLocaleDateString()}</span>
               </div>
               <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 shadow-sm">
                 <MdEmail className="text-muted-foreground" />
@@ -215,12 +221,12 @@ const UserDetail = () => {
         <div className="space-y-10">
           <div className="glass-card p-8 border-white/40 space-y-8">
             <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-              <MdList className="text-xl" /> Intelligence Matrix
+              <MdList className="text-xl" /> Activity Overview
             </h3>
 
             <div className="space-y-4">
               <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-1 transition-all hover:border-primary/30 group">
-                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover:text-primary transition-colors">Alerts Fielded</p>
+                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover:text-primary transition-colors">Alerts Received</p>
                 <div className="flex items-end justify-between">
                   <p className="text-4xl font-black font-display text-foreground leading-none">{user.alert_count || 0}</p>
                   <MdExplore className="text-2xl text-slate-200 group-hover:text-primary/20 transition-all shadow-sm" />
@@ -228,7 +234,7 @@ const UserDetail = () => {
               </div>
 
               <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-1 transition-all hover:border-secondary/30 group">
-                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover:text-secondary transition-colors">Verified Briefs</p>
+                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover:text-secondary transition-colors">Reports Submitted</p>
                 <div className="flex items-end justify-between">
                   <p className="text-4xl font-black font-display text-foreground leading-none">{user.report_count || 0}</p>
                   <MdHistory className="text-2xl text-slate-200 group-hover:text-secondary/20 transition-all shadow-sm" />
@@ -238,15 +244,15 @@ const UserDetail = () => {
 
             <div className="pt-8 border-t border-border/30 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Clearance Status</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Approval Status</span>
                 <span className={`text-[9px] font-black uppercase tracking-widest ${user.is_approved ? 'text-success' : 'text-warning'}`}>
-                  {user.is_approved ? 'GRANTED' : 'PENDING'}
+                  {user.is_approved ? 'APPROVED' : 'WAITING'}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Logistical Auth</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Login Permission</span>
                 <span className={`text-[9px] font-black uppercase tracking-widest ${user.is_active ? 'text-primary' : 'text-error'}`}>
-                  {user.is_active ? 'ENABLED' : 'DISABLED'}
+                  {user.is_active ? 'ACTIVE' : 'INACTIVE'}
                 </span>
               </div>
             </div>
@@ -255,10 +261,10 @@ const UserDetail = () => {
           <div className="p-9 rounded-[2.5rem] bg-slate-900 text-white space-y-6 shadow-2xl relative overflow-hidden group">
             <MdShield className="absolute -bottom-8 -right-8 text-[12rem] text-white/5 rotate-12 group-hover:rotate-0 transition-transform duration-700" />
             <h4 className="text-[11px] font-black uppercase tracking-widest text-primary flex items-center gap-2 relative z-10">
-              <MdSecurity className="text-lg" /> Command Protocol
+              <MdSecurity className="text-lg" /> System Protection
             </h4>
             <p className="text-[10px] font-medium text-slate-400 leading-relaxed uppercase tracking-tighter relative z-10">
-              This dossier is protected by Command Encryption. Unauthorized modifications are automatically flagged for judicial review.
+              This data is secure. Only authorized changes are allowed to user profiles.
             </p>
           </div>
         </div>
@@ -266,24 +272,24 @@ const UserDetail = () => {
         {/* Content Form - Editable */}
         <div className="lg:col-span-3 space-y-12">
 
-          {/* Core Personnel Identity */}
+          {/* User Identity */}
           <div className="glass-card p-8 lg:p-12 border-white/40 space-y-12">
             <div className="flex items-center justify-between border-b border-border/30 pb-8">
               <h3 className="text-xs font-black uppercase tracking-[0.4em] text-primary/70 flex items-center gap-3">
-                <MdSecurity className="text-2xl" /> Verified Operational Identity
+                <MdSecurity className="text-2xl" /> Account Information
               </h3>
               <button
                 onClick={handleUpdate}
                 disabled={isSaving}
                 className="px-10 py-4 bg-primary text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 active:scale-95 transition-all disabled:opacity-50"
               >
-                {isSaving ? 'Synchronizing...' : 'Sychronize Records'}
+                {isSaving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Identity Handle</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Username</label>
                 <div className="relative group">
                   <MdPerson className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <input
@@ -296,7 +302,7 @@ const UserDetail = () => {
               </div>
 
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Verified Communication Channel</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Email Address</label>
                 <div className="relative group">
                   <MdEmail className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <input
@@ -309,7 +315,7 @@ const UserDetail = () => {
               </div>
 
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Command Group / Agency</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Organization</label>
                 <div className="relative group">
                   <MdBusiness className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <input
@@ -322,7 +328,7 @@ const UserDetail = () => {
               </div>
 
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Theater Jurisdiction (Country)</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Country</label>
                 <div className="relative group">
                   <MdPublic className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <select
@@ -330,14 +336,14 @@ const UserDetail = () => {
                     onChange={(e) => setEditForm({ ...editForm, country_id: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-3xl py-5 pl-14 pr-12 text-sm font-bold appearance-none focus:ring-4 focus:ring-primary/10 transition-all outline-none"
                   >
-                    <option value="">Global Command Hub</option>
+                    <option value="">Global</option>
                     {countries.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
               </div>
 
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Clearance Tier</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">User Role</label>
                 <div className="relative group">
                   <MdShield className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <select
@@ -345,15 +351,15 @@ const UserDetail = () => {
                     onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-3xl py-5 pl-14 pr-12 text-sm font-bold appearance-none focus:ring-4 focus:ring-primary/10 transition-all outline-none"
                   >
-                    <option value="observer">Observer (Monitoring Only)</option>
-                    <option value="investigator">Investigator (Active Duty)</option>
-                    <option value="admin">Administrator (System Command)</option>
+                    <option value="observer">Observer</option>
+                    <option value="investigator">Investigator</option>
+                    <option value="admin">Administrator</option>
                   </select>
                 </div>
               </div>
 
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Protocol Status</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Account Status</label>
                 <div className="relative group">
                   <MdSettings className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <select
@@ -361,21 +367,21 @@ const UserDetail = () => {
                     onChange={(e) => setEditForm({ ...editForm, is_active: e.target.value === 'active' })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-3xl py-5 pl-14 pr-12 text-sm font-bold appearance-none focus:ring-4 focus:ring-primary/10 transition-all outline-none"
                   >
-                    <option value="active">Operational Authorized</option>
-                    <option value="inactive">Authorization Suspended</option>
+                    <option value="active">Authorized</option>
+                    <option value="inactive">Suspended</option>
                   </select>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Extended Registration Information (Registrant Briefing) */}
+          {/* Registration Details */}
           <div className="glass-card p-8 lg:p-12 border-white/40 space-y-12">
             <div className="flex items-center justify-between border-b border-border/30 pb-8">
               <h3 className="text-xs font-black uppercase tracking-[0.4em] text-primary/70 flex items-center gap-3">
-                <MdInfo className="text-2xl" /> Personnel Briefing (Registration Information)
+                <MdInfo className="text-2xl" /> Registration Information
               </h3>
-              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground bg-slate-100 px-4 py-2 rounded-xl">Read-Only Archives</span>
+              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground bg-slate-100 px-4 py-2 rounded-xl">Details</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
@@ -394,38 +400,38 @@ const UserDetail = () => {
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Regional Theater (State/Prov)</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">State / Province</p>
                 <div className="flex items-center gap-3 text-sm font-bold text-foreground">
                   <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-primary text-xl"><MdExplore /></div>
-                  {user.state_province || 'Global Distribution'}
+                  {user.state_province || 'Global'}
                 </div>
               </div>
               <div className="space-y-2">
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Communication Language</p>
                 <div className="flex items-center gap-3 text-sm font-bold text-foreground">
                   <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-primary text-xl"><MdLanguage /></div>
-                  {user.preferred_language || 'English (Standard)'}
+                  {user.preferred_language || 'English'}
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Mission Intent (Usage)</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Intended Use</p>
                 <div className="flex items-center gap-3 text-sm font-bold text-foreground">
                   <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-primary text-xl"><MdInfo /></div>
-                  {user.usage_type || 'Platform Exploration'}
+                  {user.usage_type || 'Personal Use'}
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Intelligence Feed Status</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Email Updates</p>
                 <div className="flex items-center gap-3 text-sm font-bold text-foreground">
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl ${user.receive_updates ? 'bg-success/10 text-success' : 'bg-slate-100 text-slate-300'}`}><MdVerifiedUser /></div>
-                  {user.receive_updates ? 'Update Authorized' : 'Opt-Out Briefings'}
+                  {user.receive_updates ? 'Subscribed' : 'Unsubscribed'}
                 </div>
               </div>
             </div>
 
             <div className="space-y-5 pt-8 border-t border-border/30">
               <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2">
-                <MdCategory /> Personnel Strategic Interests (Domains)
+                <MdCategory /> Interests
               </p>
               <div className="flex flex-wrap gap-3">
                 {user.topics_interested && user.topics_interested.length > 0 ? (
@@ -436,7 +442,7 @@ const UserDetail = () => {
                   ))
                 ) : (
                   <p className="text-xs text-muted-foreground italic flex items-center gap-2">
-                    <MdInfo className="text-lg opacity-30" /> No specific intelligence domains identified at registration.
+                    <MdInfo className="text-lg opacity-30" /> No specific topics identified at registration.
                   </p>
                 )}
               </div>
@@ -445,10 +451,10 @@ const UserDetail = () => {
             <div className="space-y-4 p-10 rounded-[2rem] bg-slate-50 border border-slate-200 shadow-inner">
               <div className="flex items-center gap-3 mb-2">
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary"><MdInfo /></div>
-                <p className="text-[11px] font-black uppercase tracking-[0.4em] text-primary">Full Mission Briefing & Justification</p>
+                <p className="text-[11px] font-black uppercase tracking-[0.4em] text-primary">Reason for Joining</p>
               </div>
               <p className="text-base font-medium leading-relaxed italic text-slate-700 font-serif">
-                "{user.reason || 'Personnel provided no additional mission context for evaluation.'}"
+                "{user.reason || 'No additional information provided.'}"
               </p>
             </div>
           </div>

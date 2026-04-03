@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Security Clearance Granted</title>
+  <title>Account Approved</title>
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -149,38 +149,37 @@
           <img src="{{frontend_url}}/images/tevaguard-logo.svg" alt="TevaGuard" class="logo-img">
         </div>
         <h1 class="brand-name">TEVA<span class="brand-accent">GUARD</span></h1>
-        <div class="status-badge">Sentinel-Core Verification</div>
+        <div class="status-badge">TevaGuard Access</div>
       </div>
       
       <div class="content">
-        <h2>Security Clearance Granted</h2>
-        <p>Operational Intelligence: Personnel <strong>{{full_name}}</strong>. Your registration for the TevaGuard Intelligence Network has been <strong>authorized by the Sentinel-Core Administrator</strong>. Full tactical mission access is now available.</p>
+        <h2>Access Granted</h2>
+        <p>Hi <strong>{{full_name}}</strong>! Your request to join TevaGuard has been <strong>approved</strong>. You can now sign in and start using the platform.</p>
         
         <div class="info-card">
           <div class="info-item">
-            <div class="info-label">Assigned Tactical Role</div>
+            <div class="info-label">Role</div>
             <div class="info-value">{{role}} Personnel</div>
           </div>
           <div class="info-item">
-            <div class="info-label">Deployed Organization</div>
+            <div class="info-label">Organization</div>
             <div class="info-value">{{organization}}</div>
           </div>
           <div class="info-item">
-            <div class="info-label">Operational Hub Status</div>
+            <div class="info-label">Account Status</div>
             <div class="info-value" style="color: #4caf50;">ONLINE / ACTIVE</div>
           </div>
         </div>
         
-        <p>You can now authenticate your dashboard using your registered credentials to begin active monitoring and alert analysis.</p>
+        <p>You can now sign in using your email and password to view your dashboard and see the latest alerts.</p>
         
         <div class="btn-container">
-          <a href="{{frontend_url}}/login" class="btn">Authenticating Tactical Briefing</a>
+          <a href="{{frontend_url}}/login" class="btn">Go to Dashboard</a>
         </div>
       </div>
       
       <div class="footer">
-        &copy; 2026 TevaGuard Planetary Defense. Proprietary Intelligence Data.<br>
-        Sentinel-Core: Watching Over Nature. All Rights Reserved.
+        &copy; 2026 TevaGuard. Watching Over Nature. All Rights Reserved.
       </div>
     </div>
   </div>

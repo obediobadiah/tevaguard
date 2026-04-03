@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-TEVAGUARD — Universal Intelligence Pipeline
+TEVAGUARD — Universal Data Pipeline
 Orchestrates the entire platform workflow in one command:
   1. Export satellite data from Google Earth Engine (Inland)
   2. Map Inland Fishing Risks
@@ -60,7 +60,7 @@ def run_command(command, description):
 def main():
     """Run the universal pipeline."""
     logger.info("=" * 80)
-    logger.info("🚀 TEVAGUARD — UNIVERSAL SOVEREIGN INTELLIGENCE PIPELINE")
+    logger.info("🚀 TEVAGUARD — DATA PIPELINE")
     logger.info(f"   Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     logger.info("=" * 80)
 
@@ -74,36 +74,36 @@ def main():
 
     # --- 2. INLAND FISHING ---
     results["Inland Fishing"] = run_command(
-        ["fetch_inland_fishing_risk.py"], "Step 2: Harvesting Inland Fishing Risks"
+        ["fetch_inland_fishing_risk.py"], "Step 2: Checking Lake Fishing Risks"
     )
 
     # --- 3. MARITIME FISHING ---
     results['Maritime Fishing'] = run_command(
         ['fetch_fishing_alerts.py'],
-        'Step 3: Tracking Maritime Sovereign Violations (GFW)'
+        'Step 3: Tracking Maritime Fishing (GFW)'
     )
 
     # --- 4. DEFORESTATION ---
     results["Deforestation"] = run_command(
-        ["fetch_gfw_alerts.py"], "Step 4: Detecting Forest Breach Markers (GFW)"
+        ["fetch_gfw_alerts.py"], "Step 4: Detecting Forest Loss (GFW)"
     )
 
     # --- 5. POLLUTION ---
     results["Pollution"] = run_command(
         ["fetch_pollution_alerts.py"],
-        "Step 5: Monitoring Industrial Plumes & Effluents (Sentinel-5P)",
+        "Step 5: Monitoring Industrial Pollution (Sentinel-5P)",
     )
 
     # --- 6. MINING ---
     results["Mining"] = run_command(
         ["fetch_mining_alerts.py"],
-        "Step 6: Identifying Illegal Excavation Pits (Sentinel-2)",
+        "Step 6: Identifying Illegal Mining (Sentinel-2)",
     )
 
     # --- 7. FIRE ---
     results["Fire Alerts"] = run_command(
         ["fetch_nasa_firms.py"],
-        "Step 7: Localizing Active Thermal Anomalies (NASA FIRMS)",
+        "Step 7: Checking for Fires (NASA FIRMS)",
     )
 
     # --- SUMMARY ---
@@ -114,7 +114,7 @@ def main():
     failed_tasks = [task for task, success in results.items() if not success]
 
     if not failed_tasks:
-        logger.info("🌟 ALL SYSTEMS NOMINAL — Platform Intelligence is Up to Date")
+        logger.info("🌟 ALL SYSTEMS WORKING — TevaGuard is Up to Date")
     else:
         logger.warning(f"⚠️ SOME SYSTEMS OFFLINE: {', '.join(failed_tasks)}")
 

@@ -166,13 +166,13 @@ async def get_alerts_geojson(
     if status:
         filters.append(AlertModel.status == status)
 
-    # Theater Scoping
+    # Country Scoping
     if current_user.role != "admin":
-        # Non-admins locked to theater
+        # Non-admins locked to country
         target_country = current_user.country_id if current_user.country_id is not None else -1
         filters.append(AlertModel.country_id == target_country)
     elif country_id:
-        # Admins can opt-in to theater filter
+        # Admins can opt-in to country filter
         filters.append(AlertModel.country_id == country_id)
 
     alerts = db.query(AlertModel).filter(and_(*filters)).all()

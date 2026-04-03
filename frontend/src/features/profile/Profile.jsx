@@ -394,10 +394,15 @@ const Profile = () => {
 
             {/* Base Country Switcher Card */}
           <div className="glass-card border-white/40 shadow-xl overflow-hidden">
-            <div className="px-8 py-6 border-b border-border/50 bg-muted/30">
+            <div className="px-8 py-6 border-b border-border/50 bg-muted/30 flex justify-between items-center">
               <h3 className="text-xs font-black uppercase tracking-widest text-foreground flex items-center gap-3">
                 <MdPublic className="text-lg text-primary" /> Base Country
               </h3>
+              {currentUser.role !== 'admin' && (
+                <span className={`text-[9px] font-black uppercase px-3 py-1 rounded-full ${currentUser.country_mod_count >= 3 ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'}`}>
+                  {3 - (currentUser.country_mod_count || 0)} Changes Left
+                </span>
+              )}
             </div>
             <div className="p-8 space-y-6">
               <div className="flex items-center gap-4 p-4 rounded-2xl bg-primary/5 border border-primary/20">
@@ -407,22 +412,35 @@ const Profile = () => {
                   <p className="text-lg font-black text-foreground">{userCountry?.name || 'Not set'}</p>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-                Your base country determines which alerts and reports you see by default. You can switch anytime.
-              </p>
-              <div className="space-y-3">
+              
+              {currentUser.role !== 'admin' && (
+                <div className={`p-4 rounded-xl text-[10px] font-bold uppercase tracking-widest leading-relaxed border flex items-center gap-3 ${
+                  currentUser.country_mod_count >= 3 
+                    ? 'bg-error/5 border-error/20 text-error' 
+                    : 'bg-warning/5 border-warning/20 text-warning-dark'
+                }`}>
+                  <MdLock className="text-lg" />
+                  {currentUser.country_mod_count >= 3 
+                    ? "Limit reached (3/3). You can no longer change your base country. Contact Admin for help."
+                    : `You have ${3 - (currentUser.country_mod_count || 0)} modifications remaining. After 3 changes, this form will be locked.`}
+                </div>
+              )}
+
+              <div className={`space-y-3 ${currentUser.role !== 'admin' && currentUser.country_mod_count >= 3 ? 'opacity-30 pointer-events-none grayscale' : ''}`}>
                 <input
                   type="text"
                   placeholder="Search country..."
                   value={countrySearch}
                   onChange={e => setCountrySearch(e.target.value)}
                   className="w-full bg-slate-50 border-none rounded-xl py-3 px-4 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all"
+                  disabled={currentUser.role !== 'admin' && currentUser.country_mod_count >= 3}
                 />
                 <select
                   value={selectedCountryId}
                   onChange={e => setSelectedCountryId(e.target.value)}
                   className="w-full bg-slate-50 border-none rounded-xl py-3 px-4 focus:ring-4 focus:ring-primary/10 text-sm font-bold appearance-none cursor-pointer transition-all"
                   size={5}
+                  disabled={currentUser.role !== 'admin' && currentUser.country_mod_count >= 3}
                 >
                   <option value="">— Select a country —</option>
                   {countries
@@ -433,7 +451,7 @@ const Profile = () => {
                 </select>
                 <button
                   onClick={handleCountrySwitch}
-                  disabled={!selectedCountryId || isSwitchingCountry}
+                  disabled={!selectedCountryId || isSwitchingCountry || (currentUser.role !== 'admin' && currentUser.country_mod_count >= 3)}
                   className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary text-white text-[11px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:opacity-90 transition-all active:scale-95 disabled:opacity-40"
                 >
                   {isSwitchingCountry ? 'Switching...' : <><MdCheckCircle className="text-lg" /> Set as Base Country</>}
