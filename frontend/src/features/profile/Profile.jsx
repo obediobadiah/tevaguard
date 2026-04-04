@@ -277,7 +277,7 @@ const Profile = () => {
                     <MdVpnKey className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
                     <input 
                       type="password"
-                      placeholder="Enter new password..."
+                      placeholder={t('profile_page.form.new_password_placeholder', 'Enter new password...')}
                       value={formData.password}
                       onChange={(e) => setFormData({...formData, password: e.target.value})}
                       className="w-full bg-slate-50 border-none rounded-xl py-4 pl-12 pr-6 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all placeholder:font-medium placeholder:italic"

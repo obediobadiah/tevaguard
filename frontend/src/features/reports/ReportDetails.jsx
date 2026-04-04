@@ -188,10 +188,10 @@ const ReportDetails = () => {
         try {
             await reportAPI.updateReport(id, { visibility: newVisibility });
             setReport(prev => ({ ...prev, visibility: newVisibility }));
-            showToast("Report set as " + newVisibility, "success");
+            showToast(t('reports.details.visibility_updated', 'Report set as ') + newVisibility, "success");
         } catch (error) {
             console.error("Failed to update visibility", error);
-            showToast("Failed to update privacy settings", "error");
+            showToast(t('reports.details.visibility_update_failed', 'Failed to update privacy settings'), "error");
         }
     };
 
@@ -202,7 +202,7 @@ const ReportDetails = () => {
             await reportAPI.updateReport(id, { title: editTitle });
             setReport(prev => ({ ...prev, title: editTitle }));
             setIsEditing(false);
-            showToast("Report title updated", "success");
+            showToast(t('reports.details.title_updated', 'Report title updated'), "success");
         } catch (error) {
             console.error("Failed to update title", error);
             showToast(t('reports.form.error_submit', 'Failed to update report'), "error");

@@ -22,6 +22,9 @@ import { useAuth } from '../../contexts/AuthContext';
 
 const Reports = () => {
   const { t, i18n } = useTranslation();
+  const lang = i18n.language || 'en';
+
+  
   const navigate = useNavigate();
   const { currentUser, userCountry } = useAuth();
   const role = currentUser?.role || 'observer';
@@ -36,7 +39,7 @@ const Reports = () => {
   const [filterVisibility, setFilterVisibility] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState('grid');
-  
+
   const [dateRangePreset, setDateRangePreset] = useState('all');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
@@ -60,13 +63,13 @@ const Reports = () => {
         params.country_id = userCountry.id;
       }
       const response = await reportAPI.listReports(params);
-      
+
       const mapped = response.data.map(report => ({
         ...report,
         title: getTranslated(report.title),
         description: getTranslated(report.description) || `${t('reports.title')}: ${getTranslated(report.report_type).replace('_', ' ')}`
       }));
-      
+
       setReports(mapped);
       setError(null);
     } catch (err) {
@@ -77,7 +80,7 @@ const Reports = () => {
     }
   };
 
-          const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+  const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
     if (!val || val === 'null' || val === 'undefined') return '';
     if (typeof val === 'string') {
       if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
@@ -85,8 +88,8 @@ const Reports = () => {
         const parsed = JSON.parse(val);
         if (!parsed) return '';
         if (typeof parsed === 'object') {
-            const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
-            return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+          const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+          return (translated && translated.trim && translated.trim() !== '') ? translated : '';
         }
         return parsed;
       } catch (e) {
@@ -94,8 +97,8 @@ const Reports = () => {
       }
     }
     if (typeof val === 'object') {
-        const translated = val[langCode] || val['en'] || Object.values(val)[0];
-        return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+      const translated = val[langCode] || val['en'] || Object.values(val)[0];
+      return (translated && translated.trim && translated.trim() !== '') ? translated : '';
     }
     return val;
   };
@@ -251,7 +254,7 @@ const Reports = () => {
           <div className="flex items-center gap-3">
             <MdLocationOn className="text-primary text-xl" />
             <span className="font-bold text-foreground">
-              {t('reports_page.showing_for')} <span className="text-primary font-black">{userCountry.name}</span>
+              {t('reports_page.showing_for')} <span className="text-primary font-black">{getTranslated(userCountry.name, lang)}</span>
             </span>
           </div>
           <a href="/profile" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline">
@@ -288,22 +291,20 @@ const Reports = () => {
                 <option value="ecosystem_health">{t('reports_page.filters.health')}</option>
               </select>
             </div>
-            
+
             <div className="flex gap-2">
               <button
                 onClick={() => setViewMode('grid')}
-                className={`p-3 lg:p-4 rounded-xl lg:rounded-2xl border flex items-center justify-center transition-all flex-1 lg:flex-none ${
-                  viewMode === 'grid' ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' : 'bg-slate-50 text-muted-foreground border-transparent hover:border-border/30'
-                }`}
+                className={`p-3 lg:p-4 rounded-xl lg:rounded-2xl border flex items-center justify-center transition-all flex-1 lg:flex-none ${viewMode === 'grid' ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' : 'bg-slate-50 text-muted-foreground border-transparent hover:border-border/30'
+                  }`}
                 title={t('reports_page.grid_view', 'Grid View')}
               >
                 <MdGridView className="text-xl" />
               </button>
               <button
                 onClick={() => setViewMode('list')}
-                className={`p-3 lg:p-4 rounded-xl lg:rounded-2xl border flex items-center justify-center transition-all flex-1 lg:flex-none ${
-                  viewMode === 'list' ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' : 'bg-slate-50 text-muted-foreground border-transparent hover:border-border/30'
-                }`}
+                className={`p-3 lg:p-4 rounded-xl lg:rounded-2xl border flex items-center justify-center transition-all flex-1 lg:flex-none ${viewMode === 'list' ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' : 'bg-slate-50 text-muted-foreground border-transparent hover:border-border/30'
+                  }`}
                 title={t('reports_page.list_view', 'List View')}
               >
                 <MdViewList className="text-xl" />
@@ -314,50 +315,96 @@ const Reports = () => {
 
         {/* Filter Row 2: Date Filters */}
         <div className="flex flex-wrap items-center gap-2 lg:gap-3 pt-4 lg:pt-5 border-t border-border/30 mt-4 lg:mt-5">
-            <span className="text-[10px] font-black uppercase text-muted-foreground mr-2">{t('common.date_filter', 'Timeframe:')}</span>
-            <button onClick={() => setDateRangePreset('all')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'all' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.all_time', 'All')}</button>
-            <button onClick={() => setDateRangePreset('today')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'today' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.today', 'Today')}</button>
-            <button onClick={() => setDateRangePreset('24h')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === '24h' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.next_24h', '24 Hours')}</button>
-            <button onClick={() => setDateRangePreset('7d')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === '7d' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.next_7d', '7 Days')}</button>
-            <button onClick={() => setDateRangePreset('month')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'month' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.this_month', 'This Month')}</button>
-            <button onClick={() => setDateRangePreset('year')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'year' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.this_year', 'This Year')}</button>
-            <button onClick={() => setDateRangePreset('custom')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'custom' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.custom', 'Range')}</button>
-            
-            {dateRangePreset === 'custom' && (
-                <div className="flex items-center gap-2 ml-4 animate-visible">
-                    <input type="date" value={customStartDate} onChange={e => setCustomStartDate(e.target.value)} className="bg-slate-50 border border-border/50 rounded-lg px-2 py-1.5 text-[10px] font-bold focus:ring-primary/30" title="Start Date" />
-                    <span className="text-muted-foreground text-[10px]">-</span>
-                    <input type="date" value={customEndDate} onChange={e => setCustomEndDate(e.target.value)} className="bg-slate-50 border border-border/50 rounded-lg px-2 py-1.5 text-[10px] font-bold focus:ring-primary/30" title="End Date" />
-                </div>
-            )}
+          <span className="text-[10px] font-black uppercase text-muted-foreground mr-2">{t('common.date_filter', 'Timeframe:')}</span>
+          <button onClick={() => setDateRangePreset('all')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'all' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.all_time', 'All')}</button>
+          <button onClick={() => setDateRangePreset('today')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'today' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.today', 'Today')}</button>
+          <button onClick={() => setDateRangePreset('24h')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === '24h' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.next_24h', '24 Hours')}</button>
+          <button onClick={() => setDateRangePreset('7d')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === '7d' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.next_7d', '7 Days')}</button>
+          <button onClick={() => setDateRangePreset('month')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'month' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.this_month', 'This Month')}</button>
+          <button onClick={() => setDateRangePreset('year')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'year' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.this_year', 'This Year')}</button>
+          <button onClick={() => setDateRangePreset('custom')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'custom' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.custom', 'Range')}</button>
+
+          {dateRangePreset === 'custom' && (
+            <div className="flex items-center gap-2 ml-4 animate-visible">
+              <input type="date" value={customStartDate} onChange={e => setCustomStartDate(e.target.value)} className="bg-slate-50 border border-border/50 rounded-lg px-2 py-1.5 text-[10px] font-bold focus:ring-primary/30" title={t('common.start_date', 'Start Date')} />
+              <span className="text-muted-foreground text-[10px]">-</span>
+              <input type="date" value={customEndDate} onChange={e => setCustomEndDate(e.target.value)} className="bg-slate-50 border border-border/50 rounded-lg px-2 py-1.5 text-[10px] font-bold focus:ring-primary/30" title={t('common.end_date', 'End Date')} />
+            </div>
+          )}
         </div>
       </div>
 
       {/* Reports Grid / List */}
       {paginatedReports.length > 0 ? (
         viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 animate-visible" style={{ animationDelay: '0.3s' }}>
-          {paginatedReports.map((report, index) => (
-            <div
-              key={report.id}
-              onClick={() => navigate(`/reports/${report.id}`)}
-              className="bg-white rounded-[2rem] lg:rounded-[2.5rem] border border-border/10 shadow-xl shadow-black/[0.03] overflow-hidden group hover:border-primary/30 transition-all duration-500 cursor-pointer flex flex-col hover:shadow-2xl hover:shadow-primary/5 active:scale-[0.98]"
-              style={{ animationDelay: `${index * 0.1}s` }}
-            >
-              <div className="p-6 lg:p-10 flex-1 flex flex-col">
-                <div className="flex justify-between items-start mb-6 lg:mb-8">
-                  <div className={`w-12 h-12 lg:w-16 lg:h-16 rounded-2xl lg:rounded-3xl bg-slate-50 flex items-center justify-center text-xl lg:text-2xl text-primary transition-all duration-500 group-hover:bg-primary group-hover:text-white group-hover:scale-110 shadow-inner`}>
-                    {getReportTypeIcon(report.type)}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 animate-visible" style={{ animationDelay: '0.3s' }}>
+            {paginatedReports.map((report, index) => (
+              <div
+                key={report.id}
+                onClick={() => navigate(`/reports/${report.id}`)}
+                className="bg-white rounded-[2rem] lg:rounded-[2.5rem] border border-border/10 shadow-xl shadow-black/[0.03] overflow-hidden group hover:border-primary/30 transition-all duration-500 cursor-pointer flex flex-col hover:shadow-2xl hover:shadow-primary/5 active:scale-[0.98]"
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                <div className="p-6 lg:p-10 flex-1 flex flex-col">
+                  <div className="flex justify-between items-start mb-6 lg:mb-8">
+                    <div className={`w-12 h-12 lg:w-16 lg:h-16 rounded-2xl lg:rounded-3xl bg-slate-50 flex items-center justify-center text-xl lg:text-2xl text-primary transition-all duration-500 group-hover:bg-primary group-hover:text-white group-hover:scale-110 shadow-inner`}>
+                      {getReportTypeIcon(report.type)}
+                    </div>
+                    {getStatusBadge(report.status)}
                   </div>
-                  {getStatusBadge(report.status)}
+
+                  <div className="space-y-3 lg:space-y-4 flex-1">
+                    <div className="flex flex-wrap gap-2">
+                      <span className="px-2.5 py-1 bg-slate-50 text-muted-foreground text-[8px] font-black uppercase tracking-[0.15em] rounded-lg border border-border/50">
+                        ID: {report.id}
+                      </span>
+                      <span className={`px-2.5 py-1 text-[8px] font-black uppercase tracking-[0.15em] rounded-lg border flex items-center gap-1 ${report.visibility === 'public'
+                        ? 'bg-success/5 text-success border-success/10'
+                        : report.visibility === 'organization'
+                          ? 'bg-warning/5 text-warning border-warning/10'
+                          : 'bg-error/5 text-error border-error/10'
+                        }`}>
+                        {t(`common.${report.visibility}`)}
+                      </span>
+                    </div>
+                    <h3 className="text-lg lg:text-xl font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors line-clamp-2 leading-tight">
+                      {report.title}
+                    </h3>
+                    <p className="text-xs lg:text-sm text-muted-foreground font-medium line-clamp-2 leading-relaxed opacity-70 group-hover:opacity-100 transition-opacity">
+                      {report.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-8 lg:mt-12 flex items-center justify-between pt-6 lg:pt-8 border-t border-border/50">
+                    <div className="flex items-center gap-2.5 text-muted-foreground group-hover:text-foreground transition-colors">
+                      <MdAccessTime className="text-sm lg:text-base opacity-50" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider">{new Date(report.created_at).toLocaleDateString()}</span>
+                    </div>
+                    <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse group-hover:scale-150 transition-transform"></div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4 animate-visible" style={{ animationDelay: '0.3s' }}>
+            {paginatedReports.map((report, index) => (
+              <div
+                key={report.id}
+                onClick={() => navigate(`/reports/${report.id}`)}
+                className="bg-white rounded-[1.5rem] lg:rounded-[2rem] border border-border/10 shadow-lg shadow-black/[0.02] p-4 lg:p-6 flex flex-col md:flex-row items-start md:items-center gap-4 lg:gap-6 group hover:border-primary/30 transition-all cursor-pointer hover:shadow-xl active:scale-[0.99]"
+                style={{ animationDelay: `${index * 0.05}s` }}
+              >
+                <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl bg-slate-50 flex items-center justify-center text-xl lg:text-2xl text-primary transition-all duration-500 group-hover:bg-primary group-hover:text-white shadow-inner flex-shrink-0">
+                  {getReportTypeIcon(report.type)}
                 </div>
 
-                <div className="space-y-3 lg:space-y-4 flex-1">
-                  <div className="flex flex-wrap gap-2">
-                    <span className="px-2.5 py-1 bg-slate-50 text-muted-foreground text-[8px] font-black uppercase tracking-[0.15em] rounded-lg border border-border/50">
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 lg:gap-3 mb-1.5">
+                    <span className="px-2.5 py-0.5 bg-slate-50 text-muted-foreground text-[8px] font-black uppercase tracking-[0.15em] rounded-md border border-border/50">
                       ID: {report.id}
                     </span>
-                    <span className={`px-2.5 py-1 text-[8px] font-black uppercase tracking-[0.15em] rounded-lg border flex items-center gap-1 ${report.visibility === 'public'
+                    <span className={`px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.15em] rounded-md border flex items-center gap-1 ${report.visibility === 'public'
                       ? 'bg-success/5 text-success border-success/10'
                       : report.visibility === 'organization'
                         ? 'bg-warning/5 text-warning border-warning/10'
@@ -365,73 +412,27 @@ const Reports = () => {
                       }`}>
                       {t(`common.${report.visibility}`)}
                     </span>
+                    <h3 className="text-base lg:text-lg font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors truncate">
+                      {report.title}
+                    </h3>
                   </div>
-                  <h3 className="text-lg lg:text-xl font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors line-clamp-2 leading-tight">
-                    {report.title}
-                  </h3>
-                  <p className="text-xs lg:text-sm text-muted-foreground font-medium line-clamp-2 leading-relaxed opacity-70 group-hover:opacity-100 transition-opacity">
+                  <p className="text-[11px] lg:text-xs text-muted-foreground font-medium truncate opacity-70 group-hover:opacity-100 transition-opacity">
                     {report.description}
                   </p>
                 </div>
 
-                <div className="mt-8 lg:mt-12 flex items-center justify-between pt-6 lg:pt-8 border-t border-border/50">
-                  <div className="flex items-center gap-2.5 text-muted-foreground group-hover:text-foreground transition-colors">
-                    <MdAccessTime className="text-sm lg:text-base opacity-50" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">{new Date(report.created_at).toLocaleDateString()}</span>
+                <div className="flex items-center gap-4 flex-shrink-0 w-full md:w-auto overflow-x-auto justify-between md:justify-end mt-2 md:mt-0 pt-3 md:pt-0 border-t md:border-t-0 border-border/50">
+                  <div className="flex items-center gap-2 text-muted-foreground text-[10px] font-bold uppercase tracking-wider min-w-[100px]">
+                    <MdAccessTime className="text-sm opacity-50" />
+                    {new Date(report.created_at).toLocaleDateString()}
                   </div>
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse group-hover:scale-150 transition-transform"></div>
+                  <div className="min-w-[120px] flex justify-end">
+                    {getStatusBadge(report.status)}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-        ) : (
-        <div className="flex flex-col gap-4 animate-visible" style={{ animationDelay: '0.3s' }}>
-          {paginatedReports.map((report, index) => (
-            <div
-              key={report.id}
-              onClick={() => navigate(`/reports/${report.id}`)}
-              className="bg-white rounded-[1.5rem] lg:rounded-[2rem] border border-border/10 shadow-lg shadow-black/[0.02] p-4 lg:p-6 flex flex-col md:flex-row items-start md:items-center gap-4 lg:gap-6 group hover:border-primary/30 transition-all cursor-pointer hover:shadow-xl active:scale-[0.99]"
-              style={{ animationDelay: `${index * 0.05}s` }}
-            >
-              <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl bg-slate-50 flex items-center justify-center text-xl lg:text-2xl text-primary transition-all duration-500 group-hover:bg-primary group-hover:text-white shadow-inner flex-shrink-0">
-                {getReportTypeIcon(report.type)}
-              </div>
-              
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2 lg:gap-3 mb-1.5">
-                  <span className="px-2.5 py-0.5 bg-slate-50 text-muted-foreground text-[8px] font-black uppercase tracking-[0.15em] rounded-md border border-border/50">
-                    ID: {report.id}
-                  </span>
-                  <span className={`px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.15em] rounded-md border flex items-center gap-1 ${report.visibility === 'public'
-                    ? 'bg-success/5 text-success border-success/10'
-                    : report.visibility === 'organization'
-                      ? 'bg-warning/5 text-warning border-warning/10'
-                      : 'bg-error/5 text-error border-error/10'
-                    }`}>
-                    {t(`common.${report.visibility}`)}
-                  </span>
-                  <h3 className="text-base lg:text-lg font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors truncate">
-                    {report.title}
-                  </h3>
-                </div>
-                <p className="text-[11px] lg:text-xs text-muted-foreground font-medium truncate opacity-70 group-hover:opacity-100 transition-opacity">
-                  {report.description}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-4 flex-shrink-0 w-full md:w-auto overflow-x-auto justify-between md:justify-end mt-2 md:mt-0 pt-3 md:pt-0 border-t md:border-t-0 border-border/50">
-                <div className="flex items-center gap-2 text-muted-foreground text-[10px] font-bold uppercase tracking-wider min-w-[100px]">
-                  <MdAccessTime className="text-sm opacity-50" />
-                  {new Date(report.created_at).toLocaleDateString()}
-                </div>
-                <div className="min-w-[120px] flex justify-end">
-                  {getStatusBadge(report.status)}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
         )
       ) : (
         <div className="bg-white rounded-[2rem] lg:rounded-[3rem] p-12 lg:p-24 shadow-2xl shadow-black/[0.03] border border-border/20 text-center animate-visible">
