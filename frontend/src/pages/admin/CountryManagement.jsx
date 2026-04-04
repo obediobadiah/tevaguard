@@ -4,8 +4,34 @@ import { MdAdd, MdEdit, MdDelete, MdCheckCircle, MdCancel, MdPublic, MdFlag, MdS
 import { geographyAPI } from '../../utils/api';
 import { useToast } from '../../contexts/ToastContext';
 import Pagination from '../../components/Pagination';
+import { useTranslation } from 'react-i18next';
 
 const CountryManagement = () => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language || 'en';
+
+          const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+    if (!val || val === 'null' || val === 'undefined') return '';
+    if (typeof val === 'string') {
+      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
+      try {
+        const parsed = JSON.parse(val);
+        if (!parsed) return '';
+        if (typeof parsed === 'object') {
+            const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+            return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+        }
+        return parsed;
+      } catch (e) {
+        return val.trim() !== '' ? val : '';
+      }
+    }
+    if (typeof val === 'object') {
+        const translated = val[langCode] || val['en'] || Object.values(val)[0];
+        return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+    }
+    return val;
+  };
   const [countries, setCountries] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -60,11 +86,11 @@ const CountryManagement = () => {
     try {
       setIsSaving(true);
       await geographyAPI.updateCountry(selectedCountry.id, editForm);
-      showToast('success', `${editForm.name} updated successfully`);
+      showToast('success', t('admin.countries.update_success', '{{name}} updated successfully').replace('{{name}}', getTranslated(editForm.name)));
       setIsModalOpen(false);
       fetchCountries();
     } catch (err) {
-      showToast('error', 'Failed to update country.');
+      showToast('error', t('admin.countries.update_error', 'Failed to update country.'));
     } finally {
       setIsSaving(false);
     }
@@ -73,21 +99,21 @@ const CountryManagement = () => {
   const toggleStatus = async (country) => {
     try {
       await geographyAPI.updateCountry(country.id, { is_active: !country.is_active });
-      showToast('success', `${country.name} is now ${!country.is_active ? 'active' : 'inactive'}`);
+      showToast('success', t('admin.countries.status_update_success', '{{name}} is now {{status}}').replace('{{name}}', getTranslated(country.name)).replace('{{status}}', !country.is_active ? t('admin.countries.active', 'active') : t('admin.countries.inactive', 'inactive')));
       fetchCountries();
     } catch (err) {
-      showToast('error', 'Failed to update status');
+      showToast('error', t('admin.countries.status_update_error', 'Failed to update status'));
     }
   };
 
   const handleDelete = async (country) => {
-    if (!window.confirm(`Deactivate ${country.name}? This will stop monitoring but keep existing data.`)) return;
+    if (!window.confirm(t('admin.countries.deactivate_confirm', `Deactivate ${getTranslated(country.name)}? This will stop monitoring but keep existing data.`))) return;
     try {
       await geographyAPI.updateCountry(country.id, { is_active: false });
-      showToast('success', `${country.name} has been deactivated.`);
+      showToast('success', t('admin.countries.deactivate_success', '{{name}} has been deactivated.').replace('{{name}}', getTranslated(country.name)));
       fetchCountries();
     } catch (err) {
-      showToast('error', 'Failed to deactivate country');
+      showToast('error', t('admin.countries.deactivate_error', 'Failed to deactivate country'));
     }
   };
 
@@ -107,10 +133,10 @@ const CountryManagement = () => {
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
         <div>
           <h1 className="text-3xl lg:text-5xl font-black font-display text-foreground tracking-tight m-0 uppercase flex items-center gap-3">
-            Country <span className="text-primary italic">Management</span>
+            {t('admin.countries.title_country', 'Country')} <span className="text-primary italic">{t('admin.countries.title_management', 'Management')}</span>
             <div className="hidden lg:flex w-2 h-2 rounded-full bg-primary animate-pulse"></div>
           </h1>
-          <p className="text-[10px] lg:text-xs font-black text-muted-foreground uppercase tracking-[0.3em] mt-2 opacity-60">Manage monitoring by country</p>
+          <p className="text-[10px] lg:text-xs font-black text-muted-foreground uppercase tracking-[0.3em] mt-2 opacity-60">{t('admin.countries.subtitle', 'Manage monitoring by country')}</p>
         </div>
 
         {/* Global Search & Tools */}
@@ -119,7 +145,7 @@ const CountryManagement = () => {
             <MdSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-lg text-muted-foreground group-focus-within:text-primary transition-colors duration-300" />
             <input 
               type="text" 
-              placeholder="Search countries..."
+              placeholder={t('admin.countries.search_placeholder', "Search countries...")}
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
@@ -144,11 +170,11 @@ const CountryManagement = () => {
             <thead>
               <tr className="bg-white/50 border-b border-white/60">
                 <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">ID</th>
-                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">Country Name</th>
-                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">Country Code</th>
-                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">Coordinates</th>
-                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60 text-center">Status</th>
-                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60 text-right">Actions</th>
+                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">{t('admin.countries.table_name', 'Country Name')}</th>
+                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">{t('admin.countries.table_code', 'Country Code')}</th>
+                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">{t('admin.countries.table_coords', 'Coordinates')}</th>
+                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60 text-center">{t('admin.countries.table_status', 'Status')}</th>
+                <th className="px-10 py-7 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60 text-right">{t('admin.countries.table_actions', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/40">
@@ -160,7 +186,7 @@ const CountryManagement = () => {
                       <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                         <MdFlag />
                       </div>
-                      <span className="font-bold text-foreground">{country.name}</span>
+                      <span className="font-bold text-foreground">{getTranslated(country.name)}</span>
                     </div>
                   </td>
                   <td className="px-8 py-6">
@@ -181,9 +207,9 @@ const CountryManagement = () => {
                       }`}
                     >
                       {country.is_active ? (
-                        <><div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></div> Active</>
+                        <><div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></div> {t('admin.countries.active', 'Active')}</>
                       ) : (
-                        <><MdCancel className="text-sm opacity-60" /> Inactive</>
+                        <><MdCancel className="text-sm opacity-60" /> {t('admin.countries.inactive', 'Inactive')}</>
                       )}
                     </button>
                   </td>
@@ -227,7 +253,7 @@ const CountryManagement = () => {
             <div className="w-20 h-20 rounded-[2rem] bg-slate-50 flex items-center justify-center text-muted-foreground/30 mb-4 border border-slate-100">
               <MdPublic size={40} />
             </div>
-            <p className="text-sm font-bold text-muted-foreground/60">No countries match your search.</p>
+            <p className="text-sm font-bold text-muted-foreground/60">{t('admin.countries.no_countries', 'No countries match your search.')}</p>
           </div>
         )}
       </div>
@@ -245,9 +271,9 @@ const CountryManagement = () => {
             {/* Modal Header */}
             <div className="p-8 lg:p-12 pb-6 flex justify-between items-start">
               <div>
-                <h3 className="text-3xl lg:text-4xl font-black uppercase tracking-tight text-foreground m-0">Country <span className="text-primary italic">Settings</span></h3>
+                <h3 className="text-3xl lg:text-4xl font-black uppercase tracking-tight text-foreground m-0">{t('admin.countries.title_country', 'Country')} <span className="text-primary italic">{t('admin.countries.title_settings', 'Settings')}</span></h3>
                 <p className="text-xs font-bold text-muted-foreground/60 mt-2 flex items-center gap-2">
-                  <MdVerified className="text-primary" /> Updating settings for {selectedCountry?.name}
+                  <MdVerified className="text-primary" /> {t('admin.countries.updating_settings', 'Updating settings for')} {getTranslated(selectedCountry?.name)}
                 </p>
               </div>
               <button 
@@ -267,8 +293,8 @@ const CountryManagement = () => {
                     {editForm.is_active ? <MdCheckCircle /> : <MdCancel />}
                   </div>
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 leading-none">Status</p>
-                    <p className="text-sm font-bold text-foreground leading-none">{editForm.is_active ? 'Active' : 'Inactive'}</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 leading-none">{t('admin.countries.table_status', 'Status')}</p>
+                    <p className="text-sm font-bold text-foreground leading-none">{editForm.is_active ? t('admin.countries.active', 'Active') : t('admin.countries.inactive', 'Inactive')}</p>
                   </div>
                 </div>
                 <div className="flex bg-white/80 p-1.5 rounded-2xl border border-slate-200 shadow-inner">
@@ -276,13 +302,13 @@ const CountryManagement = () => {
                     onClick={() => setEditForm({...editForm, is_active: true})}
                     className={`px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${editForm.is_active ? 'bg-success text-white shadow-lg shadow-success/20' : 'text-muted-foreground hover:text-foreground'}`}
                   >
-                    Active
+                    {t('admin.countries.active', 'Active')}
                   </button>
                   <button 
                     onClick={() => setEditForm({...editForm, is_active: false})}
                     className={`px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${!editForm.is_active ? 'bg-slate-900 text-white shadow-lg' : 'text-muted-foreground hover:text-foreground'}`}
                   >
-                    Inactive
+                    {t('admin.countries.inactive', 'Inactive')}
                   </button>
                 </div>
               </div>
@@ -291,26 +317,26 @@ const CountryManagement = () => {
               <div className="space-y-6">
                 <div className="flex items-center gap-3 ml-2">
                   <MdInfo className="text-primary text-xl" />
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 leading-none">Basic Information</h4>
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 leading-none">{t('admin.countries.basic_info', 'Basic Information')}</h4>
                   <div className="flex-1 h-px bg-slate-100"></div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">Display Name</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">{t('admin.countries.display_name', 'Display Name')}</label>
                     <input
                       type="text"
-                      placeholder="e.g. Democratic Republic of Congo"
+                      placeholder={t('admin.countries.display_name_placeholder', 'e.g. Democratic Republic of Congo')}
                       value={editForm.name}
                       onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
                       className="w-full bg-slate-50/50 border-slate-100 border-2 rounded-2xl px-6 py-4 text-sm font-bold focus:ring-4 focus:ring-primary/10 focus:border-primary/20 focus:outline-none transition-all"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">ISO Code</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">{t('admin.countries.iso_code', 'ISO Code')}</label>
                     <input
                       type="text"
-                      placeholder="e.g. COD"
+                      placeholder={t('admin.countries.iso_placeholder', 'e.g. COD')}
                       value={editForm.iso_code}
                       onChange={(e) => setEditForm({ ...editForm, iso_code: e.target.value.toUpperCase() })}
                       className="w-full bg-slate-50/50 border-slate-100 border-2 rounded-2xl px-6 py-4 text-sm font-bold focus:ring-4 focus:ring-primary/10 focus:border-primary/20 focus:outline-none transition-all uppercase tracking-widest"
@@ -321,13 +347,13 @@ const CountryManagement = () => {
 
                 <div className="flex items-center gap-3 ml-2 pt-4">
                   <MdPublic className="text-primary text-xl" />
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 leading-none">Location Settings</h4>
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 leading-none">{t('admin.countries.location_settings', 'Location Settings')}</h4>
                   <div className="flex-1 h-px bg-slate-100"></div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">Latitude</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">{t('common.latitude', 'Latitude')}</label>
                     <input
                       type="number"
                       step="any"
@@ -338,7 +364,7 @@ const CountryManagement = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">Longitude</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">{t('common.longitude', 'Longitude')}</label>
                     <input
                       type="number"
                       step="any"
@@ -358,14 +384,14 @@ const CountryManagement = () => {
                 onClick={() => setIsModalOpen(false)}
                 className="flex-1 py-5 rounded-[2rem] border-2 border-slate-100 text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:bg-slate-50 transition-all active:scale-95"
               >
-                Cancel
+                {t('common.cancel', 'Cancel')}
               </button>
               <button
                 onClick={handleSave}
                 disabled={isSaving}
                 className="flex-[1.5] py-5 rounded-[2rem] bg-primary text-white text-[11px] font-black uppercase tracking-[0.2em] shadow-[0_15px_40px_-10px_rgba(25,118,210,0.4)] hover:opacity-90 hover:-translate-y-0.5 transition-all active:scale-95 disabled:opacity-50 disabled:translate-y-0"
               >
-                {isSaving ? 'Saving...' : 'Save Changes'}
+                {isSaving ? t('common.saving', 'Saving...') : t('common.save_changes', 'Save Changes')}
               </button>
             </div>
           </div>

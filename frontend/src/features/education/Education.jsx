@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   MdOutlineForest,
   MdOutlinePublic,
@@ -14,65 +15,66 @@ import {
 } from 'react-icons/md';
 
 const Education = () => {
+  const { t } = useTranslation();
   const [activeCategory, setActiveCategory] = useState('biodiversity');
 
   const categories = [
-    { id: 'biodiversity', label: 'Nature', icon: <MdOutlineForest />, description: 'The variety of life on Earth' },
-    { id: 'ecosystems', label: 'Ecosystems', icon: <MdOutlinePublic />, description: 'How nature works together' },
-    { id: 'threats', label: 'Threats', icon: <MdWarningAmber />, description: 'What puts nature at risk' },
-    { id: 'conservation', label: 'Protection', icon: <MdSecurity />, description: 'How we can save nature' },
-    { id: 'getInvolved', label: 'Join Us', icon: <MdPeopleOutline />, description: 'Take action to help' }
+    { id: 'biodiversity', label: t('education.cat_nature', 'Nature'), icon: <MdOutlineForest />, description: t('education.desc_nature', 'The variety of life on Earth') },
+    { id: 'ecosystems', label: t('education.cat_ecosystems', 'Ecosystems'), icon: <MdOutlinePublic />, description: t('education.desc_ecosystems', 'How nature works together') },
+    { id: 'threats', label: t('education.cat_threats', 'Threats'), icon: <MdWarningAmber />, description: t('education.desc_threats', 'What puts nature at risk') },
+    { id: 'conservation', label: t('education.cat_protection', 'Protection'), icon: <MdSecurity />, description: t('education.desc_protection', 'How we can save nature') },
+    { id: 'getInvolved', label: t('education.cat_join', 'Join Us'), icon: <MdPeopleOutline />, description: t('education.desc_join', 'Take action to help') }
   ];
 
   const educationalContent = {
     biodiversity: {
-      title: 'Our Natural World',
-      description: 'The variety of life on Earth is what keeps our planet healthy. Learn about the different types of plants and animals that live here.',
+      title: t('education.title_biodiversity', 'Our Natural World'),
+      description: t('education.about_biodiversity', 'The variety of life on Earth is what keeps our planet healthy. Learn about the different types of plants and animals that live here.'),
       image: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80',
       articles: [
-        { id: 1, title: 'Why Nature Matters', summary: 'How the natural world provides the food, water, and air we need to survive.', readTime: '5 min' },
-        { id: 2, title: 'Nature at Risk', summary: 'A look at the most beautiful places on Earth that are currently in danger.', readTime: '8 min' },
-        { id: 3, title: 'Watching Wildlife', summary: 'Using simple maps and tools to track animals and plants in real-time.', readTime: '6 min' }
+        { id: 1, title: t('education.art1_title', 'Why Nature Matters'), summary: t('education.art1_summary', 'How the natural world provides the food, water, and air we need to survive.'), readTime: t('education.time_5m', '5 min') },
+        { id: 2, title: t('education.art2_title', 'Nature at Risk'), summary: t('education.art2_summary', 'A look at the most beautiful places on Earth that are currently in danger.'), readTime: t('education.time_8m', '8 min') },
+        { id: 3, title: t('education.art3_title', 'Watching Wildlife'), summary: t('education.art3_summary', 'Using simple maps and tools to track animals and plants in real-time.'), readTime: t('education.time_6m', '6 min') }
       ]
     },
     ecosystems: {
-      title: 'Healthy Ecosystems',
-      description: 'Ecosystems are communities where plants and animals live together. When they are healthy, they keep our environment balanced.',
+      title: t('education.title_ecosystems', 'Healthy Ecosystems'),
+      description: t('education.about_ecosystems', 'Ecosystems are communities where plants and animals live together. When they are healthy, they keep our environment balanced.'),
       image: 'https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=1200&q=80',
       articles: [
-        { id: 4, title: 'Inside the Forest', summary: 'How forests work and why large trees are so important for the planet.', readTime: '7 min' },
-        { id: 5, title: 'Water Networks', summary: 'Rivers, lakes, and oceans: how water connects everything on Earth.', readTime: '6 min' },
-        { id: 6, title: 'Nature\'s Services', summary: 'The simple things nature does for us, like cleaning the air and water.', readTime: '9 min' }
+        { id: 4, title: t('education.art4_title', 'Inside the Forest'), summary: t('education.art4_summary', 'How forests work and why large trees are so important for the planet.'), readTime: t('education.time_7m', '7 min') },
+        { id: 5, title: t('education.art5_title', 'Water Networks'), summary: t('education.art5_summary', 'Rivers, lakes, and oceans: how water connects everything on Earth.'), readTime: t('education.time_6m', '6 min') },
+        { id: 6, title: t('education.art6_title', 'Nature\'s Services'), summary: t('education.art6_summary', 'The simple things nature does for us, like cleaning the air and water.'), readTime: t('education.time_9m', '9 min') }
       ]
     },
     threats: {
-      title: 'Current Threats',
-      description: 'Learn about the main things that are putting our forests and wildlife in danger today.',
+      title: t('education.title_threats', 'Current Threats'),
+      description: t('education.about_threats', 'Learn about the main things that are putting our forests and wildlife in danger today.'),
       image: 'https://images.unsplash.com/photo-1466611653911-95282ee3656b?auto=format&fit=crop&w=1200&q=80',
       articles: [
-        { id: 7, title: 'Losing Our Forests', summary: 'What happens when we cut down too many trees and how it affects the weather.', readTime: '8 min' },
-        { id: 8, title: 'Climate Change', summary: 'How a warming planet is making it harder for animals to find food and homes.', readTime: '10 min' },
-        { id: 9, title: 'Pollution Issues', summary: 'The problems caused by trash and chemicals in our rivers and forests.', readTime: '7 min' }
+        { id: 7, title: t('education.art7_title', 'Losing Our Forests'), summary: t('education.art7_summary', 'What happens when we cut down too many trees and how it affects the weather.'), readTime: t('education.time_8m', '8 min') },
+        { id: 8, title: t('education.art8_title', 'Climate Change'), summary: t('education.art8_summary', 'How a warming planet is making it harder for animals to find food and homes.'), readTime: t('education.time_10m', '10 min') },
+        { id: 9, title: t('education.art9_title', 'Pollution Issues'), summary: t('education.art9_summary', 'The problems caused by trash and chemicals in our rivers and forests.'), readTime: t('education.time_7m', '7 min') }
       ]
     },
     conservation: {
-      title: 'Saving Nature',
-      description: 'See the best ways we are working to protect and restore the natural world around us.',
+      title: t('education.title_conservation', 'Saving Nature'),
+      description: t('education.about_conservation', 'See the best ways we are working to protect and restore the natural world around us.'),
       image: 'https://images.unsplash.com/photo-1542601906990-b4d3fb773b09?auto=format&fit=crop&w=1200&q=80',
       articles: [
-        { id: 10, title: 'Protected Parks', summary: 'How national parks and reserves help keep wildlife safe from harm.', readTime: '6 min' },
-        { id: 11, title: 'Local Guardians', summary: 'How local communities are the best at taking care of their own forests.', readTime: '9 min' },
-        { id: 12, title: 'Planting for the Future', summary: 'The simple science of growing new forests and bringing back wildlife.', readTime: '8 min' }
+        { id: 10, title: t('education.art10_title', 'Protected Parks'), summary: t('education.art10_summary', 'How national parks and reserves help keep wildlife safe from harm.'), readTime: t('education.time_6m', '6 min') },
+        { id: 11, title: t('education.art11_title', 'Local Guardians'), summary: t('education.art11_summary', 'How local communities are the best at taking care of their own forests.'), readTime: t('education.time_9m', '9 min') },
+        { id: 12, title: t('education.art12_title', 'Planting for the Future'), summary: t('education.art12_summary', 'The simple science of growing new forests and bringing back wildlife.'), readTime: t('education.time_8m', '8 min') }
       ]
     },
     getInvolved: {
-      title: 'How You Can Help',
-      description: 'Everyone can help protect nature. Learn how you can use our tools to make a difference.',
+      title: t('education.title_involved', 'How You Can Help'),
+      description: t('education.about_involved', 'Everyone can help protect nature. Learn how you can use our tools to make a difference.'),
       image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80',
       articles: [
-        { id: 13, title: 'Using TevaGuard', summary: 'How to use our app to report issues and see what\'s happening in nature.', readTime: '5 min' },
-        { id: 14, title: 'Living Green', summary: 'Simple things you can do every day to help keep the planet healthy.', readTime: '7 min' },
-        { id: 15, title: 'Speaking Up', summary: 'How to tell others about nature and help make big changes in your area.', readTime: '8 min' }
+        { id: 13, title: t('education.art13_title', 'Using TevaGuard'), summary: t('education.art13_summary', 'How to use our app to report issues and see what\'s happening in nature.'), readTime: t('education.time_5m', '5 min') },
+        { id: 14, title: t('education.art14_title', 'Living Green'), summary: t('education.art14_summary', 'Simple things you can do every day to help keep the planet healthy.'), readTime: t('education.time_7m', '7 min') },
+        { id: 15, title: t('education.art15_title', 'Speaking Up'), summary: t('education.art15_summary', 'How to tell others about nature and help make big changes in your area.'), readTime: t('education.time_8m', '8 min') }
       ]
     }
   };
@@ -85,13 +87,13 @@ const Education = () => {
         <div className="max-w-2xl">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-12 h-1 h-1 shadow-sm bg-primary rounded-full"></div>
-            <span className="text-[10px] lg:text-xs font-black uppercase tracking-[0.3em] text-primary">Learn & Protect</span>
+            <span className="text-[10px] lg:text-xs font-black uppercase tracking-[0.3em] text-primary">{t('education.header', 'Learn & Protect')}</span>
           </div>
           <h1 className="text-3xl lg:text-5xl font-black font-display text-foreground m-0 uppercase tracking-tight">
-            Learn & <span className="text-primary italic">Protect</span>
+            {t('education.title_learn', 'Learn')} & <span className="text-primary italic">{t('education.title_protect', 'Protect')}</span>
           </h1>
           <p className="text-base lg:text-xl text-muted-foreground mt-4 font-medium leading-relaxed">
-            Giving everyone the tools and knowledge to help protect our planet's forests and wildlife.
+            {t('education.subtitle', 'Giving everyone the tools and knowledge to help protect our planet\'s forests and wildlife.')}
           </p>
         </div>
 
@@ -101,8 +103,8 @@ const Education = () => {
               <MdOutlineLibraryBooks />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground m-0">Library</p>
-              <p className="text-sm font-bold text-foreground m-0">15 Topics</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground m-0">{t('education.library', 'Library')}</p>
+              <p className="text-sm font-bold text-foreground m-0">15 {t('education.topics', 'Topics')}</p>
             </div>
           </div>
         </div>
@@ -111,7 +113,7 @@ const Education = () => {
       <div className="flex flex-col lg:grid lg:grid-cols-4 gap-8 lg:gap-12">
         {/* Navigation Sidebar - Horizontal on mobile, Vertical on desktop */}
         <div className="lg:col-span-1">
-          <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:mb-6 block ml-2">Topics</h3>
+          <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:mb-6 block ml-2">{t('education.topics', 'Topics')}</h3>
           <div className="flex lg:flex-col gap-3 overflow-x-auto no-scrollbar pb-4 lg:pb-0">
             {categories.map(category => (
               <button
@@ -164,10 +166,10 @@ const Education = () => {
           {/* Articles Grid */}
           <div>
             <div className="flex items-center justify-between mb-8 px-2">
-              <h3 className="text-2xl font-black font-display text-foreground uppercase tracking-tight">Recent Stories</h3>
+              <h3 className="text-2xl font-black font-display text-foreground uppercase tracking-tight">{t('education.recent_stories', 'Recent Stories')}</h3>
               <div className="h-[1px] flex-1 bg-border/50 mx-8"></div>
               <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group flex items-center gap-2 cursor-pointer">
-                View All <MdChevronRight className="text-lg transition-transform group-hover:translate-x-1" />
+                {t('common.view_all', 'View All')} <MdChevronRight className="text-lg transition-transform group-hover:translate-x-1" />
               </span>
             </div>
 
@@ -188,7 +190,7 @@ const Education = () => {
                       <MdAccessTime /> {article.readTime}
                     </div>
                     <Link to={`/education/article/${article.id}`} className="text-primary hover:text-primary-dark font-black text-[10px] uppercase tracking-widest flex items-center gap-2 transition-all">
-                      Read More <MdArrowForward className="text-lg" />
+                      {t('common.read_more', 'Read More')} <MdArrowForward className="text-lg" />
                     </Link>
                   </div>
                 </div>
@@ -200,15 +202,15 @@ const Education = () => {
           <div className="bg-nature-gradient-solid p-12 rounded-[3.5rem] relative overflow-hidden group shadow-2xl">
             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-12">
               <div className="text-center md:text-left">
-                <h3 className="text-4xl font-black font-display text-white uppercase tracking-tight mb-4">Want to help?</h3>
-                <p className="text-white/80 text-lg max-w-md">Join our community and help protect nature.</p>
+                <h3 className="text-4xl font-black font-display text-white uppercase tracking-tight mb-4">{t('education.want_to_help', 'Want to help?')}</h3>
+                <p className="text-white/80 text-lg max-w-md">{t('education.join_community', 'Join our community and help protect nature.')}</p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
                 <Link to="/alerts" className="bg-white text-primary py-5 px-10 rounded-[2rem] font-black uppercase tracking-widest text-xs hover:scale-105 transition-all text-center shadow-xl">
-                  Report a Threat
+                  {t('education.report_threat', 'Report a Threat')}
                 </Link>
                 <Link to="/map" className="glass text-white border-white/30 py-5 px-10 rounded-[2rem] font-black uppercase tracking-widest text-xs hover:bg-white/10 transition-all text-center">
-                  View the Map
+                  {t('education.view_map', 'View the Map')}
                 </Link>
               </div>
             </div>
@@ -221,7 +223,7 @@ const Education = () => {
 
           {/* External Partners */}
           <div className="p-12 glass rounded-[3rem] border-white/20">
-            <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em] mb-8 text-center">Our Global Partners</h3>
+            <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em] mb-8 text-center">{t('education.global_partners', 'Our Global Partners')}</h3>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
               {[
                 { name: 'IUCN', url: 'https://www.iucn.org/' },

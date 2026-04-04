@@ -11,8 +11,36 @@ import {
   MdLocationOn
 } from 'react-icons/md';
 import { alertAPI } from '../utils/api';
+import { useTranslation } from 'react-i18next';
+
+// Helper: resolve JSONB field from DB (may be { en: '...', fr: '...' } or plain string)
+        const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+    if (!val || val === 'null' || val === 'undefined') return '';
+    if (typeof val === 'string') {
+      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
+      try {
+        const parsed = JSON.parse(val);
+        if (!parsed) return '';
+        if (typeof parsed === 'object') {
+            const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+            return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+        }
+        return parsed;
+      } catch (e) {
+        return val.trim() !== '' ? val : '';
+      }
+    }
+    if (typeof val === 'object') {
+        const translated = val[langCode] || val['en'] || Object.values(val)[0];
+        return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+    }
+    return val;
+  };
 
 const AlertSummary = ({ initialAlerts }) => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language || 'en';
+
   const [alerts, setAlerts] = useState(initialAlerts || []);
   const [loading, setLoading] = useState(!initialAlerts);
   const [error, setError] = useState(null);
@@ -34,26 +62,14 @@ const AlertSummary = ({ initialAlerts }) => {
           } else if (response.data?.items) {
             setAlerts(response.data.items);
           } else {
-            // Fallback mock data
-            setAlerts([
-              { id: 1, type: 'fire', severity: 'high', description: 'Wildfire detected in northern ridge', timestamp: new Date().toISOString(), location_name: 'Northern Ridge' },
-              { id: 2, type: 'deforestation', severity: 'medium', description: 'Illegal logging near eastern border', timestamp: new Date(Date.now() - 86400000).toISOString(), location_name: 'Eastern Border' },
-              { id: 3, type: 'pollution', severity: 'low', description: 'Water contamination levels rising near delta', timestamp: new Date(Date.now() - 172800000).toISOString(), location_name: 'River Delta' },
-            ]);
+            setAlerts([]);
           }
         } catch (err) {
           console.error("Failed to fetch alerts:", err);
-          // Only show mock if we don't have any data
-          if (alerts.length === 0) {
-            setAlerts([
-              { id: 1, type: 'fire', severity: 'high', description: 'Wildfire detected in northern ridge', timestamp: new Date().toISOString(), location_name: 'Northern Ridge' },
-              { id: 2, type: 'deforestation', severity: 'medium', description: 'Illegal logging near eastern border', timestamp: new Date(Date.now() - 86400000).toISOString(), location_name: 'Eastern Border' },
-              { id: 3, type: 'pollution', severity: 'low', description: 'Water contamination levels rising near delta', timestamp: new Date(Date.now() - 172800000).toISOString(), location_name: 'River Delta' }
-            ]);
-          }
+          setAlerts([]);
         }
       } catch (err) {
-        setError('Failed to load alerts');
+        setError(t('common.error_loading'));
       } finally {
         setLoading(false);
       }
@@ -73,6 +89,9 @@ const AlertSummary = ({ initialAlerts }) => {
       deforestation: <MdOutlineForest style={{ color: '#ff9800' }} />,
       pollution: <MdWater style={{ color: '#2196f3' }} />,
       poaching: <MdPets style={{ color: 'var(--secondary)' }} />,
+      inland_fishing_risk: <MdWater style={{ color: '#2196f3' }} />,
+      coastal_fishing: <MdWater style={{ color: '#0288d1' }} />,
+      mining: <MdWarning style={{ color: '#ff6f00' }} />,
     };
     return map[type] || <MdWarning style={{ color: '#ff9800' }} />;
   };
@@ -83,9 +102,25 @@ const AlertSummary = ({ initialAlerts }) => {
       deforestation: 'rgba(255,152,0,0.08)',
       pollution: 'rgba(33,150,243,0.08)',
       poaching: 'rgba(255,152,0,0.08)',
+      inland_fishing_risk: 'rgba(33,150,243,0.08)',
+      coastal_fishing: 'rgba(2,136,209,0.08)',
+      mining: 'rgba(255,111,0,0.08)',
     };
     return map[type] || 'rgba(0,0,0,0.06)';
   };
+
+  // Translate raw alert type key → human-readable label
+  const getTypeLabel = (type) => {
+    const key = `alerts_page.types.${type}`;
+    const translated = t(key);
+    // If key not found, i18next returns the key itself — fallback to formatting
+    if (translated === key) {
+      return type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    }
+    return translated;
+  };
+
+  const getSeverityLabel = (severity) => t(`alerts_page.severity.${severity}`, { defaultValue: severity });
 
   if (loading) {
     return (
@@ -110,8 +145,8 @@ const AlertSummary = ({ initialAlerts }) => {
     return (
       <div className="p-12 text-center rounded-3xl" style={{ background: 'var(--muted)', border: '1px dashed var(--border)' }}>
         <MdOutlineForest className="text-5xl mb-4 mx-auto" style={{ color: 'var(--muted-foreground)' }} />
-        <p className="text-base font-semibold" style={{ color: 'var(--muted-foreground)' }}>Your ecosystem is currently stable.</p>
-        <p className="text-sm" style={{ color: 'var(--muted-foreground)', opacity: 0.6 }}>No recent alerts detected.</p>
+        <p className="text-base font-semibold" style={{ color: 'var(--muted-foreground)' }}>{t('dashboard.ecosystem_stable')}</p>
+        <p className="text-sm" style={{ color: 'var(--muted-foreground)', opacity: 0.6 }}>{t('dashboard.no_recent_alerts')}</p>
       </div>
     );
   }
@@ -120,6 +155,9 @@ const AlertSummary = ({ initialAlerts }) => {
     <div className="space-y-3">
       {alerts.map((alert) => {
         const sev = severityConfig[alert.severity] || severityConfig.low;
+        const description = getTranslated(alert.description, lang);
+        const locationName = getTranslated(alert.location_name, lang) || getTranslated(alert.region, lang);
+
         return (
           <Link
             to={`/alerts/${alert.id}`}
@@ -157,10 +195,10 @@ const AlertSummary = ({ initialAlerts }) => {
                 <div className="flex items-center justify-between gap-3 mb-1">
                   <h4 className="text-sm font-black capitalize font-display truncate"
                     style={{ color: 'var(--foreground)' }}>
-                    {alert.type} Alert
-                    {alert.location_name && (
+                    {getTypeLabel(alert.type)}
+                    {locationName && (
                       <span style={{ color: 'var(--muted-foreground)', fontWeight: 600 }}>
-                        {' · '}{alert.location_name}
+                        {' · '}{locationName}
                       </span>
                     )}
                   </h4>
@@ -168,22 +206,22 @@ const AlertSummary = ({ initialAlerts }) => {
                     className="flex-shrink-0 text-[9px] px-2 py-0.5 rounded-lg font-black uppercase tracking-widest border"
                     style={{ background: sev.bg, color: sev.color, borderColor: sev.border }}
                   >
-                    {alert.severity}
+                    {getSeverityLabel(alert.severity)}
                   </span>
                 </div>
                 <p className="text-xs line-clamp-1 mb-2" style={{ color: 'var(--muted-foreground)' }}>
-                  {alert.description}
+                  {description}
                 </p>
                 <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider"
                   style={{ color: 'var(--muted-foreground)' }}>
                   <div className="flex items-center gap-1">
                     <MdOutlineCalendarToday className="text-sm" />
-                    {new Date(alert.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    {new Date(alert.timestamp).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US', { month: 'short', day: 'numeric' })}
                   </div>
-                  {alert.location_name && (
+                  {locationName && (
                     <div className="flex items-center gap-1 border-l pl-3 ml-1" style={{ borderColor: 'var(--border)' }}>
                       <MdLocationOn className="text-sm" />
-                      {alert.location_name}
+                      {locationName}
                     </div>
                   )}
                 </div>

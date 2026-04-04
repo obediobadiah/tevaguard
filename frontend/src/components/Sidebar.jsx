@@ -13,25 +13,27 @@ import {
   MdPublic
 } from 'react-icons/md';
 
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
 
 const Sidebar = ({ currentPath }) => {
   const { currentUser } = useAuth();
+  const { t } = useTranslation();
   const role = currentUser?.role || 'observer';
 
   const fullNav = [
-    { path: '/dashboard', icon: <MdDashboard />, label: 'Dashboard', roles: ['admin', 'investigator', 'observer'] },
-    { path: '/map', icon: <MdMap />, label: 'Map', roles: ['admin', 'investigator', 'observer'] },
-    { path: '/alerts', icon: <MdWarning />, label: 'Alerts', roles: ['admin', 'investigator', 'observer'] },
-    { path: '/reports', icon: <MdReport />, label: 'Reports', roles: ['admin', 'investigator', 'observer'] },
+    { path: '/dashboard', icon: <MdDashboard />, label: t('common.dashboard'), roles: ['admin', 'investigator', 'observer'] },
+    { path: '/map', icon: <MdMap />, label: t('common.zones'), roles: ['admin', 'investigator', 'observer'] },
+    { path: '/alerts', icon: <MdWarning />, label: t('common.alerts'), roles: ['admin', 'investigator', 'observer'] },
+    { path: '/reports', icon: <MdReport />, label: t('common.reports'), roles: ['admin', 'investigator', 'observer'] },
   ];
 
   const mainNav = fullNav.filter(item => item.roles.includes(role));
 
   const secondaryNav = [
-    { path: '/admin/users', icon: <MdOutlineShield />, label: 'Users', roles: ['admin'] },
-    { path: '/admin/countries', icon: <MdPublic />, label: 'Countries', roles: ['admin'] },
-    { path: '/education', icon: <MdMenuBook />, label: 'Learn', roles: ['admin', 'investigator', 'observer'] },
+    { path: '/admin/users', icon: <MdOutlineShield />, label: t('common.profile'), roles: ['admin'] },
+    { path: '/admin/countries', icon: <MdPublic />, label: t('common.country'), roles: ['admin'] },
+    { path: '/education', icon: <MdMenuBook />, label: t('common.welcome'), roles: ['admin', 'investigator', 'observer'] },
   ];
 
   const secondNav = secondaryNav.filter(item => item.roles.includes(role));
@@ -49,7 +51,7 @@ const Sidebar = ({ currentPath }) => {
               TEVA<span className="text-primary italic">GUARD</span>
             </h1>
             <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.4em] mt-1.5 ml-1 opacity-50">
-              Watching Over Nature
+              {t('sidebar.tagline')}
             </p>
           </div>
         </Link>
@@ -59,7 +61,7 @@ const Sidebar = ({ currentPath }) => {
       <nav className="flex flex-col lg:gap-8 w-full">
         <div className="w-full">
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 pl-4 opacity-40 hidden lg:block">
-            Main Menu
+            {t('sidebar.main_menu')}
           </p>
           {/* Mobile view merged for bottom bar */}
           <div className="flex lg:hidden w-full px-2 justify-start sm:justify-center items-center overflow-x-auto gap-1 sm:gap-2 snap-x snap-mandatory [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
@@ -110,7 +112,7 @@ const Sidebar = ({ currentPath }) => {
         {/* Desktop view - Extra section */}
         <div className="w-full hidden lg:block">
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 pl-4 opacity-40">
-            More
+            {t('sidebar.more')}
           </p>
           <div className="space-y-1.5">
             {secondNav.map((item) => (
@@ -138,14 +140,14 @@ const Sidebar = ({ currentPath }) => {
                 <MdOutlineShield className="text-lg" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-white block">Status</span>
-                <span className="text-[8px] font-bold text-primary uppercase">Online</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-white block">{t('sidebar.status')}</span>
+                <span className="text-[8px] font-bold text-primary uppercase">{t('sidebar.online')}</span>
               </div>
             </div>
 
             <div className="space-y-3">
               <div className="flex justify-between items-center text-[10px] font-black">
-                <span className="text-white/40 uppercase tracking-widest">Health</span>
+                <span className="text-white/40 uppercase tracking-widest">{t('sidebar.health')}</span>
                 <span className="text-primary">99.9%</span>
               </div>
               <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
@@ -153,9 +155,9 @@ const Sidebar = ({ currentPath }) => {
               </div>
             </div>
 
-            <button className="w-full mt-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white text-[9px] font-black uppercase tracking-[0.2em] border border-white/10 transition-all">
-              Settings
-            </button>
+            <Link to="/settings" className="w-full mt-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white text-[9px] font-black uppercase tracking-[0.2em] border border-white/10 transition-all text-center block no-underline">
+              {t('common.settings')}
+            </Link>
           </div>
         </div>
 

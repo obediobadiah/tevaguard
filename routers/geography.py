@@ -69,6 +69,11 @@ async def update_country(
         raise HTTPException(status_code=404, detail="Country not found")
         
     update_data = country_update.dict(exclude_unset=True)
+    
+    from services.translation import translation_service
+    if isinstance(update_data.get("name"), str):
+        update_data["name"] = translation_service.create_multilang_field(update_data["name"])
+
     for key, value in update_data.items():
         setattr(country, key, value)
         

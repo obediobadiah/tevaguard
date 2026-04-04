@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   MdWarning,
   MdMap,
@@ -27,6 +28,7 @@ import { dashboardAPI } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 
 const Dashboard = () => {
+  const { t } = useTranslation();
   const { currentUser } = useAuth();
   const [stats, setStats] = useState({
     activeAlerts: 0,
@@ -77,7 +79,7 @@ const Dashboard = () => {
         setLoading(false);
       } catch (err) {
         console.error('Failed to load dashboard data:', err);
-        setError('Failed to load dashboard data. Please check your connection.');
+        setError(t('dashboard.error_loading'));
         setLoading(false);
 
         // Fallback to mock data on error so UI doesn't look empty during development
@@ -97,7 +99,7 @@ const Dashboard = () => {
     };
 
     fetchDashboardData();
-  }, []);
+  }, [t]);
 
   if (loading) {
     return (
@@ -120,11 +122,11 @@ const Dashboard = () => {
         <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mb-6">
           <MdWarning className="text-4xl text-red-500" />
         </div>
-        <h2 className="text-2xl font-black font-display text-foreground mb-2">Connection Error</h2>
+        <h2 className="text-2xl font-black font-display text-foreground mb-2">{t('dashboard.connection_error')}</h2>
         <p className="text-muted-foreground mb-8 max-w-sm">{error}</p>
         <button onClick={() => window.location.reload()}
           className="bg-primary hover:bg-primary-dark text-white font-black uppercase tracking-widest text-xs px-8 py-4 rounded-2xl transition-all shadow-xl shadow-primary/20">
-          Try Again
+          {t('common.reset')}
         </button>
       </div>
     );
@@ -139,16 +141,16 @@ const Dashboard = () => {
       {/* 1. Stats Row */}
       {currentUser?.role === 'admin' ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-          <StatCard title="Total Alerts" value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={stats.trends.activeAlerts} />
-          <StatCard title="Active Members" value={stats.investigators} icon={<MdOutlineSpeed />} link="/admin/users" trend={stats.trends.investigators} />
-          <StatCard title="Nature Reports" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={stats.trends.reportsSubmitted} trendSuffix="%" />
-          <StatCard title="Community Groups" value={`${stats.organizations} Groups`} icon={<MdPublic />} link="/admin/users" trend={stats.trends.organizations} />
+          <StatCard title={t('dashboard.stats.total_alerts')} value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={stats.trends.activeAlerts} />
+          <StatCard title={t('dashboard.stats.active_members')} value={stats.investigators} icon={<MdOutlineSpeed />} link="/admin/users" trend={stats.trends.investigators} />
+          <StatCard title={t('dashboard.stats.nature_reports')} value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={stats.trends.reportsSubmitted} trendSuffix="%" />
+          <StatCard title={t('dashboard.stats.community_groups')} value={`${stats.organizations} ${t('dashboard.stats.groups')}`} icon={<MdPublic />} link="/admin/users" trend={stats.trends.organizations} />
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
-          <StatCard title="Total Alerts" value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={stats.trends.activeAlerts} />
-          <StatCard title="Nature Reports" value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={stats.trends.reportsSubmitted} trendSuffix="%" />
-          <StatCard title="Total Activities" value={stats.totalActivities} icon={<MdInsights />} link="/activities" trend={stats.trends.totalActivities} />
+          <StatCard title={t('dashboard.stats.total_alerts')} value={stats.activeAlerts} icon={<MdWarning />} link="/alerts" trend={stats.trends.activeAlerts} />
+          <StatCard title={t('dashboard.stats.nature_reports')} value={stats.reportsSubmitted} icon={<MdOutlineReportProblem />} link="/reports" trend={stats.trends.reportsSubmitted} trendSuffix="%" />
+          <StatCard title={t('dashboard.stats.total_activities')} value={stats.totalActivities} icon={<MdInsights />} link="/activities" trend={stats.trends.totalActivities} />
         </div>
       )}
 
@@ -159,13 +161,13 @@ const Dashboard = () => {
             <div className="flex items-center gap-3 mb-1">
               <div className="w-1.5 h-6 bg-primary rounded-full"></div>
               <h3 className="text-xl lg:text-2xl font-black font-display text-foreground tracking-tight m-0">
-                Live Map
+                {t('dashboard.map.title')}
               </h3>
             </div>
-            <p className="text-[10px] lg:text-xs font-bold text-muted-foreground uppercase tracking-widest pl-4">Watching nature in real-time</p>
+            <p className="text-[10px] lg:text-xs font-bold text-muted-foreground uppercase tracking-widest pl-4">{t('dashboard.map.subtitle')}</p>
           </div>
           <Link to="/map" className="btn-outline glass px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest no-underline flex items-center gap-2 hover:bg-primary hover:text-white transition-all w-full md:w-auto text-center justify-center">
-            View Full Map <MdChevronRight className="text-base" />
+            {t('dashboard.map.view_full')} <MdChevronRight className="text-base" />
           </Link>
         </div>
 
@@ -179,7 +181,7 @@ const Dashboard = () => {
               style={{ background: 'rgba(15,0,33,0.8)', backdropFilter: 'blur(12px)' }}>
               <div className="flex items-center gap-2 lg:gap-3">
                 <MdInsights className="text-primary-light text-lg lg:text-xl" />
-                <span className="text-[8px] lg:text-[10px] font-black text-white uppercase tracking-widest whitespace-nowrap">Explore</span>
+                <span className="text-[8px] lg:text-[10px] font-black text-white uppercase tracking-widest whitespace-nowrap">{t('dashboard.map.explore')}</span>
               </div>
             </div>
           </div>
@@ -194,10 +196,10 @@ const Dashboard = () => {
               <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-500 shadow-sm">
                 <MdNotifications className="text-xl lg:text-2xl" />
               </div>
-              Current Alerts
+              {t('dashboard.sections.current_alerts')}
             </h3>
             <Link to="/alerts" className="text-primary hover:text-primary-dark font-black text-[10px] uppercase tracking-widest no-underline group flex items-center gap-1">
-              View All <MdChevronRight className="text-lg group-hover:translate-x-1 transition-transform" />
+              {t('dashboard.sections.view_all')} <MdChevronRight className="text-lg group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
           <div className="flex-1 min-h-[300px] lg:min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
@@ -210,7 +212,7 @@ const Dashboard = () => {
             <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-green-50 flex items-center justify-center text-primary shadow-sm">
               <MdWbSunny className="text-xl lg:text-2xl" />
             </div>
-            Environment
+            {t('dashboard.sections.environment')}
           </h3>
           <div className="flex-1 h-full min-h-[300px]">
             <WeatherWidget />
@@ -226,10 +228,10 @@ const Dashboard = () => {
               <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-orange-50 flex items-center justify-center text-orange-500 shadow-sm">
                 <MdOutlineReportProblem className="text-xl lg:text-2xl" />
               </div>
-              Recent Reports
+              {t('dashboard.sections.recent_reports')}
             </h3>
             <Link to="/reports" className="text-primary hover:text-primary-dark font-black text-[10px] uppercase tracking-widest no-underline group flex items-center gap-1">
-              View More <MdChevronRight className="text-lg group-hover:translate-x-1 transition-transform" />
+              {t('dashboard.sections.view_more')} <MdChevronRight className="text-lg group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
           <div className="flex-1 min-h-[300px] lg:min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
@@ -242,7 +244,7 @@ const Dashboard = () => {
             <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-500 shadow-sm">
               <MdInsights className="text-xl lg:text-2xl" />
             </div>
-            Activity
+            {t('dashboard.sections.activity')}
           </h3>
           <div className="flex-1 h-full min-h-[300px] lg:min-h-[400px] max-h-[500px] overflow-y-auto no-scrollbar">
             <ActivityFeed initialActivities={activities} />
@@ -262,21 +264,21 @@ const Dashboard = () => {
               <div className="w-10 h-10 lg:w-12 lg:h-12 bg-primary/20 rounded-2xl flex items-center justify-center text-primary-light">
                 <MdOutlineSpeed className="text-xl lg:text-2xl" />
               </div>
-              <h4 className="text-xl lg:text-2xl font-black font-display tracking-tight m-0 uppercase lg:normal-case">Quick Actions</h4>
+              <h4 className="text-xl lg:text-2xl font-black font-display tracking-tight m-0 uppercase lg:normal-case">{t('dashboard.actions.title')}</h4>
             </div>
             <p className="text-xs lg:text-sm text-white/60 font-medium m-0 leading-relaxed max-w-md mx-auto lg:mx-0">
-              Create reports and see alerts to help protect our planet.
+              {t('dashboard.actions.description')}
             </p>
           </div>
 
           <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-4 w-full md:w-auto">
             <Link to="/reports/new" className="bg-white/10 hover:bg-white/20 p-5 lg:p-8 rounded-[2rem] lg:rounded-3xl transition-all no-underline text-center border border-white/5 group hover:-translate-y-1 block">
               <MdOutlineReportProblem className="text-2xl lg:text-3xl mx-auto mb-3 text-primary-light" />
-              <div className="text-[9px] lg:text-[11px] font-black uppercase tracking-[0.2em] whitespace-nowrap">New Report</div>
+              <div className="text-[9px] lg:text-[11px] font-black uppercase tracking-[0.2em] whitespace-nowrap">{t('dashboard.actions.new_report')}</div>
             </Link>
             <Link to="/alerts" className="bg-white/10 hover:bg-white/20 p-5 lg:p-8 rounded-[2rem] lg:rounded-3xl transition-all no-underline text-center border border-white/5 group hover:-translate-y-1 block">
               <MdWarning className="text-2xl lg:text-3xl mx-auto mb-3 text-red-400" />
-              <div className="text-[9px] lg:text-[11px] font-black uppercase tracking-[0.2em] whitespace-nowrap">View Alerts</div>
+              <div className="text-[9px] lg:text-[11px] font-black uppercase tracking-[0.2em] whitespace-nowrap">{t('dashboard.actions.view_alerts')}</div>
             </Link>
           </div>
         </div>

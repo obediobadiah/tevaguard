@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useTranslation } from 'react-i18next';
 import { MdLock, MdLogin, MdPerson } from 'react-icons/md';
 
 const Login = () => {
+  const { t } = useTranslation();
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -23,10 +25,10 @@ const Login = () => {
       if (result.success) {
         navigate('/dashboard');
       } else {
-        setError(result.error || 'Failed to sign in. Please check your credentials.');
+        setError(result.error || t('login.error_default'));
       }
     } catch (err) {
-      setError('An unexpected error occurred. Please try again.');
+      setError(t('login.error_unexpected'));
       console.error(err);
     } finally {
       setIsLoading(false);
@@ -41,11 +43,11 @@ const Login = () => {
             <img src="/images/tevaguard-logo-white.svg" alt="TevaGuard Logo" className="h-10 mr-3" />
           </div>
           <h2 className="text-2xl font-bold text-white uppercase">TEVAGUARD</h2>
-          <p className="text-primary-light mt-1">Nature Monitoring Platform</p>
+          <p className="text-primary-light mt-1">{t('login.subtitle')}</p>
         </div>
 
         <div className="p-8">
-          <h1 className="text-2xl font-bold text-center mb-6 text-gray-800">Sign In</h1>
+          <h1 className="text-2xl font-bold text-center mb-6 text-gray-800">{t('login.title')}</h1>
 
           {error && (
             <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
@@ -56,7 +58,7 @@ const Login = () => {
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label className="block text-gray-700 text-sm font-medium mb-2" htmlFor="usernameOrEmail">
-                Username or Email
+                {t('login.username_label')}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -68,7 +70,7 @@ const Login = () => {
                   value={usernameOrEmail}
                   onChange={(e) => setUsernameOrEmail(e.target.value)}
                   className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  placeholder="e.g. Local Nature Group"
+                  placeholder={t('login.username_placeholder')}
                   required
                 />
               </div>
@@ -77,10 +79,10 @@ const Login = () => {
             <div className="mb-6">
               <div className="flex items-center justify-between">
                 <label className="block text-gray-700 text-sm font-medium mb-2" htmlFor="password">
-                  Password
+                  {t('login.password_label')}
                 </label>
                 <Link to="/forgot-password" className="text-sm text-primary hover:text-primary-dark">
-                  Forgot Password?
+                  {t('login.forgot_password')}
                 </Link>
               </div>
               <div className="relative">
@@ -109,15 +111,15 @@ const Login = () => {
               ) : (
                 <MdLogin className="mr-2" />
               )}
-              Sign In
+              {isLoading ? t('login.signing_in') : t('login.submit')}
             </button>
           </form>
 
           <div className="mt-6 text-center">
             <p className="text-gray-600">
-              Don't have an account?{' '}
+              {t('login.no_account')}{' '}
               <Link to="/register" className="text-primary hover:text-primary-dark font-medium">
-                Sign Up
+                {t('login.sign_up')}
               </Link>
             </p>
           </div>
@@ -127,4 +129,4 @@ const Login = () => {
   );
 };
 
-export default Login; 
+export default Login;

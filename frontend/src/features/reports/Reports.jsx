@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   MdAdd,
   MdSearch,
@@ -10,7 +11,9 @@ import {
   MdWarning,
   MdOutlineAnalytics,
   MdFilterList,
-  MdShowChart
+  MdShowChart,
+  MdGridView,
+  MdViewList
 } from 'react-icons/md';
 import { reportAPI } from '../../utils/api';
 import Pagination from '../../components/Pagination';
@@ -18,6 +21,7 @@ import Pagination from '../../components/Pagination';
 import { useAuth } from '../../contexts/AuthContext';
 
 const Reports = () => {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { currentUser, userCountry } = useAuth();
   const role = currentUser?.role || 'observer';
@@ -31,6 +35,11 @@ const Reports = () => {
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterVisibility, setFilterVisibility] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const [viewMode, setViewMode] = useState('grid');
+  
+  const [dateRangePreset, setDateRangePreset] = useState('all');
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
 
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
@@ -41,42 +50,59 @@ const Reports = () => {
 
   const itemsPerPage = 8;
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const params = {};
-        if (filterCountryId) {
-          params.country_id = filterCountryId;
-        } else if (userCountry?.id && role !== 'admin') {
-          params.country_id = userCountry.id;
-        }
-        const reportsResponse = await reportAPI.listReports(params);
-        const reportsData = reportsResponse.data.map(report => ({
-          id: report.id,
-          type: report.report_type,
-          title: report.title,
-          description: report.description || `Report: ${report.report_type.replace('_', ' ')}`,
-          status: report.status,
-          created_at: report.created_at,
-          file_format: report.file_format,
-          parameters: report.parameters,
-          created_by_id: report.created_by_id,
-          visibility: report.visibility
-        }));
-
-        setReports(reportsData);
-        setError(null);
-      } catch (err) {
-        console.error('Error fetching reports:', err);
-        setError('Failed to load reports from the list');
-      } finally {
-        setLoading(false);
+  const fetchReports = async () => {
+    setLoading(true);
+    try {
+      const params = {};
+      if (filterCountryId) {
+        params.country_id = filterCountryId;
+      } else if (userCountry?.id && role !== 'admin') {
+        params.country_id = userCountry.id;
       }
-    };
+      const response = await reportAPI.listReports(params);
+      
+      const mapped = response.data.map(report => ({
+        ...report,
+        title: getTranslated(report.title),
+        description: getTranslated(report.description) || `${t('reports.title')}: ${getTranslated(report.report_type).replace('_', ' ')}`
+      }));
+      
+      setReports(mapped);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching reports:', err);
+      setError(t('reports_page.error_loading'));
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchData();
-  }, [userCountry?.id, filterCountryId]);
+          const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+    if (!val || val === 'null' || val === 'undefined') return '';
+    if (typeof val === 'string') {
+      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
+      try {
+        const parsed = JSON.parse(val);
+        if (!parsed) return '';
+        if (typeof parsed === 'object') {
+            const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+            return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+        }
+        return parsed;
+      } catch (e) {
+        return val.trim() !== '' ? val : '';
+      }
+    }
+    if (typeof val === 'object') {
+        const translated = val[langCode] || val['en'] || Object.values(val)[0];
+        return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+    }
+    return val;
+  };
+
+  useEffect(() => {
+    fetchReports();
+  }, [userCountry?.id, filterCountryId, t, i18n.language]);
 
   const filteredReports = reports.filter(report => {
     const matchesSearch = searchTerm === '' ||
@@ -98,12 +124,38 @@ const Reports = () => {
 
     const matchesUserFilter = !filterUserId || report.created_by_id == filterUserId;
 
-    return matchesSearch && matchesType && matchesStatus && matchesVisibility && matchesVisibilityFilter && matchesUserFilter;
+    let matchesDateTime = true;
+    if (dateRangePreset !== 'all') {
+      const reportDateObj = new Date(report.created_at);
+      const now = new Date();
+      if (dateRangePreset === 'today') {
+        matchesDateTime = reportDateObj.toDateString() === now.toDateString();
+      } else if (dateRangePreset === '24h') {
+        matchesDateTime = (now - reportDateObj) <= 24 * 60 * 60 * 1000;
+      } else if (dateRangePreset === '7d') {
+        matchesDateTime = (now - reportDateObj) <= 7 * 24 * 60 * 60 * 1000;
+      } else if (dateRangePreset === 'month') {
+        matchesDateTime = reportDateObj.getMonth() === now.getMonth() && reportDateObj.getFullYear() === now.getFullYear();
+      } else if (dateRangePreset === 'year') {
+        matchesDateTime = reportDateObj.getFullYear() === now.getFullYear();
+      } else if (dateRangePreset === 'custom') {
+        if (customStartDate) {
+          matchesDateTime = matchesDateTime && reportDateObj >= new Date(customStartDate);
+        }
+        if (customEndDate) {
+          const endDay = new Date(customEndDate);
+          endDay.setHours(23, 59, 59, 999);
+          matchesDateTime = matchesDateTime && reportDateObj <= endDay;
+        }
+      }
+    }
+
+    return matchesSearch && matchesType && matchesStatus && matchesVisibility && matchesVisibilityFilter && matchesUserFilter && matchesDateTime;
   });
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filterType, filterStatus, filterVisibility, filterUserId]);
+  }, [searchTerm, filterType, filterStatus, filterVisibility, filterUserId, dateRangePreset, customStartDate, customEndDate]);
 
   const totalPages = Math.ceil(filteredReports.length / itemsPerPage);
   const paginatedReports = filteredReports.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -121,13 +173,13 @@ const Reports = () => {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'completed':
-        return <span className="px-3 py-1 bg-success/10 text-success text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-success/10"><MdVerified /> Finished</span>;
+        return <span className="px-3 py-1 bg-success/10 text-success text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-success/10"><MdVerified /> {t('reports_page.status.finished')}</span>;
       case 'processing':
-        return <span className="px-3 py-1 bg-warning/10 text-warning text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-warning/10"><MdAccessTime /> Preparing</span>;
+        return <span className="px-3 py-1 bg-warning/10 text-warning text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-warning/10"><MdAccessTime /> {t('reports_page.status.preparing')}</span>;
       case 'failed':
-        return <span className="px-3 py-1 bg-error/10 text-error text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-error/10"><MdWarning /> Failed</span>;
+        return <span className="px-3 py-1 bg-error/10 text-error text-[9px] font-black uppercase tracking-widest rounded-full flex items-center gap-1.5 border border-error/10"><MdWarning /> {t('reports_page.status.failed')}</span>;
       default:
-        return <span className="px-3 py-1 bg-muted/10 text-muted-foreground text-[9px] font-black uppercase tracking-widest rounded-full">System</span>;
+        return <span className="px-3 py-1 bg-muted/10 text-muted-foreground text-[9px] font-black uppercase tracking-widest rounded-full">{t('common.unknown')}</span>;
     }
   };
 
@@ -144,7 +196,7 @@ const Reports = () => {
             </div>
           </div>
           <div className="text-center group">
-            <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight">Loading</h3>
+            <h3 className="text-xl font-black font-display text-foreground m-0 uppercase tracking-tight">{t('common.loading')}</h3>
             <div className="flex items-center justify-center gap-2 mt-2">
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce"></span>
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0.2s' }}></span>
@@ -163,14 +215,14 @@ const Reports = () => {
           <MdWarning className="text-4xl" />
         </div>
         <div className="text-center">
-          <h2 className="text-2xl font-black font-display text-foreground uppercase tracking-tight mb-2">Error</h2>
+          <h2 className="text-2xl font-black font-display text-foreground uppercase tracking-tight mb-2">{t('common.error')}</h2>
           <p className="text-muted-foreground font-medium max-w-md mx-auto">{error}</p>
         </div>
         <button
           onClick={() => window.location.reload()}
           className="btn-premium px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest"
         >
-          Reload Page
+          {t('reports_page.reload')}
         </button>
       </div>
     );
@@ -180,7 +232,7 @@ const Reports = () => {
     <div className="space-y-6 lg:space-y-10 pb-12">
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 animate-visible">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Nature <span className="text-primary italic">Reports</span></h1>
+          <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Nature <span className="text-primary italic">{t('reports.title')}</span></h1>
         </div>
         {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator')) && (
           <button
@@ -188,7 +240,7 @@ const Reports = () => {
             className="w-full lg:w-auto btn-premium py-3.5 lg:py-4 px-8 lg:px-10 rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-primary/20 flex items-center justify-center gap-3 group active:scale-95 transition-all"
           >
             <MdAdd className="text-xl lg:text-2xl group-hover:rotate-90 transition-transform duration-500" />
-            Create New Report
+            {t('reports_page.create_new')}
           </button>
         )}
       </div>
@@ -199,11 +251,11 @@ const Reports = () => {
           <div className="flex items-center gap-3">
             <MdLocationOn className="text-primary text-xl" />
             <span className="font-bold text-foreground">
-              Showing reports for <span className="text-primary font-black">{userCountry.name}</span>
+              {t('reports_page.showing_for')} <span className="text-primary font-black">{userCountry.name}</span>
             </span>
           </div>
           <a href="/profile" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline">
-            Change Country →
+            {t('reports_page.change_country')} →
           </a>
         </div>
       )}
@@ -215,7 +267,7 @@ const Reports = () => {
             <MdSearch className="absolute left-4 lg:left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-xl lg:text-2xl" />
             <input
               type="text"
-              placeholder="Search reports by title, type, or description..."
+              placeholder={t('reports_page.search_placeholder')}
               className="w-full bg-slate-50 border-none rounded-xl lg:rounded-2xl py-3.5 lg:py-4 pl-12 lg:pl-16 pr-6 focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-medium transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -229,19 +281,61 @@ const Reports = () => {
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
               >
-                <option value="all">All Types</option>
-                <option value="monthly_summary">Monthly Updates</option>
-                <option value="area_analysis">Area Info</option>
-                <option value="alert_trends">Trends</option>
-                <option value="ecosystem_health">Nature Health</option>
+                <option value="all">{t('reports_page.filters.all_types')}</option>
+                <option value="monthly_summary">{t('reports_page.filters.monthly')}</option>
+                <option value="area_analysis">{t('reports_page.filters.area')}</option>
+                <option value="alert_trends">{t('reports_page.filters.trends')}</option>
+                <option value="ecosystem_health">{t('reports_page.filters.health')}</option>
               </select>
+            </div>
+            
+            <div className="flex gap-2">
+              <button
+                onClick={() => setViewMode('grid')}
+                className={`p-3 lg:p-4 rounded-xl lg:rounded-2xl border flex items-center justify-center transition-all flex-1 lg:flex-none ${
+                  viewMode === 'grid' ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' : 'bg-slate-50 text-muted-foreground border-transparent hover:border-border/30'
+                }`}
+                title={t('reports_page.grid_view', 'Grid View')}
+              >
+                <MdGridView className="text-xl" />
+              </button>
+              <button
+                onClick={() => setViewMode('list')}
+                className={`p-3 lg:p-4 rounded-xl lg:rounded-2xl border flex items-center justify-center transition-all flex-1 lg:flex-none ${
+                  viewMode === 'list' ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' : 'bg-slate-50 text-muted-foreground border-transparent hover:border-border/30'
+                }`}
+                title={t('reports_page.list_view', 'List View')}
+              >
+                <MdViewList className="text-xl" />
+              </button>
             </div>
           </div>
         </div>
+
+        {/* Filter Row 2: Date Filters */}
+        <div className="flex flex-wrap items-center gap-2 lg:gap-3 pt-4 lg:pt-5 border-t border-border/30 mt-4 lg:mt-5">
+            <span className="text-[10px] font-black uppercase text-muted-foreground mr-2">{t('common.date_filter', 'Timeframe:')}</span>
+            <button onClick={() => setDateRangePreset('all')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'all' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.all_time', 'All')}</button>
+            <button onClick={() => setDateRangePreset('today')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'today' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.today', 'Today')}</button>
+            <button onClick={() => setDateRangePreset('24h')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === '24h' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.next_24h', '24 Hours')}</button>
+            <button onClick={() => setDateRangePreset('7d')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === '7d' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.next_7d', '7 Days')}</button>
+            <button onClick={() => setDateRangePreset('month')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'month' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.this_month', 'This Month')}</button>
+            <button onClick={() => setDateRangePreset('year')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'year' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.this_year', 'This Year')}</button>
+            <button onClick={() => setDateRangePreset('custom')} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'custom' ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground hover:bg-slate-100 border border-border/50'}`}>{t('common.custom', 'Range')}</button>
+            
+            {dateRangePreset === 'custom' && (
+                <div className="flex items-center gap-2 ml-4 animate-visible">
+                    <input type="date" value={customStartDate} onChange={e => setCustomStartDate(e.target.value)} className="bg-slate-50 border border-border/50 rounded-lg px-2 py-1.5 text-[10px] font-bold focus:ring-primary/30" title="Start Date" />
+                    <span className="text-muted-foreground text-[10px]">-</span>
+                    <input type="date" value={customEndDate} onChange={e => setCustomEndDate(e.target.value)} className="bg-slate-50 border border-border/50 rounded-lg px-2 py-1.5 text-[10px] font-bold focus:ring-primary/30" title="End Date" />
+                </div>
+            )}
+        </div>
       </div>
 
-      {/* Reports Grid */}
+      {/* Reports Grid / List */}
       {paginatedReports.length > 0 ? (
+        viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 animate-visible" style={{ animationDelay: '0.3s' }}>
           {paginatedReports.map((report, index) => (
             <div
@@ -269,7 +363,7 @@ const Reports = () => {
                         ? 'bg-warning/5 text-warning border-warning/10'
                         : 'bg-error/5 text-error border-error/10'
                       }`}>
-                      {report.visibility}
+                      {t(`common.${report.visibility}`)}
                     </span>
                   </div>
                   <h3 className="text-lg lg:text-xl font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors line-clamp-2 leading-tight">
@@ -291,13 +385,61 @@ const Reports = () => {
             </div>
           ))}
         </div>
+        ) : (
+        <div className="flex flex-col gap-4 animate-visible" style={{ animationDelay: '0.3s' }}>
+          {paginatedReports.map((report, index) => (
+            <div
+              key={report.id}
+              onClick={() => navigate(`/reports/${report.id}`)}
+              className="bg-white rounded-[1.5rem] lg:rounded-[2rem] border border-border/10 shadow-lg shadow-black/[0.02] p-4 lg:p-6 flex flex-col md:flex-row items-start md:items-center gap-4 lg:gap-6 group hover:border-primary/30 transition-all cursor-pointer hover:shadow-xl active:scale-[0.99]"
+              style={{ animationDelay: `${index * 0.05}s` }}
+            >
+              <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl bg-slate-50 flex items-center justify-center text-xl lg:text-2xl text-primary transition-all duration-500 group-hover:bg-primary group-hover:text-white shadow-inner flex-shrink-0">
+                {getReportTypeIcon(report.type)}
+              </div>
+              
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 lg:gap-3 mb-1.5">
+                  <span className="px-2.5 py-0.5 bg-slate-50 text-muted-foreground text-[8px] font-black uppercase tracking-[0.15em] rounded-md border border-border/50">
+                    ID: {report.id}
+                  </span>
+                  <span className={`px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.15em] rounded-md border flex items-center gap-1 ${report.visibility === 'public'
+                    ? 'bg-success/5 text-success border-success/10'
+                    : report.visibility === 'organization'
+                      ? 'bg-warning/5 text-warning border-warning/10'
+                      : 'bg-error/5 text-error border-error/10'
+                    }`}>
+                    {t(`common.${report.visibility}`)}
+                  </span>
+                  <h3 className="text-base lg:text-lg font-black font-display text-foreground m-0 uppercase tracking-tight group-hover:text-primary transition-colors truncate">
+                    {report.title}
+                  </h3>
+                </div>
+                <p className="text-[11px] lg:text-xs text-muted-foreground font-medium truncate opacity-70 group-hover:opacity-100 transition-opacity">
+                  {report.description}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-4 flex-shrink-0 w-full md:w-auto overflow-x-auto justify-between md:justify-end mt-2 md:mt-0 pt-3 md:pt-0 border-t md:border-t-0 border-border/50">
+                <div className="flex items-center gap-2 text-muted-foreground text-[10px] font-bold uppercase tracking-wider min-w-[100px]">
+                  <MdAccessTime className="text-sm opacity-50" />
+                  {new Date(report.created_at).toLocaleDateString()}
+                </div>
+                <div className="min-w-[120px] flex justify-end">
+                  {getStatusBadge(report.status)}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        )
       ) : (
         <div className="bg-white rounded-[2rem] lg:rounded-[3rem] p-12 lg:p-24 shadow-2xl shadow-black/[0.03] border border-border/20 text-center animate-visible">
           <div className="w-24 h-24 lg:w-32 lg:h-32 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-8 lg:mb-10 text-muted-foreground/20">
             <MdOutlineAnalytics className="text-5xl lg:text-6xl" />
           </div>
-          <h2 className="text-2xl lg:text-4xl font-black font-display text-foreground mb-4 uppercase tracking-tighter">No Reports Found</h2>
-          <p className="text-sm lg:text-lg text-muted-foreground max-w-sm mx-auto font-medium leading-relaxed opacity-60">There are no reports that match your current filters.</p>
+          <h2 className="text-2xl lg:text-4xl font-black font-display text-foreground mb-4 uppercase tracking-tighter">{t('reports_page.no_reports')}</h2>
+          <p className="text-sm lg:text-lg text-muted-foreground max-w-sm mx-auto font-medium leading-relaxed opacity-60">{t('reports_page.no_reports_desc')}</p>
         </div>
       )}
 

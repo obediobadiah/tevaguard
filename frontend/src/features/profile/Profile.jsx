@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { authAPI, geographyAPI } from '../../utils/api';
+import { useTranslation } from 'react-i18next';
 import { 
   MdPerson, 
   MdEmail, 
@@ -22,6 +23,7 @@ import {
 } from 'react-icons/md';
 
 const Profile = () => {
+  const { t } = useTranslation();
   const { currentUser, updateProfile, userCountry, switchCountry } = useAuth();
   const { showToast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
@@ -79,7 +81,7 @@ const Profile = () => {
       const hasCurrentPassword = !!payload.current_password;
 
       if (hasNewPassword && hasCurrentPassword && payload.password === payload.current_password) {
-          showToast("New password must be different from your current one.", "error");
+          showToast(t('profile_page.form.password_match_error', 'New password must be different from your current one.'), "error");
           setIsSaving(false);
           return;
       }
@@ -89,20 +91,20 @@ const Profile = () => {
       if (res.success) {
         setIsEditing(false);
         if (hasPasswordChange) {
-          showToast("Password updated. Please log in again with your new password.", "success");
+          showToast(t('profile_page.form.password_success', "Password updated. Please log in again with your new password."), "success");
           setTimeout(() => {
             window.localStorage.removeItem('token');
             window.location.href = '/login';
           }, 2000);
         } else {
-          showToast("Profile updated successfully.", "success");
+          showToast(t('profile_page.form.update_success', "Profile updated successfully."), "success");
         }
       } else {
         throw new Error(res.error);
       }
     } catch (err) {
       console.error(err);
-      showToast(err.message || "Failed to update profile. Please try again.", "error");
+      showToast(err.message || t('profile_page.form.update_error', "Failed to update profile. Please try again."), "error");
     } finally {
       setIsSaving(false);
     }
@@ -115,21 +117,15 @@ const Profile = () => {
     setIsSwitchingCountry(true);
     const result = await switchCountry(chosen.id, chosen.name);
     if (result.success) {
-      showToast(`Base country changed to ${chosen.name}. Your alerts and reports are now filtered for this country.`, 'success');
+      showToast(`${t('profile_page.base_country_changed', 'Base country changed to')} ${chosen.name}.`, 'success');
       setSelectedCountryId('');
     } else {
-      showToast(result.error || 'Failed to switch country.', 'error');
+      showToast(result.error || t('profile_page.base_country_error', 'Failed to switch country.'), 'error');
     }
     setIsSwitchingCountry(false);
   };
 
   const initials = currentUser.full_name?.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) || 'TU';
-
-  const stats = [
-    { label: 'Your Role', value: currentUser.role?.toUpperCase() || 'USER', icon: <MdSecurity className="text-primary" /> },
-    { label: 'Account Status', value: 'ACTIVE', icon: <MdVerifiedUser className="text-success" /> },
-    { label: 'Your Access', value: currentUser.is_approved ? 'APPROVED' : 'PENDING', icon: <MdShield className={currentUser.is_approved ? 'text-success' : 'text-warning'} /> }
-  ];
 
   return (
     <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -157,7 +153,7 @@ const Profile = () => {
                     {currentUser.full_name}
                   </h1>
                   <p className="text-[10px] lg:text-xs font-black uppercase tracking-[0.4em] text-primary mt-2">
-                    User ID: <span className="text-muted-foreground">{currentUser.id?.toString().padStart(6, '0')}</span>
+                    {t('profile_page.user_id')}: <span className="text-muted-foreground">{currentUser.id?.toString().padStart(6, '0')}</span>
                   </p>
                 </div>
                 
@@ -166,14 +162,14 @@ const Profile = () => {
                     onClick={() => setIsEditing(true)}
                     className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-white border border-border/50 text-[10px] font-black uppercase tracking-widest hover:shadow-lg transition-all active:scale-95 text-primary group"
                   >
-                    <MdEdit className="text-lg transition-transform group-hover:rotate-12" /> Edit Profile
+                    <MdEdit className="text-lg transition-transform group-hover:rotate-12" /> {t('profile_page.edit_profile')}
                   </button>
                 )}
               </div>
 
               <div className="flex flex-wrap gap-3">
                 <div className="px-4 py-1.5 rounded-full bg-muted/50 border border-border/50 text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                  <MdBusiness className="text-sm" /> {currentUser.organization || 'Independent'}
+                  <MdBusiness className="text-sm" /> {currentUser.organization || t('profile_page.independent')}
                 </div>
                 <div className="px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
                   <MdSecurity className="text-sm" /> {currentUser.role || 'User'}
@@ -189,13 +185,13 @@ const Profile = () => {
           <div className="glass-card p-8 lg:p-12 border-white/40 shadow-2xl space-y-8 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-black uppercase tracking-[0.2em] text-foreground flex items-center gap-3">
-                <MdSettings className="text-2xl text-primary" /> Edit Your Profile
+                <MdSettings className="text-2xl text-primary" /> {t('profile_page.form.edit_title')}
               </h2>
               <button 
                 type="button"
                 onClick={() => setIsEditing(false)}
                 className="text-muted-foreground hover:text-foreground transition-colors"
-                title="Cancel"
+                title={t('common.cancel')}
               >
                 <MdCancel className="text-2xl" />
               </button>
@@ -204,7 +200,7 @@ const Profile = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Full Name</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('profile_page.form.full_name')}</label>
                   <div className="relative group">
                     <MdPerson className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
                     <input 
@@ -218,7 +214,7 @@ const Profile = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Username</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('profile_page.form.username')}</label>
                   <div className="relative group">
                     <MdFingerprint className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
                     <input 
@@ -232,7 +228,7 @@ const Profile = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Email Address</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('profile_page.form.email')}</label>
                   <div className="relative group">
                     <MdEmail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
                     <input 
@@ -248,7 +244,7 @@ const Profile = () => {
 
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Organization</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('profile_page.form.organization')}</label>
                   <div className="relative group">
                     <MdBusiness className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
                     <input 
@@ -261,12 +257,12 @@ const Profile = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-primary block ml-1">Current Password</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-primary block ml-1">{t('profile_page.form.current_password')}</label>
                   <div className="relative group">
                     <MdLock className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
                     <input 
                       type="password"
-                      placeholder="Verify current password..."
+                      placeholder={t('profile_page.form.verify_password')}
                       value={formData.current_password}
                       onChange={(e) => setFormData({...formData, current_password: e.target.value})}
                       className="w-full bg-primary/[0.03] border border-primary/20 rounded-xl py-4 pl-12 pr-6 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all placeholder:font-medium placeholder:italic"
@@ -276,7 +272,7 @@ const Profile = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">New Password (Optional)</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('profile_page.form.new_password')}</label>
                   <div className="relative group">
                     <MdVpnKey className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-focus-within:text-primary transition-colors" />
                     <input 
@@ -290,11 +286,11 @@ const Profile = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">About Me</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('profile_page.about_me')}</label>
                   <textarea 
                     value={formData.reason}
                     onChange={(e) => setFormData({...formData, reason: e.target.value})}
-                    placeholder="Tell us a bit about yourself..."
+                    placeholder={t('profile_page.form.placeholder_about')}
                     className="w-full bg-slate-50 border-none rounded-xl py-4 px-6 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all resize-none"
                     rows="3"
                   />
@@ -308,7 +304,7 @@ const Profile = () => {
                 onClick={() => setIsEditing(false)}
                 className="px-8 py-3.5 rounded-2xl border border-border/50 text-[11px] font-black uppercase tracking-widest hover:bg-white transition-all active:scale-95"
               >
-                Cancel Changes
+                {t('common.cancel')}
               </button>
               <button 
                 type="submit"
@@ -316,7 +312,7 @@ const Profile = () => {
                 className="flex items-center gap-2 px-10 py-3.5 rounded-2xl bg-primary text-white text-[11px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:opacity-90 transition-all active:scale-95 disabled:opacity-50"
               >
                 {isSaving ? <MdHistory className="text-xl animate-spin" /> : <MdSave className="text-xl" />}
-                {isSaving ? 'Saving...' : 'Save Changes'}
+                {isSaving ? t('profile_page.form.saving') : t('profile_page.form.save_changes')}
               </button>
             </div>
           </div>
@@ -330,7 +326,7 @@ const Profile = () => {
                 <MdSecurity />
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground leading-none mb-1.5">My Role</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground leading-none mb-1.5">{t('common.role')}</p>
                 <p className="text-lg font-black font-display text-foreground leading-none">{currentUser.role?.toUpperCase() || 'MEMBER'}</p>
               </div>
             </div>
@@ -339,8 +335,8 @@ const Profile = () => {
                 <MdVerifiedUser />
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground leading-none mb-1.5">Account Status</p>
-                <p className="text-lg font-black font-display text-foreground leading-none">ACTIVE</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground leading-none mb-1.5">{t('common.status')}</p>
+                <p className="text-lg font-black font-display text-foreground leading-none">{t('common.active')}</p>
               </div>
             </div>
             <div className="glass-card p-6 border-white/40 flex items-center gap-4 hover:border-primary/20 transition-all group">
@@ -348,8 +344,8 @@ const Profile = () => {
                 <MdShield className={currentUser.is_approved ? 'text-success' : 'text-warning'} />
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground leading-none mb-1.5">Access level</p>
-                <p className="text-lg font-black font-display text-foreground leading-none">{currentUser.is_approved ? 'APPROVED' : 'PENDING'}</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground leading-none mb-1.5">{t('common.approved')}</p>
+                <p className="text-lg font-black font-display text-foreground leading-none">{currentUser.is_approved ? t('common.approved') : t('common.pending')}</p>
               </div>
             </div>
           </div>
@@ -360,12 +356,12 @@ const Profile = () => {
             <div className="glass-card border-white/40 shadow-xl overflow-hidden">
               <div className="px-8 py-6 border-b border-border/50 bg-muted/30">
                 <h3 className="text-xs font-black uppercase tracking-widest text-foreground flex items-center gap-3">
-                  <MdPerson className="text-lg text-primary" /> Info
+                  <MdPerson className="text-lg text-primary" /> {t('profile_page.info_tab')}
                 </h3>
               </div>
               <div className="p-8 space-y-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Email</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">{t('common.email')}</label>
                   <div className="flex items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/30">
                     <MdEmail className="text-xl text-primary/60" />
                     <span className="text-sm font-bold text-foreground">{currentUser.email}</span>
@@ -373,19 +369,19 @@ const Profile = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Organization</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">{t('common.organization')}</label>
                   <div className="flex items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/30">
                     <MdBusiness className="text-xl text-primary/60" />
-                    <span className="text-sm font-bold text-foreground">{currentUser.organization || "No affiliation specified"}</span>
+                    <span className="text-sm font-bold text-foreground">{currentUser.organization || t('profile_page.no_info')}</span>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">About Me</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">{t('profile_page.about_me')}</label>
                   <div className="flex items-start gap-4 p-4 rounded-2xl bg-muted/30 border border-border/30 min-h-[100px]">
                     <MdHistory className="text-xl text-primary/60 mt-1" />
                     <p className="text-sm font-medium text-foreground italic leading-relaxed">
-                      {currentUser.reason || "No info provided"}
+                      {currentUser.reason || t('profile_page.no_info')}
                     </p>
                   </div>
                 </div>
@@ -396,11 +392,11 @@ const Profile = () => {
           <div className="glass-card border-white/40 shadow-xl overflow-hidden">
             <div className="px-8 py-6 border-b border-border/50 bg-muted/30 flex justify-between items-center">
               <h3 className="text-xs font-black uppercase tracking-widest text-foreground flex items-center gap-3">
-                <MdPublic className="text-lg text-primary" /> Base Country
+                <MdPublic className="text-lg text-primary" /> {t('profile_page.base_country')}
               </h3>
               {currentUser.role !== 'admin' && (
                 <span className={`text-[9px] font-black uppercase px-3 py-1 rounded-full ${currentUser.country_mod_count >= 3 ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'}`}>
-                  {3 - (currentUser.country_mod_count || 0)} Changes Left
+                  {3 - (currentUser.country_mod_count || 0)} {t('profile_page.changes_left')}
                 </span>
               )}
             </div>
@@ -408,8 +404,8 @@ const Profile = () => {
               <div className="flex items-center gap-4 p-4 rounded-2xl bg-primary/5 border border-primary/20">
                 <MdPublic className="text-2xl text-primary" />
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Current Base Country</p>
-                  <p className="text-lg font-black text-foreground">{userCountry?.name || 'Not set'}</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{t('profile_page.current_base')}</p>
+                  <p className="text-lg font-black text-foreground">{userCountry?.name || t('profile_page.no_info')}</p>
                 </div>
               </div>
               
@@ -421,15 +417,15 @@ const Profile = () => {
                 }`}>
                   <MdLock className="text-lg" />
                   {currentUser.country_mod_count >= 3 
-                    ? "Limit reached (3/3). You can no longer change your base country. Contact Admin for help."
-                    : `You have ${3 - (currentUser.country_mod_count || 0)} modifications remaining. After 3 changes, this form will be locked.`}
+                    ? t('profile_page.limit_reached')
+                    : `${t('common.you_have')} ${3 - (currentUser.country_mod_count || 0)} ${t('profile_page.modifications_remaining')}.`}
                 </div>
               )}
 
               <div className={`space-y-3 ${currentUser.role !== 'admin' && currentUser.country_mod_count >= 3 ? 'opacity-30 pointer-events-none grayscale' : ''}`}>
                 <input
                   type="text"
-                  placeholder="Search country..."
+                  placeholder={t('profile_page.search_country')}
                   value={countrySearch}
                   onChange={e => setCountrySearch(e.target.value)}
                   className="w-full bg-slate-50 border-none rounded-xl py-3 px-4 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all"
@@ -442,7 +438,7 @@ const Profile = () => {
                   size={5}
                   disabled={currentUser.role !== 'admin' && currentUser.country_mod_count >= 3}
                 >
-                  <option value="">— Select a country —</option>
+                  <option value="">— {t('profile_page.search_country')} —</option>
                   {countries
                     .filter(c => c.name.toLowerCase().includes(countrySearch.toLowerCase()))
                     .map(c => (
@@ -454,7 +450,7 @@ const Profile = () => {
                   disabled={!selectedCountryId || isSwitchingCountry || (currentUser.role !== 'admin' && currentUser.country_mod_count >= 3)}
                   className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary text-white text-[11px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:opacity-90 transition-all active:scale-95 disabled:opacity-40"
                 >
-                  {isSwitchingCountry ? 'Switching...' : <><MdCheckCircle className="text-lg" /> Set as Base Country</>}
+                  {isSwitchingCountry ? t('profile_page.switching') : <><MdCheckCircle className="text-lg" /> {t('profile_page.set_base')}</>}
                 </button>
               </div>
             </div>
@@ -464,7 +460,7 @@ const Profile = () => {
             <div className="glass-card border-white/40 shadow-xl overflow-hidden">
               <div className="px-8 py-6 border-b border-border/50 bg-muted/30">
                 <h3 className="text-xs font-black uppercase tracking-widest text-foreground flex items-center gap-3">
-                  <MdVpnKey className="text-lg text-primary" /> Security
+                  <MdVpnKey className="text-lg text-primary" /> {t('profile_page.security')}
                 </h3>
               </div>
               <div className="p-8 flex flex-col items-center justify-center h-full text-center space-y-6 py-20">
@@ -472,9 +468,9 @@ const Profile = () => {
                   <MdSettings />
                 </div>
                 <div>
-                  <p className="text-xs font-black uppercase tracking-widest text-muted-foreground opacity-50 mb-4">Security settings coming soon</p>
+                  <p className="text-xs font-black uppercase tracking-widest text-muted-foreground opacity-50 mb-4">{t('profile_page.security_coming_soon')}</p>
                   <button className="px-8 py-3 rounded-xl bg-white border border-border/50 text-[10px] font-black uppercase tracking-widest hover:shadow-lg transition-all active:scale-95 text-muted-foreground">
-                    Reset Settings
+                    {t('profile_page.reset_settings')}
                   </button>
                 </div>
               </div>

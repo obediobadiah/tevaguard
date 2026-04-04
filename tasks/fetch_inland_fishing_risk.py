@@ -342,13 +342,7 @@ def fetch_inland_fishing_alerts():
                     db.commit()
                     
                     if severity in ["medium", "high", "critical"]:
-                        broadcast_alert_notification(db, {
-                            "type": "inland_fishing_risk",
-                            "severity": severity,
-                            "location_name": loc_name,
-                            "description": description,
-                            "timestamp": datetime.now(timezone.utc).isoformat()
-                        })
+                        broadcast_alert_notification(db, new_alert)
                         
                     alerts_created += 1
                     country_alerts += 1

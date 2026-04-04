@@ -304,15 +304,8 @@ def save_alerts(events: list, country_id: int, iso_code: str, country_polygon=No
             db.add(alert)
             db.commit()
             
-            # Post-commit Broadcast
-            if severity in ["medium", "high", "critical"]:
-                broadcast_alert_notification(db, {
-                    "type": "fishing",
-                    "severity": severity,
-                    "location_name": full_loc_name,
-                    "description": description,
-                    "timestamp": ts.isoformat()
-                })
+            if severity in ["high", "critical"]:
+                broadcast_alert_notification(db, alert)
                 
             saved += 1
             logger.info(

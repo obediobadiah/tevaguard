@@ -23,31 +23,52 @@ router = APIRouter(
 # Pydantic models for report requests
 class ReportRequest(BaseModel):
     report_type: str
-    start_date: Optional[str] = None
-    end_date: Optional[str] = None
+    title: Optional[str] = None
+    description: Optional[str] = None
+    start_date: Optional[Any] = None
+    end_date: Optional[Any] = None
     area_id: Optional[int] = None
     alert_types: Optional[List[str]] = None
     alert_ids: Optional[List[int]] = None
     format: str = "pdf"  # pdf, csv, json
     visibility: str = "public"  # public, organization, private
     include_charts: bool = True
+    country_id: Optional[int] = None
+
+    class Config:
+        extra = "allow"
 
 
 class ReportUpdate(BaseModel):
     title: Optional[str] = None
-    visibility: Optional[str] = None  # public, organization, private
+    description: Optional[str] = None
+    report_type: Optional[str] = None
+    visibility: Optional[str] = None
     status: Optional[str] = None
+    start_date: Optional[Any] = None
+    end_date: Optional[Any] = None
+    area_id: Optional[int] = None
+    alert_types: Optional[List[str]] = None
+    alert_ids: Optional[List[int]] = None
+    format: Optional[str] = None
+    include_charts: Optional[bool] = None
+    country_id: Optional[int] = None
+    parameters: Optional[Dict[str, Any]] = None
+
+    class Config:
+        extra = "allow"
 
 
 # Define report templates
+@router.get("")
 @router.get("/")
 async def get_report_templates():
     """Get available report templates."""
     return [
         {
             "id": "monthly_summary",
-            "name": "Monthly Summary Report",
-            "description": "Overview of all environmental alerts for the month",
+            "name": {"en": "Monthly Summary Report", "fr": "Rapport de Résumé Mensuel"},
+            "description": {"en": "Overview of all environmental alerts for the month", "fr": "Aperçu de toutes les alertes environnementales du mois"},
             "parameters": {
                 "month": "current",
                 "year": "current",
@@ -57,8 +78,8 @@ async def get_report_templates():
         },
         {
             "id": "area_analysis",
-            "name": "Protected Area Analysis",
-            "description": "Detailed analysis of a specific protected area",
+            "name": {"en": "Protected Area Analysis", "fr": "Analyse de Zone Protégée"},
+            "description": {"en": "Detailed analysis of a specific protected area", "fr": "Analyse détaillée d'une zone protégée spécifique"},
             "parameters": {
                 "area_id": "required",
                 "time_period": ["last_week", "last_month", "last_year", "custom"],
@@ -67,8 +88,8 @@ async def get_report_templates():
         },
         {
             "id": "alert_trends",
-            "name": "Environmental Alert Trends",
-            "description": "Trend analysis of environmental alerts over time",
+            "name": {"en": "Environmental Alert Trends", "fr": "Tendances des Alertes Environnementales"},
+            "description": {"en": "Trend analysis of environmental alerts over time", "fr": "Analyse des tendances des alertes environnementales au fil du temps"},
             "parameters": {
                 "alert_type": ["fire", "deforestation", "pollution", "poaching", "all"],
                 "time_period": ["last_month", "last_year", "custom"],
@@ -77,8 +98,8 @@ async def get_report_templates():
         },
         {
             "id": "ecosystem_health",
-            "name": "Ecosystem Health Assessment",
-            "description": "Comprehensive assessment of ecosystem health based on alerts and other data",
+            "name": {"en": "Ecosystem Health Assessment", "fr": "Évaluation de la Santé de l'Écosystème"},
+            "description": {"en": "Comprehensive assessment of ecosystem health based on alerts and other data", "fr": "Évaluation complète de la santé de l'écosystème basée sur les alertes et d'autres données"},
             "parameters": {
                 "ecosystem_type": ["forest", "wetland", "grassland", "marine", "all"],
                 "time_period": ["current", "last_year"],
@@ -88,6 +109,7 @@ async def get_report_templates():
     ]
 
 
+@router.post("")
 @router.post("/")
 async def generate_report(
     report_request: ReportRequest,
@@ -143,10 +165,10 @@ async def generate_report(
     # Create a new report record in the database
     # Get title based on report type
     title_map = {
-        "monthly_summary": "Monthly Summary Report",
-        "area_analysis": "Protected Area Analysis",
-        "alert_trends": "Environmental Alert Trends",
-        "ecosystem_health": "Ecosystem Health Assessment",
+        "monthly_summary": {"en": "Monthly Summary Report", "fr": "Rapport de Résumé Mensuel"},
+        "area_analysis": {"en": "Protected Area Analysis", "fr": "Analyse des Aires Protégées"},
+        "alert_trends": {"en": "Environmental Alert Trends", "fr": "Tendances des Alertes Environnementales"},
+        "ecosystem_health": {"en": "Ecosystem Health Assessment", "fr": "Évaluation de la Santé de l'Écosystème"},
     }
 
     # Create parameters JSON
@@ -159,22 +181,47 @@ async def generate_report(
         "include_charts": report_request.include_charts,
     }
 
+    from services.translation import translation_service
+    
+    selected_title = report_request.title if report_request.title else title_map.get(report_request.report_type, "Custom Report")
+    selected_description = report_request.description
+
     # Create report record
     new_report = ReportModel(
         report_type=report_request.report_type,
-        title=title_map.get(report_request.report_type, "Custom Report"),
+        title=selected_title, # Auto-translated by event listeners
+        description=selected_description, # Auto-translated by event listeners
         parameters=json.dumps(parameters),
         start_date=start_date,
         end_date=end_date,
         created_by_id=current_user.id,
+        country_id=report_request.country_id or current_user.country_id or report_request.area_id,
         status="processing",
         file_format=report_request.format,
         visibility=report_request.visibility,
     )
 
     db.add(new_report)
+    db.flush() # Get ID
+
+    # Link alerts
+    if report_request.alert_ids:
+        selected_alerts = db.query(AlertModel).filter(AlertModel.id.in_(report_request.alert_ids)).all()
+        new_report.alerts = selected_alerts
+
     db.commit()
     db.refresh(new_report)
+
+    # Link selected alerts to the report
+    if report_request.alert_ids:
+        # Fetch the selected alerts
+        selected_alerts = db.query(AlertModel).filter(
+            AlertModel.id.in_(report_request.alert_ids)
+        ).all()
+        
+        # We trust the alert IDs provided by the frontend as it already applies scoping
+        new_report.alerts.extend(selected_alerts)
+        db.commit()
 
     return {
         "status": "processing",
@@ -352,6 +399,48 @@ async def get_statistics(
     }
 
 
+@router.get("/download/{report_id}")
+async def download_report(
+    report_id: int,
+    db: Session = Depends(get_db),
+    current_user: UserModel = Depends(get_current_active_user),
+):
+    """Download the generated report file."""
+    report = db.query(ReportModel).filter(ReportModel.id == report_id).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+
+    # RBAC Check
+    is_visible = False
+    if current_user.role == "admin" or report.created_by_id == current_user.id:
+        is_visible = True
+    elif report.visibility == "public":
+        is_visible = True
+    elif (
+        report.visibility == "organization"
+        and report.created_by
+        and (report.created_by.organization or "").lower() == (current_user.organization or "").lower()
+    ):
+        is_visible = True
+
+    if not is_visible:
+        raise HTTPException(status_code=403, detail="Not authorized to access this report")
+
+    if not report.file_path:
+        raise HTTPException(status_code=400, detail="Report file not yet generated")
+
+    import os
+    if not os.path.exists(report.file_path):
+         raise HTTPException(status_code=404, detail="Physical file missing from storage")
+
+    from fastapi.responses import FileResponse
+    return FileResponse(
+        path=report.file_path,
+        filename=f"TEVAGUARD_Report_{report.id}.{report.file_format}",
+        media_type="application/pdf" if report.file_format == "pdf" else "application/octet-stream"
+    )
+
+
 @router.get("/{report_id}")
 async def get_report(
     report_id: int,
@@ -398,6 +487,9 @@ async def get_report(
     return report_data
 
 
+
+
+
 @router.put("/{report_id}")
 async def update_report(
     report_id: int,
@@ -417,8 +509,53 @@ async def update_report(
         )
 
     update_data = report_update.dict(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(report, key, value)
+    
+    # Extract current parameters to be updated
+    params = report.parameters
+    if params and isinstance(params, str):
+        try:
+            params = json.loads(params)
+        except:
+            params = {}
+    elif not params:
+        params = {}
+
+    # Handle alert re-linking if alert_ids are provided
+    if "alert_ids" in update_data:
+        alert_ids = update_data["alert_ids"]
+        if alert_ids is not None:
+            selected_alerts = db.query(AlertModel).filter(AlertModel.id.in_(alert_ids)).all()
+            report.alerts = selected_alerts
+            params["alert_ids"] = alert_ids
+
+    # Sync fields both to model root and parameters JSON
+    sync_fields = ["start_date", "end_date", "area_id", "alert_types", "include_charts"]
+    for field in sync_fields:
+        if field in update_data:
+            val = update_data[field]
+            if isinstance(val, datetime):
+                params[field] = val.isoformat()
+            else:
+                params[field] = val
+            setattr(report, field, val)
+
+    # File format mapping
+    if "format" in update_data:
+        report.file_format = update_data["format"]
+        params["format"] = update_data["format"]
+
+    # Final parameters sync
+    if "parameters" in update_data:
+        provided_params = update_data.pop("parameters")
+        if isinstance(provided_params, dict):
+            params.update(provided_params)
+    
+    report.parameters = json.dumps(params)
+
+    # Core metadata sync
+    for key in ["title", "description", "visibility", "status", "report_type"]:
+        if key in update_data:
+            setattr(report, key, update_data[key])
 
     db.commit()
     db.refresh(report)

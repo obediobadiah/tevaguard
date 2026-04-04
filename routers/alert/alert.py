@@ -111,9 +111,11 @@ async def get_alerts(
 
     if search:
         search_term = f"%{search}%"
+        # For JSONB fields, ilike on cast to text might be needed, or standard jsonb extraction
         query = query.filter(
-            (AlertModel.description.ilike(search_term))
-            | (AlertModel.location_name.ilike(search_term))
+            (AlertModel.description.cast(fastapi.Text).ilike(search_term))
+            | (AlertModel.location_name.cast(fastapi.Text).ilike(search_term))
+            | (AlertModel.region.cast(fastapi.Text).ilike(search_term))
         )
 
     if start_date:
@@ -141,9 +143,6 @@ async def get_alerts(
     # Apply pagination
     alerts = query.offset(skip).limit(limit).all()
 
-    # Special handling for Map Data Caching (Demonstration placeholder)
-    # In production, use Redis. Here we ensure bounding box queries are fast with indices.
-    
     return alerts
 
 
@@ -213,6 +212,18 @@ async def create_alert(
     # Convert the Pydantic model to dict and remove None values
     alert_data = alert.dict(exclude_unset=True)
 
+    from services.translation import translation_service
+
+    # Auto-translate text fields to JSONB (EN and FR)
+    if isinstance(alert_data.get("description"), str):
+        alert_data["description"] = translation_service.create_multilang_field(alert_data["description"])
+    if isinstance(alert_data.get("location_name"), str):
+        alert_data["location_name"] = translation_service.create_multilang_field(alert_data["location_name"])
+    if isinstance(alert_data.get("region"), str):
+        alert_data["region"] = translation_service.create_multilang_field(alert_data["region"])
+    if isinstance(alert_data.get("source"), str):
+        alert_data["source"] = translation_service.create_multilang_field(alert_data["source"])
+
     # Create DB model
     db_alert = AlertModel(**alert_data, owner_id=current_user.id)
 
@@ -262,6 +273,18 @@ async def update_alert(
 
     # Update fields from request
     update_data = alert_update.dict(exclude_unset=True)
+
+    from services.translation import translation_service
+
+    # Auto-translate text fields to JSONB (EN and FR)
+    if isinstance(update_data.get("description"), str):
+        update_data["description"] = translation_service.create_multilang_field(update_data["description"])
+    if isinstance(update_data.get("location_name"), str):
+        update_data["location_name"] = translation_service.create_multilang_field(update_data["location_name"])
+    if isinstance(update_data.get("region"), str):
+        update_data["region"] = translation_service.create_multilang_field(update_data["region"])
+    if isinstance(update_data.get("source"), str):
+        update_data["source"] = translation_service.create_multilang_field(update_data["source"])
 
     for key, value in update_data.items():
         setattr(db_alert, key, value)

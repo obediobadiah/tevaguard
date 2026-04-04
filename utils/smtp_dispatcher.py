@@ -1,4 +1,5 @@
 import smtplib
+from typing import Any
 import logging
 import os
 from email.mime.text import MIMEText
@@ -77,9 +78,13 @@ def send_smtp_email(to_email: str, subject: str, html_content: str):
     except Exception as e:
         logger.error(f"❌ SMTP Dispatch Failure to {to_email}: {e}")
 
-def broadcast_alert_notification(db, alert_data: dict):
-    """Broadcasts a new high-severity alert to the Admin and all Investigators."""
+def broadcast_alert_notification(db, alert_source: Any):
+    """
+    Broadcasts a new high-severity alert to the Admin and relevant Investigators for that country.
+    alert_source can be an Alert model instance or a dictionary.
+    """
     from models.user.user import User
+    from models.alert.alert import Alert
     
     config = get_smtp_config()
     recipients = db.query(User).filter(User.role.in_(["admin", "investigator"]), User.is_approved).all()
@@ -87,15 +92,38 @@ def broadcast_alert_notification(db, alert_data: dict):
     if not recipients:
         return
 
+    alert_country_id = alert_source.country_id if isinstance(alert_source, Alert) else alert_source.get("country_id")
+
     for user in recipients:
+        # Business Logic: Tight country scoping.
+        if user.role == "investigator":
+            if not alert_country_id or user.country_id != alert_country_id:
+                logger.debug(f"Skipping notification for {user.email}: Country scoping exclusion")
+                continue
+
+        # Get translated fields if alert_source is an Alert instance
+        if isinstance(alert_source, Alert):
+            loc = alert_source.get_translated("location_name", user.preferred_language) or alert_source.get_translated("region", user.preferred_language)
+            desc = alert_source.get_translated("description", user.preferred_language)
+            a_type = alert_source.type.upper()
+            sev = alert_source.severity.upper()
+            ts = alert_source.timestamp.isoformat() if alert_source.timestamp else "Just now"
+        else:
+            # Fallback for dict (should be migrated to object eventually)
+            loc = alert_source.get("location_name", "Unknown Region")
+            desc = alert_source.get("description", "No details provided")
+            a_type = alert_source.get("type", "Unknown").upper()
+            sev = alert_source.get("severity", "Medium").upper()
+            ts = alert_source.get("timestamp", "Just now")
+
         params = {
             "to_name": user.full_name,
             "to_email": user.email,
-            "alert_type": alert_data.get("type", "Unknown").upper(),
-            "severity": alert_data.get("severity", "Medium").upper(),
-            "location": alert_data.get("location_name", "Unknown Region"),
-            "description": alert_data.get("description", "No details provided"),
-            "timestamp": alert_data.get("timestamp", "Just now"),
+            "alert_type": a_type,
+            "severity": sev,
+            "location": loc,
+            "description": desc,
+            "timestamp": ts,
             "view_link": f"{config['frontend_url']}/alerts"
         }
         
@@ -117,7 +145,7 @@ def dispatch_admin_registration_email(user):
         "to_email": config["admin"]
     }
     html_content = render_local_template("admin_registration.html", params)
-    subject = f"🚨 NEW INTEL ACCESS REQUEST: {user.full_name}"
+    subject = f"🚨 NEW USER ACCESS REQUEST: {user.full_name}"
     send_smtp_email(config["admin"], subject, html_content)
 
 def dispatch_user_approval_email(user):
@@ -132,5 +160,5 @@ def dispatch_user_approval_email(user):
         "frontend_url": config["frontend_url"]
     }
     html_content = render_local_template("user_approval.html", params)
-    subject = f"✅ SECURITY CLEARANCE GRANTED: TevaGuard Platform"
+    subject = f"✅ SECURITY ACCESS GRANTED: Tevaguard Platform"
     send_smtp_email(user.email, subject, html_content)

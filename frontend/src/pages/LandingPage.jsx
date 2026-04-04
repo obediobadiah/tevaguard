@@ -21,13 +21,16 @@ import {
   MdMonitorHeart,
   MdOutlineVolunteerActivism,
   MdOutlineArticle,
-  MdMenuBook
+  MdMenuBook,
+  MdTranslate
 } from 'react-icons/md';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 const LandingPage = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
   const [animatedSections, setAnimatedSections] = useState({});
 
@@ -71,33 +74,38 @@ const LandingPage = () => {
   const features = [
     {
       icon: <MdMap className="text-secondary" />,
-      title: "Nature Maps",
-      description: "Explore forests, water, and protected areas with easy-to-use maps and real-time updates.",
+      title: t('landing.feature1_title'),
+      description: t('landing.feature1_desc'),
       color: "secondary",
       delay: 0
     },
     {
       icon: <MdWarning className="text-error" />,
-      title: "Real-time Alerts",
-      description: "Get notified about environmental threats like fires and deforestation as they happen.",
+      title: t('landing.feature2_title'),
+      description: t('landing.feature2_desc'),
       color: "error",
       delay: 100
     },
     {
       icon: <MdOutlineReportProblem className="text-primary-dark" />,
-      title: "Community Reports",
-      description: "Report environmental issues you see and help our global network protect nature.",
+      title: t('landing.feature3_title'),
+      description: t('landing.feature3_desc'),
       color: "primary-dark",
       delay: 200
     },
     {
       icon: <MdMenuBook className="text-success" />,
-      title: "Learn & Protect",
-      description: "Browse our guides on wildlife, ecosystem health, and how to help with conservation.",
+      title: t('landing.feature4_title'),
+      description: t('landing.feature4_desc'),
       color: "success",
       delay: 300
     }
   ];
+
+  const toggleLanguage = () => {
+    const nextLang = i18n.language === 'en' ? 'fr' : 'en';
+    i18n.changeLanguage(nextLang);
+  };
 
   // Data sources
   const dataSources = [
@@ -152,17 +160,24 @@ const LandingPage = () => {
         </div>
         <nav className="hidden lg:block bg-white/5 border border-white/10 rounded-full px-8 py-3 backdrop-blur-md">
           <ul className="flex items-center gap-12 list-none m-0">
-            <li><a href="#features" className="text-[11px] uppercase tracking-[0.2em] font-black text-muted-foreground hover:text-primary transition-all duration-300 no-underline">Features</a></li>
-            <li><a href="#about" className="text-[11px] uppercase tracking-[0.2em] font-black text-muted-foreground hover:text-primary transition-all duration-300 no-underline">About</a></li>
-            <li><a href="#data" className="text-[11px] uppercase tracking-[0.2em] font-black text-muted-foreground hover:text-primary transition-all duration-300 no-underline">Data Sources</a></li>
+            <li><a href="#features" className="text-[11px] uppercase tracking-[0.2em] font-black text-muted-foreground hover:text-primary transition-all duration-300 no-underline">{t('landing.nav_features')}</a></li>
+            <li><a href="#about" className="text-[11px] uppercase tracking-[0.2em] font-black text-muted-foreground hover:text-primary transition-all duration-300 no-underline">{t('landing.nav_about')}</a></li>
+            <li><a href="#data" className="text-[11px] uppercase tracking-[0.2em] font-black text-muted-foreground hover:text-primary transition-all duration-300 no-underline">{t('landing.nav_data')}</a></li>
           </ul>
         </nav>
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 lg:gap-6">
+          <button
+            onClick={toggleLanguage}
+            className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all text-white"
+            title={i18n.language === 'en' ? 'Passer en Français' : 'Switch to English'}
+          >
+            <MdTranslate className="text-lg" />
+          </button>
           <button
             onClick={handleGetStarted}
             className="btn-premium py-2.5 px-8 text-[11px] uppercase tracking-[0.2em] font-black"
           >
-            Sign In
+            {t('common.sign_in')}
           </button>
         </div>
       </header>
@@ -179,20 +194,20 @@ const LandingPage = () => {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
                 </span>
-                WATCHING OVER NATURE
+                {t('landing.hero_badge')}
               </div>
               <h1 className="text-6xl md:text-[8rem] font-black mb-6 text-white leading-[0.9] font-display drop-shadow-2xl tracking-[-0.05em]">
-                PROTECT OUR <br /> <span className="text-primary italic">PLANET</span>
+                {t('landing.hero_title_line1')} <br /> <span className="text-primary italic">{t('landing.hero_title_line2')}</span>
               </h1>
               <p className="text-lg md:text-xl mb-10 text-white/80 max-w-xl leading-relaxed drop-shadow-md font-medium">
-                Keep an eye on nature. Get alerts for fires and other threats. Join us in protecting Earth's ecosystems.
+                {t('landing.hero_subtitle')}
               </p>
               <div className="flex flex-wrap gap-6">
                 <button
                   onClick={handleGetStarted}
                   className="btn-premium group py-5 px-10 text-[12px] uppercase tracking-[0.3em]"
                 >
-                  Get Started
+                  {t('common.get_started')}
                   <MdChevronRight className="text-2xl group-hover:translate-x-1 transition-transform" />
                 </button>
                 <a
@@ -200,7 +215,7 @@ const LandingPage = () => {
                   className="px-10 py-5 rounded-2xl border border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all backdrop-blur-md font-black text-[10px] uppercase tracking-[0.3em] flex items-center gap-3 active:scale-95"
                 >
                   <MdPlayArrow className="text-2xl" />
-                  Watch Demo
+                  {t('landing.watch_demo')}
                 </a>
               </div>
             </div>
@@ -210,16 +225,16 @@ const LandingPage = () => {
                 <div className="relative z-10">
                   <div className="flex items-center gap-3 mb-6 opacity-60">
                     <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-                    <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white italic">Live Data</span>
+                    <span className="text-[10px] font-black uppercase tracking-0.4em text-white italic">{t('landing.live_data')}</span>
                   </div>
-                  <h2 className="text-3xl font-black text-white mb-8 font-display tracking-tight leading-tight uppercase">Dashboard <br /> Highlights</h2>
+                  <h2 className="text-3xl font-black text-white mb-8 font-display tracking-tight leading-tight uppercase">{t('landing.highlights_title_line1')} <br /> {t('landing.highlights_title_line2')}</h2>
 
                   <div className="space-y-6">
                     {[
-                      { label: 'Always Watching', val: '24/7', color: 'text-primary' },
-                      { label: 'Spotting Threats', val: 'Fast', color: 'text-primary' },
-                      { label: 'Global Team', val: 'Connected', color: 'text-secondary' },
-                      { label: 'Safe & Secure', val: '✓ Yes', color: 'text-primary' }
+                      { label: t('landing.highlight1_label'), val: t('landing.highlight1_val'), color: 'text-primary' },
+                      { label: t('landing.highlight2_label'), val: t('landing.highlight2_val'), color: 'text-primary' },
+                      { label: t('landing.highlight3_label'), val: t('landing.highlight3_val'), color: 'text-secondary' },
+                      { label: t('landing.highlight4_label'), val: t('landing.highlight4_val'), color: 'text-primary' }
                     ].map((item, index) => (
                       <div key={index} className="flex justify-between items-center group/item hover:translate-x-2 transition-transform duration-500">
                         <span className="text-[11px] font-black uppercase tracking-widest text-white/40">{item.label}</span>
@@ -230,7 +245,7 @@ const LandingPage = () => {
 
                   <div className="mt-16 pt-10 border-t border-white/5">
                     <div className="flex justify-between items-center mb-4">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-white/30">Conservation Action</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-white/30">{t('landing.conservation_action')}</span>
                       <span className="text-primary font-black text-xs">92%</span>
                     </div>
                     <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
@@ -253,11 +268,11 @@ const LandingPage = () => {
           <div className="text-center mb-24 animate-on-scroll">
             <div className="flex items-center justify-center gap-3 mb-6 opacity-60">
               <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-              <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Key Features</span>
+              <span className="text-[10px] font-black uppercase tracking-0.5em text-foreground italic">{t('landing.features_badge')}</span>
             </div>
-            <h2 className="text-5xl md:text-8xl font-black mb-6 text-foreground font-display tracking-tight uppercase leading-none">Simple <span className="text-primary italic">Tools</span></h2>
+            <h2 className="text-5xl md:text-8xl font-black mb-6 text-foreground font-display tracking-tight uppercase leading-none">{t('landing.features_title_line1')} <span className="text-primary italic">{t('landing.features_title_line2')}</span></h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed italic opacity-70">
-              Everything you need to monitor and protect Earth's ecosystems.
+              {t('landing.features_subtitle')}
             </p>
           </div>
 
@@ -276,7 +291,7 @@ const LandingPage = () => {
                   <h3 className="text-xl lg:text-2xl font-black mb-4 text-foreground font-display tracking-tight leading-tight group-hover:text-primary transition-colors duration-300">{feature.title}</h3>
                   <p className="text-sm lg:text-base text-muted-foreground mb-6 lg:mb-8 leading-relaxed font-medium opacity-75 group-hover:opacity-100 transition-opacity duration-300 flex-grow">{feature.description}</p>
                   <div className="flex items-center gap-2 text-[11px] lg:text-[12px] uppercase tracking-[0.15em] font-black text-primary group-hover:gap-3 transition-all duration-300 pt-4 border-t border-primary/10">
-                    Learn More <MdChevronRight className="text-base lg:text-lg group-hover:translate-x-1 transition-transform duration-300" />
+                    {t('common.learn_more')} <MdChevronRight className="text-base lg:text-lg group-hover:translate-x-1 transition-transform duration-300" />
                   </div>
                 </div>
               </div>
@@ -297,17 +312,17 @@ const LandingPage = () => {
             <div className="animate-on-scroll">
               <div className="flex items-center gap-3 mb-8 opacity-60">
                 <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-                <span className="text-[10px] font-black uppercase tracking-[0.5em] text-white">About Us</span>
+                <span className="text-[10px] font-black uppercase tracking-0.5em text-white">{t('landing.about_badge')}</span>
               </div>
-              <h2 className="text-4xl md:text-6xl font-black mb-8 text-white font-display tracking-tight leading-tight uppercase">Easy-to-use <br /> <span className="text-primary italic">Dashboard</span></h2>
+              <h2 className="text-4xl md:text-6xl font-black mb-8 text-white font-display tracking-tight leading-tight uppercase">{t('landing.about_title_line1')} <br /> <span className="text-primary italic">{t('landing.about_title_line2')}</span></h2>
               <p className="text-lg mb-10 text-white/70 leading-relaxed font-medium max-w-xl">
-                TevaGuard helps people use technology to protect nature. We provide real-time updates and simple guides to help everyone make a difference.
+                {t('landing.about_desc')}
               </p>
 
               <div className="grid sm:grid-cols-2 gap-8 mt-16">
                 {[
-                  { icon: <MdOutlineVolunteerActivism />, title: 'Open Data', desc: 'Everyone can see and use our data.' },
-                  { icon: <MdMonitorHeart />, title: 'Real-Time Updates', desc: 'Get instant alerts and stay informed.' }
+                  { icon: <MdOutlineVolunteerActivism />, title: t('landing.about_feature1_title'), desc: t('landing.about_feature1_desc') },
+                  { icon: <MdMonitorHeart />, title: t('landing.about_feature2_title'), desc: t('landing.about_feature2_desc') }
                 ].map((stat, i) => (
                   <div key={i} className="p-7 rounded-[2rem] bg-white/10 border border-white/10 backdrop-blur-xl group hover:border-primary/40 transition-all duration-500">
                     <div className="text-3xl text-primary mb-4 group-hover:scale-110 transition-transform">{stat.icon}</div>
@@ -349,16 +364,22 @@ const LandingPage = () => {
           <div className="text-center mb-24">
             <div className="flex items-center justify-center gap-3 mb-6 opacity-60">
               <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-              <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Resources</span>
+              <span className="text-[10px] font-black uppercase tracking-0.5em text-foreground italic">{t('landing.data_badge')}</span>
             </div>
-            <h2 className="text-5xl md:text-8xl font-black mb-10 text-foreground font-display tracking-tight leading-none uppercase text-center mx-auto">Where our info <br /> <span className="text-primary italic">comes from</span></h2>
+            <h2 className="text-5xl md:text-8xl font-black mb-10 text-foreground font-display tracking-tight leading-none uppercase text-center mx-auto">{t('landing.data_title_line1')} <br /> <span className="text-primary italic">{t('landing.data_title_line2')}</span></h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed italic opacity-60">
-              We use information from satellite photos and environmental experts around the world.
+              {t('landing.data_subtitle')}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 lg:gap-8">
-            {dataSources.map((source, index) => (
+            {[
+                { title: t('landing.source1_title'), description: t('landing.source1_desc'), icon: <MdPublic /> },
+                { title: t('landing.source2_title'), description: t('landing.source2_desc'), icon: <MdForest /> },
+                { title: t('landing.source3_title'), description: t('landing.source3_desc'), icon: <MdMap /> },
+                { title: t('landing.source4_title'), description: t('landing.source4_desc'), icon: <MdScience /> },
+                { title: t('landing.source5_title'), description: t('landing.source5_desc'), icon: <MdOutlineArticle /> }
+            ].map((source, index) => (
               <div key={index} className="group relative p-8 lg:p-10 text-center h-full bg-gradient-to-br from-white to-slate-50 hover:from-secondary/5 hover:to-white rounded-[2rem] lg:rounded-[2.5rem] border border-white hover:border-secondary/30 shadow-lg hover:shadow-xl hover:shadow-secondary/10 transition-all duration-500 cursor-pointer overflow-hidden">
                 <div className="absolute top-0 right-0 w-28 h-28 bg-secondary/5 rounded-full -mr-14 -mt-14 group-hover:scale-150 transition-transform duration-700"></div>
                 <div className="relative z-10 flex flex-col h-full items-center justify-start">
@@ -389,7 +410,7 @@ const LandingPage = () => {
                 <h3 className="text-4xl font-black uppercase tracking-[-0.05em] font-display">TEVA<span className="text-primary italic">GUARD</span></h3>
               </div>
               <p className="text-3xl text-white/30 max-w-md leading-[1.4] mb-12 font-medium italic">
-                Protecting our planet through simple tech and <span className="text-white opacity-80">local action</span>.
+                {t('landing.footer_tagline_prefix')} <span className="text-white opacity-80">{t('landing.footer_tagline_highlight')}</span>.
               </p>
               <div className="flex gap-4">
                 {['Twitter', 'LinkedIn', 'GitHub'].map(s => (
@@ -403,32 +424,32 @@ const LandingPage = () => {
 
             <div className="lg:col-span-3 grid grid-cols-2 md:grid-cols-3 gap-16">
               <div>
-                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] mb-10 text-white opacity-30 italic">Main Links</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-0.4em mb-10 text-white opacity-30 italic">{t('landing.footer_links_title')}</h4>
                 <ul className="space-y-6 list-none p-0 m-0">
-                  {['Features', 'Dashboard', 'Documentation', 'Support'].map(l => (
+                  {['nav_features', 'nav_about', 'documentation', 'support'].map(l => (
                     <li key={l}><Link to="#!" className="text-white/40 hover:text-primary transition-all duration-300 no-underline text-[15px] font-black uppercase tracking-tight flex items-center gap-2 group hover:gap-4">
-                      {l} <MdChevronRight className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                      {t(`landing.${l}`)} <MdChevronRight className="opacity-0 group-hover:opacity-100 transition-opacity" />
                     </Link></li>
                   ))}
                 </ul>
               </div>
 
               <div>
-                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] mb-10 text-white opacity-30 italic">Data Resources</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-0.4em mb-10 text-white opacity-30 italic">{t('landing.footer_data_title')}</h4>
                 <ul className="space-y-6 list-none p-0 m-0">
-                  {['Monitor', 'Analyze', 'Report', 'Learn'].map(l => (
+                  {['monitor', 'analyze', 'report', 'learn'].map(l => (
                     <li key={l}><Link to="#!" className="text-white/40 hover:text-primary transition-all duration-300 no-underline text-[15px] font-black uppercase tracking-tight flex items-center gap-2 group hover:gap-4">
-                      {l} <MdChevronRight className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                      {t(`landing.${l}`)} <MdChevronRight className="opacity-0 group-hover:opacity-100 transition-opacity" />
                     </Link></li>
                   ))}
                 </ul>
               </div>
 
               <div className="col-span-2 md:col-span-1">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] mb-10 text-white opacity-30 italic">Newsletter</h4>
-                <p className="text-white/30 mb-10 text-sm font-medium leading-relaxed italic">Get the latest news on nature and how we're protecting it.</p>
+                <h4 className="text-[10px] font-black uppercase tracking-0.4em mb-10 text-white opacity-30 italic">{t('landing.footer_newsletter_title')}</h4>
+                <p className="text-white/30 mb-10 text-sm font-medium leading-relaxed italic">{t('landing.footer_newsletter_desc')}</p>
                 <div className="relative group/input">
-                  <input type="email" placeholder="ENTER YOUR EMAIL" className="w-full bg-white/5 border border-white/10 rounded-[1.5rem] px-6 py-5 text-[10px] font-black tracking-widest text-white focus:outline-none focus:border-primary transition-all group-hover/input:border-white/20" />
+                  <input type="email" placeholder={t('landing.footer_newsletter_placeholder')} className="w-full bg-white/5 border border-white/10 rounded-[1.5rem] px-6 py-5 text-[10px] font-black tracking-widest text-white focus:outline-none focus:border-primary transition-all group-hover/input:border-white/20" />
                   <button className="absolute right-2 top-2 bottom-2 bg-primary text-white px-5 rounded-2xl hover:bg-primary-hover transition-all shadow-2xl active:scale-95">
                     <MdChevronRight className="text-2xl" />
                   </button>
@@ -438,11 +459,11 @@ const LandingPage = () => {
           </div>
 
           <div className="pt-16 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8 text-[10px] font-black uppercase tracking-[0.5em] text-white/20">
-            <p>&copy; 2024 TEVAGUARD. ALL RIGHTS PROTECTED.</p>
+            <p>&copy; 2024 TEVAGUARD. {t('landing.footer_copyright')}</p>
             <div className="flex gap-12">
-              <a href="#!" className="hover:text-white transition-colors no-underline">Privacy</a>
-              <a href="#!" className="hover:text-white transition-colors no-underline">Terms</a>
-              <a href="#!" className="hover:text-white transition-colors no-underline">Contact</a>
+              <a href="#!" className="hover:text-white transition-colors no-underline">{t('landing.privacy')}</a>
+              <a href="#!" className="hover:text-white transition-colors no-underline">{t('landing.terms')}</a>
+              <a href="#!" className="hover:text-white transition-colors no-underline">{t('landing.contact')}</a>
             </div>
           </div>
         </div>

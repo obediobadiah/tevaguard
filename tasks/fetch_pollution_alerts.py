@@ -285,13 +285,7 @@ def process_pollution_threats():
                 country_alerts += 1
                 
                 if severity in ["medium", "high", "critical"]:
-                    broadcast_alert_notification(db, {
-                        "type": "pollution",
-                        "severity": severity,
-                        "location_name": loc_name,
-                        "description": description,
-                        "timestamp": dt.isoformat()
-                    })
+                    broadcast_alert_notification(db, new_alert)
 
             logger.info(f"✅ Country {country.name} complete. Created {country_alerts} plumes.")
 

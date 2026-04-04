@@ -4,8 +4,8 @@ from datetime import datetime
 
 # Base ProtectedArea schema with common attributes
 class ProtectedAreaBase(BaseModel):
-    name: str = Field(..., description="Name of the protected area")
-    description: Optional[str] = Field(None, description="Description of the protected area")
+    name: Any = Field(..., description="Name of the protected area")
+    description: Optional[Any] = Field(None, description="Description of the protected area")
     established_year: Optional[int] = Field(None, description="Year when the area was established")
     area_size: Optional[float] = Field(None, description="Size of the area")
     area_unit: str = Field("km²", description="Unit of area measurement")
@@ -27,8 +27,8 @@ class ProtectedAreaCreate(ProtectedAreaBase):
 
 # Schema for updating a protected area
 class ProtectedAreaUpdate(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = None
+    name: Optional[Any] = None
+    description: Optional[Any] = None
     established_year: Optional[int] = None
     area_size: Optional[float] = None
     area_unit: Optional[str] = None
@@ -50,7 +50,7 @@ class ProtectedArea(ProtectedAreaBase):
 # Schema for returning all protected areas with simplified information
 class ProtectedAreaList(BaseModel):
     id: int
-    name: str
+    name: Any
     status: Optional[str] = None
     ecosystem_types: Optional[str] = None
     

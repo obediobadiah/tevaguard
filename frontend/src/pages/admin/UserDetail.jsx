@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { userAPI, geographyAPI } from '../../utils/api';
 import {
   MdArrowBack,
@@ -27,6 +28,32 @@ import {
 import { useToast } from '../../contexts/ToastContext';
 
 const UserDetail = () => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language || 'en';
+
+          const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+    if (!val || val === 'null' || val === 'undefined') return '';
+    if (typeof val === 'string') {
+      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
+      try {
+        const parsed = JSON.parse(val);
+        if (!parsed) return '';
+        if (typeof parsed === 'object') {
+            const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+            return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+        }
+        return parsed;
+      } catch (e) {
+        return val.trim() !== '' ? val : '';
+      }
+    }
+    if (typeof val === 'object') {
+        const translated = val[langCode] || val['en'] || Object.values(val)[0];
+        return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+    }
+    return val;
+  };
+
   const { userId } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -138,14 +165,14 @@ const UserDetail = () => {
           className="flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground hover:text-primary transition-all group w-fit"
         >
           <MdArrowBack className="text-2xl group-hover:-translate-x-2 transition-transform" />
-          Back to Users
+          {t('admin.users.back', 'Back to Users')}
         </button>
 
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-end mr-4 hidden sm:flex">
-            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Account Status</span>
+            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{t('admin.users.account_status', 'Account Status')}</span>
             <span className={`text-[11px] font-bold uppercase tracking-widest ${user.is_approved ? 'text-success' : 'text-warning'}`}>
-              {user.is_approved ? 'Approved' : 'Pending Approval'}
+              {user.is_approved ? t('admin.users.approved', 'Approved') : t('admin.users.pending_approval', 'Pending Approval')}
             </span>
           </div>
           <div className="h-10 w-px bg-border/50 hidden sm:block"></div>
@@ -158,7 +185,7 @@ const UserDetail = () => {
                 }`}
             >
               {user.is_approved ? <MdCancel className="text-lg" /> : <MdCheckCircle className="text-lg" />}
-              {user.is_approved ? 'Suspend Access' : 'Approve Access'}
+              {user.is_approved ? t('admin.users.suspend_access', 'Suspend Access') : t('admin.users.approve_access', 'Approve Access')}
             </button>
             <button
               onClick={handleDelete}
@@ -196,7 +223,7 @@ const UserDetail = () => {
                 </p>
                 <div className="w-1.5 h-1.5 rounded-full bg-border"></div>
                 <p className="text-[11px] font-black text-primary tracking-[0.3em] flex items-center gap-2 uppercase">
-                  <MdExplore className="text-base" /> {user.country_name || 'Global'}
+                  <MdExplore className="text-base" /> {user.country_name ? getTranslated(user.country_name) : t('common.global', 'Global')}
                 </p>
               </div>
             </div>
@@ -244,15 +271,15 @@ const UserDetail = () => {
 
             <div className="pt-8 border-t border-border/30 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Approval Status</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{t('admin.users.approval_status', 'Approval Status')}</span>
                 <span className={`text-[9px] font-black uppercase tracking-widest ${user.is_approved ? 'text-success' : 'text-warning'}`}>
-                  {user.is_approved ? 'APPROVED' : 'WAITING'}
+                  {user.is_approved ? t('admin.users.approved_status', 'APPROVED') : t('admin.users.waiting_status', 'WAITING')}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Login Permission</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{t('admin.users.login_permission', 'Login Permission')}</span>
                 <span className={`text-[9px] font-black uppercase tracking-widest ${user.is_active ? 'text-primary' : 'text-error'}`}>
-                  {user.is_active ? 'ACTIVE' : 'INACTIVE'}
+                  {user.is_active ? t('admin.users.active', 'ACTIVE') : t('admin.users.inactive', 'INACTIVE')}
                 </span>
               </div>
             </div>
@@ -276,20 +303,20 @@ const UserDetail = () => {
           <div className="glass-card p-8 lg:p-12 border-white/40 space-y-12">
             <div className="flex items-center justify-between border-b border-border/30 pb-8">
               <h3 className="text-xs font-black uppercase tracking-[0.4em] text-primary/70 flex items-center gap-3">
-                <MdSecurity className="text-2xl" /> Account Information
+                <MdSecurity className="text-2xl" /> {t('admin.users.account_info', 'Account Information')}
               </h3>
               <button
                 onClick={handleUpdate}
                 disabled={isSaving}
                 className="px-10 py-4 bg-primary text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 active:scale-95 transition-all disabled:opacity-50"
               >
-                {isSaving ? 'Saving...' : 'Save Changes'}
+                {isSaving ? t('common.saving', 'Saving...') : t('common.save', 'Save Changes')}
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Username</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">{t('common.username', 'Username')}</label>
                 <div className="relative group">
                   <MdPerson className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <input
@@ -302,7 +329,7 @@ const UserDetail = () => {
               </div>
 
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Email Address</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">{t('common.email', 'Email Address')}</label>
                 <div className="relative group">
                   <MdEmail className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <input
@@ -315,7 +342,7 @@ const UserDetail = () => {
               </div>
 
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Organization</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">{t('admin.users.organization', 'Organization')}</label>
                 <div className="relative group">
                   <MdBusiness className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <input
@@ -328,7 +355,7 @@ const UserDetail = () => {
               </div>
 
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Country</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">{t('admin.users.country', 'Country')}</label>
                 <div className="relative group">
                   <MdPublic className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <select
@@ -336,14 +363,14 @@ const UserDetail = () => {
                     onChange={(e) => setEditForm({ ...editForm, country_id: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-3xl py-5 pl-14 pr-12 text-sm font-bold appearance-none focus:ring-4 focus:ring-primary/10 transition-all outline-none"
                   >
-                    <option value="">Global</option>
-                    {countries.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    <option value="">{t('common.global', 'Global')}</option>
+                    {countries.map(c => <option key={c.id} value={c.id}>{getTranslated(c.name)}</option>)}
                   </select>
                 </div>
               </div>
 
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">User Role</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">{t('admin.users.table_role', 'User Role')}</label>
                 <div className="relative group">
                   <MdShield className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <select
@@ -351,15 +378,15 @@ const UserDetail = () => {
                     onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-3xl py-5 pl-14 pr-12 text-sm font-bold appearance-none focus:ring-4 focus:ring-primary/10 transition-all outline-none"
                   >
-                    <option value="observer">Observer</option>
-                    <option value="investigator">Investigator</option>
-                    <option value="admin">Administrator</option>
+                    <option value="observer">{t('admin.users.role_observer', 'Observer')}</option>
+                    <option value="investigator">{t('admin.users.role_investigator', 'Investigator')}</option>
+                    <option value="admin">{t('admin.users.role_admin', 'Administrator')}</option>
                   </select>
                 </div>
               </div>
 
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">Account Status</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-1">{t('admin.users.account_status', 'Account Status')}</label>
                 <div className="relative group">
                   <MdSettings className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground text-2xl group-focus-within:text-primary transition-colors" />
                   <select
@@ -367,8 +394,8 @@ const UserDetail = () => {
                     onChange={(e) => setEditForm({ ...editForm, is_active: e.target.value === 'active' })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-3xl py-5 pl-14 pr-12 text-sm font-bold appearance-none focus:ring-4 focus:ring-primary/10 transition-all outline-none"
                   >
-                    <option value="active">Authorized</option>
-                    <option value="inactive">Suspended</option>
+                    <option value="active">{t('admin.users.active', 'Authorized')}</option>
+                    <option value="inactive">{t('admin.users.inactive', 'Suspended')}</option>
                   </select>
                 </div>
               </div>
@@ -379,7 +406,7 @@ const UserDetail = () => {
           <div className="glass-card p-8 lg:p-12 border-white/40 space-y-12">
             <div className="flex items-center justify-between border-b border-border/30 pb-8">
               <h3 className="text-xs font-black uppercase tracking-[0.4em] text-primary/70 flex items-center gap-3">
-                <MdInfo className="text-2xl" /> Registration Information
+                <MdInfo className="text-2xl" /> {t('admin.users.reg_info', 'Registration Information')}
               </h3>
               <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground bg-slate-100 px-4 py-2 rounded-xl">Details</span>
             </div>
@@ -424,14 +451,14 @@ const UserDetail = () => {
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Email Updates</p>
                 <div className="flex items-center gap-3 text-sm font-bold text-foreground">
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl ${user.receive_updates ? 'bg-success/10 text-success' : 'bg-slate-100 text-slate-300'}`}><MdVerifiedUser /></div>
-                  {user.receive_updates ? 'Subscribed' : 'Unsubscribed'}
+                  {user.receive_updates ? t('common.yes', 'Subscribed') : t('common.no', 'Unsubscribed')}
                 </div>
               </div>
             </div>
 
             <div className="space-y-5 pt-8 border-t border-border/30">
               <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2">
-                <MdCategory /> Interests
+                <MdCategory /> {t('admin.users.interests', 'Interests')}
               </p>
               <div className="flex flex-wrap gap-3">
                 {user.topics_interested && user.topics_interested.length > 0 ? (
@@ -442,7 +469,7 @@ const UserDetail = () => {
                   ))
                 ) : (
                   <p className="text-xs text-muted-foreground italic flex items-center gap-2">
-                    <MdInfo className="text-lg opacity-30" /> No specific topics identified at registration.
+                    <MdInfo className="text-lg opacity-30" /> {t('admin.users.no_topics', 'No specific topics identified at registration.')}
                   </p>
                 )}
               </div>
@@ -451,10 +478,10 @@ const UserDetail = () => {
             <div className="space-y-4 p-10 rounded-[2rem] bg-slate-50 border border-slate-200 shadow-inner">
               <div className="flex items-center gap-3 mb-2">
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary"><MdInfo /></div>
-                <p className="text-[11px] font-black uppercase tracking-[0.4em] text-primary">Reason for Joining</p>
+                <p className="text-[11px] font-black uppercase tracking-[0.4em] text-primary">{t('admin.users.join_reason', 'Reason for Joining')}</p>
               </div>
               <p className="text-base font-medium leading-relaxed italic text-slate-700 font-serif">
-                "{user.reason || 'No additional information provided.'}"
+                "{user.reason || t('admin.users.no_info', 'No additional information provided.')}"
               </p>
             </div>
           </div>

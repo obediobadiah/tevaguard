@@ -39,6 +39,8 @@ import { alertAPI, protectedAreaAPI, mapAPI, geographyAPI } from '../../utils/ap
 import Pagination from '../../components/Pagination';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
 // Fix for default marker icons in Leaflet with React
 delete L.Icon.Default.prototype._getIconUrl;
@@ -111,6 +113,33 @@ function MapInvalidator() {
 }
 
 const Map = () => {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const lang = i18n.language || 'en';
+
+  const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+    if (!val || val === 'null' || val === 'undefined') return '';
+    if (typeof val === 'string') {
+      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
+      try {
+        const parsed = JSON.parse(val);
+        if (!parsed) return '';
+        if (typeof parsed === 'object') {
+          const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+          return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+        }
+        return parsed;
+      } catch (e) {
+        return val.trim() !== '' ? val : '';
+      }
+    }
+    if (typeof val === 'object') {
+      const translated = val[langCode] || val['en'] || Object.values(val)[0];
+      return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+    }
+    return val;
+  };
+
   const { currentUser, userCountry } = useAuth();
   const { showToast } = useToast();
   const role = currentUser?.role || 'observer';
@@ -147,16 +176,16 @@ const Map = () => {
   };
 
   const handleDeleteArea = async (id) => {
-    if (!window.confirm("Delete this protected area? This action cannot be reversed.")) return;
+    if (!window.confirm(t('map_page.delete_area_confirm', "Delete this protected area? This action cannot be reversed."))) return;
     try {
       await protectedAreaAPI.deleteProtectedArea(id);
       setSelectedArea(null);
       const geoJSONResponse = await protectedAreaAPI.getGeoJSON();
       setProtectedAreasGeoJSON(geoJSONResponse.data);
-      showToast("Protected area removed successfully.", "success");
+      showToast("success", t('map_page.area_removed_success', "Protected area removed successfully."));
     } catch (err) {
       console.error(err);
-      showToast("Could not remove area.", "error");
+      showToast("error", t('map_page.area_remove_error', "Could not remove area."));
     }
   };
 
@@ -169,10 +198,10 @@ const Map = () => {
 
       if (editingArea) {
         await protectedAreaAPI.updateProtectedArea(editingArea.properties.id, payload);
-        showToast("Protected area updated.", "success");
+        showToast("success", t('map_page.area_updated_success', "Protected area updated."));
       } else {
         await protectedAreaAPI.createProtectedArea(payload);
-        showToast("New protected area created.", "success");
+        showToast("success", t('map_page.area_created_success', "New protected area created."));
       }
       setShowAreaModal(false);
       setEditingArea(null);
@@ -180,7 +209,7 @@ const Map = () => {
       setProtectedAreasGeoJSON(geoJSONResponse.data);
     } catch (err) {
       console.error(err);
-      showToast("Update failed: Please check the area coordinates.", "error");
+      showToast("error", t('map_page.area_update_failed', "Update failed: Please check the area coordinates."));
     }
   };
 
@@ -287,8 +316,9 @@ const Map = () => {
   const [filterArea, setFilterArea] = useState('all');
   const [filterProvince, setFilterProvince] = useState('all');
   const [filterSeverity, setFilterSeverity] = useState('all');
-  const [filterDate, setFilterDate] = useState('');
-  const [filterTime, setFilterTime] = useState('');
+  const [dateRangePreset, setDateRangePreset] = useState('all');
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
   const [filteredAlerts, setFilteredAlerts] = useState([]);
   const [provincesGeoJSON, setProvincesGeoJSON] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -320,7 +350,7 @@ const Map = () => {
       try {
         if (alerts.length > 0) setIsRefreshing(true);
         else setLoading(true);
-        
+
         const params = { limit: 200 };
         // Pass user's country automatically
         if (userCountry?.id) params.country_id = userCountry.id;
@@ -419,32 +449,40 @@ const Map = () => {
       }
 
       let matchesDateTime = true;
-      if (filterDate || filterTime) {
-        const alertDateObj = new Date(alert.timestamp);
-        if (filterDate && filterTime) {
-          const threshold = new Date(`${filterDate}T${filterTime}`);
-          matchesDateTime = alertDateObj >= threshold;
-        } else if (filterDate) {
-          const threshold = new Date(`${filterDate}T00:00:00`);
-          matchesDateTime = alertDateObj >= threshold;
-        } else if (filterTime) {
-          const hours = String(alertDateObj.getHours()).padStart(2, '0');
-          const minutes = String(alertDateObj.getMinutes()).padStart(2, '0');
-          const seconds = String(alertDateObj.getSeconds()).padStart(2, '0');
-          const localTimeStr = `${hours}:${minutes}:${seconds}`;
-          matchesDateTime = localTimeStr >= filterTime;
+      if (dateRangePreset !== 'all') {
+        const alertDateObj = new Date(alert.timestamp || alert.created_at);
+        const now = new Date();
+        if (dateRangePreset === 'today') {
+          matchesDateTime = alertDateObj.toDateString() === now.toDateString();
+        } else if (dateRangePreset === '24h') {
+          matchesDateTime = (now - alertDateObj) <= 24 * 60 * 60 * 1000;
+        } else if (dateRangePreset === '7d') {
+          matchesDateTime = (now - alertDateObj) <= 7 * 24 * 60 * 60 * 1000;
+        } else if (dateRangePreset === 'month') {
+          matchesDateTime = alertDateObj.getMonth() === now.getMonth() && alertDateObj.getFullYear() === now.getFullYear();
+        } else if (dateRangePreset === 'year') {
+          matchesDateTime = alertDateObj.getFullYear() === now.getFullYear();
+        } else if (dateRangePreset === 'custom') {
+          if (customStartDate) {
+            matchesDateTime = matchesDateTime && alertDateObj >= new Date(customStartDate);
+          }
+          if (customEndDate) {
+            const endDay = new Date(customEndDate);
+            endDay.setHours(23, 59, 59, 999);
+            matchesDateTime = matchesDateTime && alertDateObj <= endDay;
+          }
         }
       }
 
       return (regionMatch || descriptionMatch) && typeMatch && statusMatch && severityMatch && areaMatch && provinceMatch && ecoMatch && matchesDateTime;
     });
     setFilteredAlerts(filtered);
-  }, [alerts, searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterDate, filterTime, alertIntelligenceTypes]);
+  }, [alerts, searchTerm, filterType, filterStatus, filterSeverity, filterArea, dateRangePreset, customStartDate, customEndDate, alertIntelligenceTypes]);
 
   // Reset pagination when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterProvince, filterDate, filterTime]);
+  }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterProvince, dateRangePreset, customStartDate, customEndDate]);
 
   const totalPages = Math.ceil(filteredAlerts.length / itemsPerPage);
   const paginatedAlerts = filteredAlerts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -493,11 +531,11 @@ const Map = () => {
   const getStatusBadge = (status) => {
     const base = "px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full border";
     switch (status) {
-      case 'active': return <span className={`${base} bg-error/10 text-error border-error/10`}>Active</span>;
-      case 'investigating': return <span className={`${base} bg-warning/10 text-warning border-warning/10`}>Checking</span>;
-      case 'confirmed': return <span className={`${base} bg-info/10 text-info border-info/10`}>Verified</span>;
-      case 'resolved': return <span className={`${base} bg-success/10 text-success border-success/10`}>Resolved</span>;
-      case 'monitoring': return <span className={`${base} bg-muted text-muted-foreground border-border/50`}>Monitoring</span>;
+      case 'active': return <span className={`${base} bg-error/10 text-error border-error/10`}>{t('dashboard_sub.alert_status.active', 'Active')}</span>;
+      case 'investigating': return <span className={`${base} bg-warning/10 text-warning border-warning/10`}>{t('dashboard_sub.alert_status.investigating', 'Checking')}</span>;
+      case 'confirmed': return <span className={`${base} bg-info/10 text-info border-info/10`}>{t('dashboard_sub.alert_status.confirmed', 'Verified')}</span>;
+      case 'resolved': return <span className={`${base} bg-success/10 text-success border-success/10`}>{t('dashboard_sub.alert_status.resolved', 'Resolved')}</span>;
+      case 'monitoring': return <span className={`${base} bg-muted text-muted-foreground border-border/50`}>{t('dashboard_sub.alert_status.monitoring', 'Monitoring')}</span>;
       default: return <span className={`${base} bg-muted text-muted-foreground`}>{status}</span>;
     }
   };
@@ -554,11 +592,11 @@ const Map = () => {
           </div>
           <div className="text-center group">
             <h3 className="text-3xl font-black font-display text-primary-hover uppercase tracking-[-0.04em] mb-2 scale-110">
-              TEVA<span className="text-primary">GUARD</span> <span className="text-primary-hover/30">EXPLORER</span>
+              TEVA<span className="text-primary">GUARD</span> <span className="text-primary-hover/30">{t('map_page.map_loading_explorer')}</span>
             </h3>
             <div className="flex items-center justify-center gap-3">
               <div className="h-0.5 w-6 bg-primary/30 rounded-full"></div>
-              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-light">Loading Map...</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-light">{t('map_page.map_loading_loading')}</p>
               <div className="h-0.5 w-6 bg-primary/30 rounded-full"></div>
             </div>
           </div>
@@ -578,7 +616,7 @@ const Map = () => {
         <div className="w-20 h-20 bg-error/10 rounded-3xl flex items-center justify-center text-error mb-6"><MdWarning className="text-5xl" /></div>
         <h3 className="text-2xl font-black font-display text-foreground uppercase tracking-tight">{error}</h3>
         <button onClick={() => window.location.reload()} className="mt-8 btn-premium py-4 px-10 rounded-2xl">
-          <MdOutlineRefresh className="text-xl" /> <span className="ml-2 uppercase tracking-widest text-xs font-black">Reload Map</span>
+          <MdOutlineRefresh className="text-xl" /> <span className="ml-2 uppercase tracking-widest text-xs font-black">{t('map_page.map_loading_reload')}</span>
         </button>
       </div>
     );
@@ -598,8 +636,8 @@ const Map = () => {
           <div className="flex flex-col h-full w-full">
             <div className="p-6 lg:p-8 bg-white/5 border-b border-white/10 flex justify-between items-center">
               <div>
-                <h2 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight">Ecosystem <span className="text-primary">Explorer</span></h2>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-1 text-primary/60">Map Connection</p>
+                <h2 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight">{t('map_page.explorer', 'Ecosystem Explorer')}</h2>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-1 text-primary/60">{t('map_page.title_connection', 'Map Connection')}</p>
               </div>
               <button className="w-10 h-10 rounded-2xl glass flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-90" onClick={() => setShowSidebar(false)}>
                 <MdClose className="text-2xl md:hidden" />
@@ -609,12 +647,12 @@ const Map = () => {
 
             <div className="p-6 border-b border-white/10 bg-white/5 space-y-4">
               <div className="relative group">
-                <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search areas..." className="w-full bg-muted/50 border border-border/50 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium text-sm" />
+                <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder={t('map_page.search_placeholder', 'Search areas...')} className="w-full bg-muted/50 border border-border/50 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium text-sm" />
                 <MdSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-xl text-muted-foreground group-focus-within:text-primary" />
               </div>
 
               <div className="mt-4">
-                <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">{userCountry?.name || 'Country'} Area Filter</label>
+                <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">{getTranslated(userCountry?.name, lang)} {t('map_page.area_filter', 'Area Filter')}</label>
                 <select
                   className="w-full bg-primary/5 border border-primary/20 rounded-2xl py-3 px-4 text-xs font-black text-primary uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
                   value={filterProvince}
@@ -651,24 +689,24 @@ const Map = () => {
                     }
                   }}
                 >
-                  <option value="all">All Provinces</option>
+                  <option value="all">{t('map_page.all_provinces', 'All Provinces')}</option>
                   {availableProvinces.map(p => (
-                    <option key={p.id} value={p.name}>{p.name}</option>
+                    <option key={p.id} value={getTranslated(p.name)}>{getTranslated(p.name)}</option>
                   ))}
                 </select>
               </div>
             </div>
 
-            <div className="flex p-1.5 gap-2 bg-muted/30 mx-4 lg:mx-6 mt-6 rounded-2xl border border-border/50">
-              <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeTab === 'layers' ? 'bg-white shadow-sm text-primary' : 'text-muted-foreground'}`} onClick={() => setActiveTab('layers')}><MdLayers className="text-lg" /> Layers</button>
-              <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeTab === 'alerts' ? 'bg-white shadow-sm text-primary' : 'text-muted-foreground'}`} onClick={() => setActiveTab('alerts')}><MdWarning className="text-lg" /> Alerts <span className="bg-primary/10 px-2 py-0.5 rounded-full text-[9px]">{filteredAlerts.length}</span></button>
+            <div className="flex p-1.5 gap-2 bg-muted/30 mx-4 lg:mx-6 mb-6 rounded-2xl border border-border/50">
+              <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeTab === 'layers' ? 'bg-white shadow-sm text-primary border border-primary/10' : 'text-muted-foreground'}`} onClick={() => setActiveTab('layers')}><MdLayers className="text-lg" /> {t('map_page.layers', 'Layers')}</button>
+              <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeTab === 'alerts' ? 'bg-white shadow-sm text-primary border border-primary/10' : 'text-muted-foreground'}`} onClick={() => setActiveTab('alerts')}><MdWarning className="text-lg" /> {t('map_page.alerts', 'Alerts')} <span className="bg-primary/10 px-2 py-0.5 rounded-full text-[9px]">{filteredAlerts.length}</span></button>
             </div>
 
             <div className="flex-1 max-h-[400px] lg:max-h-full overflow-y-auto custom-scrollbar p-6">
               {activeTab === 'layers' ? (
                 <div className="space-y-8">
                   <div>
-                    <h3 className="text-[9px] lg:text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:ml-1">Map Style</h3>
+                    <h3 className="text-[9px] lg:text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:ml-1">{t('map_page.map_style', 'Map Style')}</h3>
                     <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3">
                       {[
                         { id: 'streets', label: 'OpenStreet', icon: <MdMapIcon /> },
@@ -686,12 +724,12 @@ const Map = () => {
                     </div>
                   </div>
                   <div>
-                    <h3 className="text-[9px] lg:text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:ml-1">Alert Types</h3>
+                    <h3 className="text-[9px] lg:text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 lg:ml-1">{t('map_page.alert_types', 'Alert Types')}</h3>
                     <div className="space-y-2 lg:space-y-3">
                       {alertIntelligenceTypes.map(type => (
                         <button key={type.id} className={`w-full flex items-center p-2 lg:p-3 rounded-2xl transition-all border ${type.active ? 'bg-primary/5 border-primary/20 shadow-sm' : 'bg-muted/30 border-transparent text-muted-foreground opacity-60'}`} onClick={() => toggleAlertIntelligence(type.id)}>
                           <span className={`w-8 h-8 lg:w-10 lg:h-10 rounded-xl flex items-center justify-center text-lg lg:text-xl mr-3 lg:mr-4 ${type.active ? 'bg-white shadow-sm' : 'bg-muted/50'}`}>{type.icon}</span>
-                          <span className="font-bold text-xs lg:text-sm flex-1 text-left">{type.name}</span>
+                          <span className="font-bold text-xs lg:text-sm flex-1 text-left">{t(`alerts_page.types.${type.id}`, type.name)}</span>
                           <div className={`w-4 h-4 lg:w-5 lg:h-5 rounded-full border-2 flex items-center justify-center transition-all ${type.active ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>{type.active && <MdCheckCircle className="text-white text-[8px] lg:text-[10px]" />}</div>
                         </button>
                       ))}
@@ -699,19 +737,19 @@ const Map = () => {
                   </div>
                   <div className="p-6 bg-nature-gradient rounded-[2rem] border border-primary/10 relative overflow-hidden group">
                     <div className="relative z-10">
-                      <h3 className="text-[11px] lg:text-sm font-black text-foreground uppercase tracking-tight mb-2">Protected Area</h3>
+                      <h3 className="text-[11px] lg:text-sm font-black text-foreground uppercase tracking-tight mb-2">{t('map_page.protected_area', 'Protected Area')}</h3>
                       <div className="flex items-center gap-2 lg:gap-3 mb-4">
                         <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                        <span className="text-[11px] lg:text-xs font-bold">{selectedArea ? selectedArea.properties.name : "System Standby"}</span>
+                        <span className="text-[11px] lg:text-xs font-bold">{selectedArea ? selectedArea.properties.name : t('map_page.system_standby', 'System Standby')}</span>
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1">
-                          <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground">Status</span>
-                          <p className="text-[10px] lg:text-xs font-bold text-primary">{selectedArea?.properties.status || "Active Protection"}</p>
+                          <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.status', 'Status')}</span>
+                          <p className="text-[10px] lg:text-xs font-bold text-primary">{selectedArea?.properties.status ? t(`protected_area.status.${selectedArea.properties.status.toLowerCase()}`, selectedArea.properties.status) : t('map_page.active_protection', 'Active Protection')}</p>
                         </div>
                         <div className="space-y-1 text-right">
-                          <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground">Biodiversity</span>
-                          <p className="text-[10px] lg:text-xs font-bold">{selectedArea?.properties.biodiversity_level || "Monitoring"}</p>
+                          <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.biodiversity', 'Biodiversity')}</span>
+                          <p className="text-[10px] lg:text-xs font-bold">{selectedArea?.properties.biodiversity_level ? t(`protected_area.biodiversity.${selectedArea.properties.biodiversity_level.toLowerCase()}`, selectedArea.properties.biodiversity_level) : t('map_page.monitoring', 'Monitoring')}</p>
                         </div>
                       </div>
                     </div>
@@ -720,7 +758,7 @@ const Map = () => {
               ) : (
                 <div className="space-y-6">
                   <div className="bg-muted/30 p-4 rounded-[1.5rem] border border-border/50">
-                    <h3 className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3 ml-1">Alert Status</h3>
+                    <h3 className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3 ml-1">{t('map_page.alert_status', 'Alert Status')}</h3>
                     <div className="flex flex-wrap gap-2 mb-4">
                       {alertStatuses.map(status => (
                         <button
@@ -731,41 +769,40 @@ const Map = () => {
                             : 'bg-white border-border/50 text-muted-foreground hover:bg-muted'
                             }`}
                         >
-                          {status.label}
+                          {status.id === 'all' ? t('map_page.all_status', 'All Status') : t(`dashboard_sub.alert_status.${status.id}`, status.label)}
                         </button>
                       ))}
                     </div>
 
                     <div className="grid grid-cols-1 gap-3">
                       <div>
-                        <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">Issue Type</label>
+                        <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">{t('map_page.issue_type', 'Issue Type')}</label>
                         <select
                           className="w-full bg-white border border-border/50 rounded-xl py-2 px-3 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                           value={filterType}
                           onChange={(e) => setFilterType(e.target.value)}
                         >
-                          <option value="all">All Types</option>
-                          <option value="fire">Fire</option>
-                          <option value="deforestation">Deforestation</option>
-                          <option value="pollution">Pollution</option>
-                          <option value="mining">Illegal Mining</option>
-                          {/* <option value="fishing">Maritime Breach</option> */}
-                          <option value="inland_fishing_risk">Illegal Fishing</option>
+                          <option value="all">{t('map_page.all_types', 'All Types')}</option>
+                          <option value="fire">{t('alerts_page.types.fire', 'Fire')}</option>
+                          <option value="deforestation">{t('alerts_page.types.deforestation', 'Deforestation')}</option>
+                          <option value="pollution">{t('alerts_page.types.pollution', 'Pollution')}</option>
+                          <option value="mining">{t('alerts_page.types.mining', 'Illegal Mining')}</option>
+                          <option value="inland_fishing_risk">{t('alerts_page.types.inland_fishing_risk', 'Illegal Fishing')}</option>
                         </select>
                       </div>
 
                       <div className="grid grid-cols-1 gap-3">
                         <div>
-                          <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">Severity</label>
+                          <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">{t('map_page.severity', 'Severity')}</label>
                           <select
                             className="w-full bg-white border border-border/50 rounded-xl py-2 px-3 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                             value={filterSeverity}
                             onChange={(e) => setFilterSeverity(e.target.value)}
                           >
-                            <option value="all">All Levels</option>
-                            <option value="high">Critical</option>
-                            <option value="medium">Elevated</option>
-                            <option value="low">Standard</option>
+                            <option value="all">{t('map_page.all_levels', 'All Levels')}</option>
+                            <option value="high">{t('alerts_page.severity.high', 'Critical')}</option>
+                            <option value="medium">{t('alerts_page.severity.medium', 'Elevated')}</option>
+                            <option value="low">{t('alerts_page.severity.low', 'Standard')}</option>
                           </select>
                         </div>
                         {/* <div>
@@ -783,33 +820,49 @@ const Map = () => {
                         </div> */}
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3 mt-3">
+                      <div className="grid grid-cols-1 gap-3 mt-3">
                         <div>
-                          <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">Date Span</label>
-                          <input
-                            type="date"
-                            className="w-full bg-white border border-border/50 rounded-xl py-2 px-3 text-xs font-bold text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                            value={filterDate}
-                            onChange={(e) => setFilterDate(e.target.value)}
-                          />
+                          <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">{t('common.date_filter', 'Timeframe')}</label>
+                          <div className="grid grid-cols-2 lg:grid-cols-3 gap-1.5">
+                            <button onClick={() => setDateRangePreset('all')} className={`flex-1 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'all' ? 'bg-primary text-white shadow-md' : 'bg-white border-border/50 text-muted-foreground border'}`}>{t('common.all_time', 'All')}</button>
+                            <button onClick={() => setDateRangePreset('today')} className={`flex-1 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'today' ? 'bg-primary text-white shadow-md' : 'bg-white border-border/50 text-muted-foreground border'}`}>{t('common.today', 'Today')}</button>
+                            <button onClick={() => setDateRangePreset('24h')} className={`flex-1 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === '24h' ? 'bg-primary text-white shadow-md' : 'bg-white border-border/50 text-muted-foreground border'}`}>{t('common.next_24h', '24H')}</button>
+                            <button onClick={() => setDateRangePreset('7d')} className={`flex-1 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === '7d' ? 'bg-primary text-white shadow-md' : 'bg-white border-border/50 text-muted-foreground border'}`}>{t('common.next_7d', '7D')}</button>
+                            <button onClick={() => setDateRangePreset('month')} className={`flex-1 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'month' ? 'bg-primary text-white shadow-md' : 'bg-white border-border/50 text-muted-foreground border'}`}>{t('common.this_month', '1M')}</button>
+                            <button onClick={() => setDateRangePreset('year')} className={`flex-1 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'year' ? 'bg-primary text-white shadow-md' : 'bg-white border-border/50 text-muted-foreground border'}`}>{t('common.this_year', '1Y')}</button>
+                            <button onClick={() => setDateRangePreset('custom')} className={`flex-1 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-colors ${dateRangePreset === 'custom' ? 'bg-primary text-white shadow-md' : 'bg-white border-border/50 text-muted-foreground border'}`}>{t('common.custom', 'Range')}</button>
+                          </div>
                         </div>
-                        <div>
-                          <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">Time Stamp</label>
-                          <input
-                            type="time"
-                            step="1"
-                            className="w-full bg-white border border-border/50 rounded-xl py-2 px-3 text-xs font-bold text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                            value={filterTime}
-                            onChange={(e) => setFilterTime(e.target.value)}
-                          />
-                        </div>
+
+                        {dateRangePreset === 'custom' && (
+                          <div className="grid grid-cols-2 gap-3 animate-visible">
+                            <div>
+                              <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">{t('common.start_date', 'Start Date')}</label>
+                              <input
+                                type="date"
+                                className="w-full bg-white border border-border/50 rounded-xl py-2 px-3 text-[10px] font-bold text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                value={customStartDate}
+                                onChange={(e) => setCustomStartDate(e.target.value)}
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-1.5 ml-1 block">{t('common.end_date', 'End Date')}</label>
+                              <input
+                                type="date"
+                                className="w-full bg-white border border-border/50 rounded-xl py-2 px-3 text-[10px] font-bold text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                value={customEndDate}
+                                onChange={(e) => setCustomEndDate(e.target.value)}
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       <div className="grid grid-cols-1 gap-3 mt-3">
-                        <button onClick={() => { setSearchTerm(''); setFilterStatus('all'); setFilterType('all'); setFilterSeverity('all'); setFilterArea('all'); setFilterProvince('all'); setFilterDate(''); setFilterTime(''); }}
+                        <button onClick={() => { setSearchTerm(''); setFilterStatus('all'); setFilterType('all'); setFilterSeverity('all'); setFilterArea('all'); setFilterProvince('all'); setDateRangePreset('all'); setCustomStartDate(''); setCustomEndDate(''); }}
                           className="text-[9px] py-3 px-3 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white lg:text-[10px] font-black uppercase"
                         >
-                          Reset Scan
+                          {t('map_page.reset_scan', 'Reset Scan')}
                         </button>
                       </div>
 
@@ -819,15 +872,15 @@ const Map = () => {
                     {filteredAlerts.length === 0 ? (
                       <div className="p-8 lg:p-12 text-center bg-muted/20 rounded-3xl border border-dashed border-border/50">
                         <MdInfoOutline className="text-3xl lg:text-4xl text-muted-foreground/30 mx-auto mb-3" />
-                        <h3 className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Zero vectors found</h3>
+                        <h3 className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.zero_vectors', 'Zero vectors found')}</h3>
                       </div>
                     ) : paginatedAlerts.map(alert => (
                       <div key={alert.id} className={`p-4 lg:p-5 glass-card !shadow-sm group cursor-pointer border-transparent hover:border-primary/30 ${selectedAlert?.id === alert.id ? 'ring-2 ring-primary ring-inset !bg-primary/[0.03]' : ''}`} onClick={() => { setSelectedAlert(alert); setSelectedArea(null); mapRef.current?.flyTo([alert.location.lat, alert.location.lng], 14); }}>
                         <div className="flex items-start gap-3 lg:gap-4">
                           <div className={`w-10 h-10 lg:w-12 lg:h-12 rounded-2xl ${getAlertTypeColor(alert.type)} bg-opacity-10 flex items-center justify-center text-lg lg:text-xl flex-shrink-0 transition-transform group-hover:scale-110 shadow-sm`}>{getAlertTypeIcon(alert.type)}</div>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between mb-2"><h4 className="text-[11px] lg:text-xs font-black uppercase tracking-tight text-foreground truncate">{alert.region || alert.location_name}</h4><div className={`w-1.5 h-1.5 rounded-full ${getSeverityColor(alert.severity)}`}></div></div>
-                            <p className="text-[10px] lg:text-[11px] text-muted-foreground font-medium line-clamp-2 mb-3">"{alert.description}"</p>
+                            <div className="flex items-center justify-between mb-2"><h4 className="text-[11px] lg:text-xs font-black uppercase tracking-tight text-foreground truncate">{getTranslated(alert.region) || getTranslated(alert.location_name)}</h4><div className={`w-1.5 h-1.5 rounded-full ${getSeverityColor(alert.severity)}`}></div></div>
+                            <p className="text-[10px] lg:text-[11px] text-muted-foreground font-medium line-clamp-2 mb-3">"{getTranslated(alert.description)}"</p>
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 font-black">
                               <div className="flex items-center gap-1.5 text-[8px] lg:text-[9px] uppercase tracking-widest text-muted-foreground/60 leading-none">
                                 <MdAccessTime />
@@ -873,8 +926,8 @@ const Map = () => {
                   <MdChevronRight className="text-2xl lg:text-3xl text-white" />
                 </div>
                 <div className="pl-2 lg:pl-4 text-left hidden sm:block">
-                  <p className="text-[7px] lg:text-[8px] font-black text-white/50 uppercase tracking-[0.3em] leading-none mb-1">Unlock Data</p>
-                  <p className="text-[9px] lg:text-[11px] font-black text-white uppercase tracking-widest leading-none">Open Explorer</p>
+                  <p className="text-[7px] lg:text-[8px] font-black text-white/50 uppercase tracking-[0.3em] leading-none mb-1">{t('map_page.unlock_data', 'Unlock Data')}</p>
+                  <p className="text-[9px] lg:text-[11px] font-black text-white uppercase tracking-widest leading-none">{t('map_page.open_explorer', 'Open Explorer')}</p>
                 </div>
               </button>
             )}
@@ -884,8 +937,8 @@ const Map = () => {
                 <span className="relative inline-flex rounded-full h-2 w-2 lg:h-3 lg:w-3 bg-success shadow-sm"></span>
               </div>
               <div className="flex flex-col">
-                <span className="text-[8px] lg:text-[10px] font-black uppercase tracking-[0.2em] text-foreground leading-none mb-1">Sector 7 Uplink</span>
-                <span className="text-[7px] lg:text-[9px] font-bold text-primary/60 uppercase leading-none hidden sm:block">Live Telemetry Feed</span>
+                <span className="text-[8px] lg:text-[10px] font-black uppercase tracking-[0.2em] text-foreground leading-none mb-1">{t('map_page.sector_uplink', 'Sector Uplink')}</span>
+                <span className="text-[7px] lg:text-[9px] font-bold text-primary/60 uppercase leading-none hidden sm:block">{t('map_page.telemetry_feed', 'Live Telemetry Feed')}</span>
               </div>
             </div>
           </div>
@@ -1056,10 +1109,10 @@ const Map = () => {
                   >
                     <Popup className="premium-popup">
                       <div className="p-1">
-                        <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{alert.type} alert</div>
-                        <div className="text-xs font-bold text-foreground mb-1">{alert.region || alert.location_name}</div>
-                        {alert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">Urgency: {alert.severity}</div>}
-                        <div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{alert.description}"</div>
+                        <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{t(`alerts_page.types.${alert.type}`, alert.type)} {t('map_page.alert', 'alert')}</div>
+                        <div className="text-xs font-bold text-foreground mb-1">{getTranslated(alert.region) || getTranslated(alert.location_name)}</div>
+                        {alert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">{t('map_page.urgency', 'Urgency')}: {t(`alerts_page.severity.${alert.severity}`, alert.severity)}</div>}
+                        <div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{getTranslated(alert.description)}"</div>
                       </div>
                     </Popup>
                   </Marker>
@@ -1112,22 +1165,22 @@ const Map = () => {
                       <MdClose className="text-xl" />
                     </button>
                   </div>
-                  <p className="text-[8px] lg:text-[10px] font-black uppercase tracking-[0.3em] text-white/70 mb-1">{selectedAlert ? `${selectedAlert.type} alert detected` : "Protected Area Info"}</p>
-                  <h3 className="text-[8px] lg:text-[15px] font-black font-display text-white m-0 uppercase tracking-tight">{selectedAlert ? (selectedAlert.region || selectedAlert.location_name) : selectedArea.properties.name}</h3>
+                  <p className="text-[8px] lg:text-[10px] font-black uppercase tracking-[0.3em] text-white/70 mb-1">{selectedAlert ? t('map_page.alert_detected', '{{type}} alert detected').replace('{{type}}', t(`alerts_page.types.${selectedAlert.type}`, selectedAlert.type)) : t('map_page.protected_area_info', 'Protected Area Info')}</p>
+                  <h3 className="text-[8px] lg:text-[15px] font-black font-display text-white m-0 uppercase tracking-tight">{selectedAlert ? (getTranslated(selectedAlert.region) || getTranslated(selectedAlert.location_name)) : getTranslated(selectedArea.properties.name)}</h3>
                 </div>
               </div>
               <div className="p-4 lg:p-8 space-y-4 lg:space-y-6 max-h-[40vh] md:max-h-[50vh] overflow-y-auto custom-scrollbar">
 
                 <div className="flex items-center justify-between">
-                  {selectedAlert ? getStatusBadge(selectedAlert.status) : <span className="px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full border bg-success/10 text-success border-success/10">{selectedArea.properties.status || "Active Protection"}</span>}
+                  {selectedAlert ? getStatusBadge(selectedAlert.status) : <span className="px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full border bg-success/10 text-success border-success/10">{selectedArea.properties.status || t('map_page.active_protection', 'Active Protection')}</span>}
                   <div className="flex items-center gap-2">
-                    <span className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Priority</span>
+                    <span className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.priority', 'Priority')}</span>
                     <div className="flex gap-0.5">
                       {selectedAlert ?
                         <div className={`text-[10px] font-bold uppercase tracking-widest ${getSeverityColor(selectedAlert.severity).replace('bg-', 'text-')}`}>
-                          {selectedAlert.severity}
+                          {t(`alerts_page.severity.${selectedAlert.severity}`, selectedAlert.severity)}
                         </div>
-                        : <div className="text-[10px] font-bold text-primary">{selectedArea.properties.biodiversity_level || "Critical"}</div>
+                        : <div className="text-[10px] font-bold text-primary">{t(`map_page.bio_${(selectedArea.properties.biodiversity_level || "High").toLowerCase()}`, selectedArea.properties.biodiversity_level || "Critical")}</div>
                       }
                     </div>
                   </div>
@@ -1135,20 +1188,20 @@ const Map = () => {
 
                 <div className="bg-muted/30 p-4 lg:p-5 rounded-2xl lg:rounded-3xl border border-border/50">
                   <p className="text-[11px] lg:text-sm font-medium leading-relaxed m-0 italic text-foreground text-center">
-                    "{selectedAlert ? selectedAlert.description : (selectedArea.properties.description || "Real-time monitoring of important biodiversity areas.")}"
+                    "{selectedAlert ? getTranslated(selectedAlert.description) : (getTranslated(selectedArea.properties.description) || t('map_page.real_time_monitoring', 'Real-time monitoring of important biodiversity areas.'))}"
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 lg:gap-6 pb-2">
                   <div className="space-y-0.5 lg:space-y-1">
-                    <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground block">{selectedAlert ? "Verification" : "Established"}</span>
+                    <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground block">{selectedAlert ? t('map_page.verification', 'Verification') : t('map_page.established', 'Established')}</span>
                     <div className="flex items-center gap-1.5 text-[10px] lg:text-xs font-bold leading-none">
                       <MdAccessTime className="text-primary text-sm shrink-0" />
                       <span className="truncate">{selectedAlert ? new Date(selectedAlert.timestamp).toLocaleTimeString() : (selectedArea.properties.establishment_year || "Unknown")}</span>
                     </div>
                   </div>
                   <div className="space-y-0.5 lg:space-y-1">
-                    <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground block text-right md:text-left">Area Size</span>
+                    <span className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground block text-right md:text-left">{t('map_page.area_size', 'Area Size')}</span>
                     <div className="flex items-center justify-end md:justify-start gap-1.5 text-[10px] lg:text-xs font-bold leading-none">
                       <MdZoomOutMap className="text-primary text-sm shrink-0" />
                       {selectedAlert ? selectedAlert.affected_area : `${selectedArea.properties.area || "?"} ${selectedArea.properties.area_unit || "km²"}`}
@@ -1158,18 +1211,18 @@ const Map = () => {
 
                 {selectedAlert && (
                   <div className="bg-primary/5 p-4 rounded-2xl border border-primary/10">
-                    <h4 className="text-[9px] font-black uppercase tracking-widest text-primary mb-2">Satellite Information</h4>
+                    <h4 className="text-[9px] font-black uppercase tracking-widest text-primary mb-2">{t('map_page.satellite_info', 'Satellite Information')}</h4>
                     <div className="grid grid-cols-1 gap-2">
                       <div className="flex justify-between text-[10px] font-medium border-b border-primary/5 pb-1">
-                        <span className="text-muted-foreground">Latitude</span>
+                        <span className="text-muted-foreground">{t('common.latitude', 'Latitude')}</span>
                         <span className="font-mono text-primary">{selectedAlert.latitude?.toFixed(5)}</span>
                       </div>
                       <div className="flex justify-between text-[10px] font-medium border-b border-primary/5 pb-1">
-                        <span className="text-muted-foreground">Longitude</span>
+                        <span className="text-muted-foreground">{t('common.longitude', 'Longitude')}</span>
                         <span className="font-mono text-primary">{selectedAlert.longitude?.toFixed(5)}</span>
                       </div>
                       <div className="flex justify-between text-[10px] font-medium">
-                        <span className="text-muted-foreground">Data Source</span>
+                        <span className="text-muted-foreground">{t('map_page.data_source', 'Data Source')}</span>
                         <span className="text-primary font-bold">ESA SENTINEL-2 (STAC)</span>
                       </div>
                     </div>
@@ -1178,16 +1231,20 @@ const Map = () => {
 
                 <div className="flex gap-2 pt-4 border-t border-border/50">
                   {selectedAlert ? (
-                    <button className={`flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest ${isObserver ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isObserver}>
-                      {isObserver ? 'View Only' : 'View Details'}
+                    <button
+                      onClick={() => navigate(`/alerts/${selectedAlert.id}`)}
+                      className={`flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest ${isObserver ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      disabled={isObserver}
+                    >
+                      {isObserver ? t('map_page.view_only', 'View Only') : t('map_page.view_details', 'View Details')}
                     </button>
                   ) : isAdmin ? (
                     <>
-                      <button onClick={() => handleEditArea(selectedArea)} className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">Edit Sector</button>
-                      <button onClick={() => handleDeleteArea(selectedArea.properties.id)} className="flex-1 bg-error/10 hover:bg-error/20 text-error py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-colors font-display">Delete</button>
+                      <button onClick={() => handleEditArea(selectedArea)} className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">{t('map_page.edit_sector', 'Edit Sector')}</button>
+                      <button onClick={() => handleDeleteArea(selectedArea.properties.id)} className="flex-1 bg-error/10 hover:bg-error/20 text-error py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-colors font-display">{t('common.delete', 'Delete')}</button>
                     </>
                   ) : (
-                    <button className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">Area Analysis</button>
+                    <button className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">{t('map_page.area_analysis', 'Area Analysis')}</button>
                   )}
                   <button className="w-10 h-10 lg:w-12 lg:h-12 glass rounded-2xl flex items-center justify-center text-primary transition-all hover:bg-white shadow-sm"><MdShare className="text-lg lg:text-xl" /></button>
                 </div>
@@ -1201,7 +1258,7 @@ const Map = () => {
         <div className="fixed inset-0 z-[10000] bg-background/80 backdrop-blur-sm flex justify-center items-center p-4">
           <div className="glass-card w-full max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col border border-primary/20 shadow-2xl">
             <div className="p-6 border-b border-border/30 flex justify-between items-center bg-white/5">
-              <h2 className="text-xl font-black font-display uppercase tracking-tight text-foreground">{editingArea ? 'Update Area' : 'New Protected Area'}</h2>
+              <h2 className="text-xl font-black font-display uppercase tracking-tight text-foreground">{editingArea ? t('map_page.update_area', 'Update Area') : t('map_page.new_protected_area', 'New Protected Area')}</h2>
               <button onClick={() => setShowAreaModal(false)} className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
                 <MdClose />
               </button>
@@ -1209,58 +1266,58 @@ const Map = () => {
             <form onSubmit={handleSaveArea} className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Area Name</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.area_name', 'Area Name')}</label>
                   <input required value={areaFormData.name} onChange={e => setAreaFormData({ ...areaFormData, name: e.target.value })} className="w-full bg-background border border-border rounded-xl py-2 px-3 text-sm" />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Ecosystem</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.ecosystem', 'Ecosystem')}</label>
                   <input value={areaFormData.ecosystem_types} onChange={e => setAreaFormData({ ...areaFormData, ecosystem_types: e.target.value })} className="w-full bg-background border border-border rounded-xl py-2 px-3 text-sm" placeholder="forest,wetland" />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.status', 'Status')}</label>
                   <select value={areaFormData.status} onChange={e => setAreaFormData({ ...areaFormData, status: e.target.value })} className="w-full bg-background border border-border rounded-xl py-2 px-3 text-sm">
-                    <option value="Stable">Stable</option>
-                    <option value="Vulnerable">Vulnerable</option>
-                    <option value="Endangered">Endangered</option>
+                    <option value="Stable">{t('map_page.status_stable', 'Stable')}</option>
+                    <option value="Vulnerable">{t('map_page.status_vulnerable', 'Vulnerable')}</option>
+                    <option value="Endangered">{t('map_page.status_endangered', 'Endangered')}</option>
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Biodiversity</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.biodiversity', 'Biodiversity')}</label>
                   <select value={areaFormData.biodiversity_level} onChange={e => setAreaFormData({ ...areaFormData, biodiversity_level: e.target.value })} className="w-full bg-background border border-border rounded-xl py-2 px-3 text-sm">
-                    <option value="High">High</option>
-                    <option value="Medium">Medium</option>
-                    <option value="Low">Low</option>
+                    <option value="High">{t('map_page.bio_high', 'High')}</option>
+                    <option value="Medium">{t('map_page.bio_medium', 'Medium')}</option>
+                    <option value="Low">{t('map_page.bio_low', 'Low')}</option>
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Est. Year</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.est_year', 'Est. Year')}</label>
                   <input type="number" value={areaFormData.established_year} onChange={e => setAreaFormData({ ...areaFormData, established_year: parseInt(e.target.value) })} className="w-full bg-background border border-border rounded-xl py-2 px-3 text-sm" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Area Size</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.area_size', 'Area Size')}</label>
                   <input type="number" step="0.01" value={areaFormData.area_size} onChange={e => setAreaFormData({ ...areaFormData, area_size: parseFloat(e.target.value) })} className="w-full bg-background border border-border rounded-xl py-2 px-3 text-sm" />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Area Unit</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.area_unit', 'Area Unit')}</label>
                   <input value={areaFormData.area_unit} onChange={e => setAreaFormData({ ...areaFormData, area_unit: e.target.value })} className="w-full bg-background border border-border rounded-xl py-2 px-3 text-sm" />
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Description</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.description', 'Description')}</label>
                 <textarea value={areaFormData.description} onChange={e => setAreaFormData({ ...areaFormData, description: e.target.value })} className="w-full bg-background border border-border rounded-xl py-2 px-3 text-sm" rows="2"></textarea>
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">GeoJSON Boundaries (Coordinates)</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.boundaries', 'GeoJSON Boundaries (Coordinates)')}</label>
                 <textarea required value={areaFormData.boundaries} onChange={e => setAreaFormData({ ...areaFormData, boundaries: e.target.value })} className="w-full bg-background border border-border rounded-xl py-2 px-3 text-sm font-mono" rows="5" placeholder='{"type": "Polygon", "coordinates": [...]}'></textarea>
               </div>
 
               <div className="pt-4 flex justify-end gap-3">
-                <button type="button" onClick={() => setShowAreaModal(false)} className="px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest bg-muted/50 hover:bg-muted text-foreground transition-colors">Cancel</button>
-                <button type="submit" className="px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest btn-premium">Save Changes</button>
+                <button type="button" onClick={() => setShowAreaModal(false)} className="px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest bg-muted/50 hover:bg-muted text-foreground transition-colors">{t('common.cancel', 'Cancel')}</button>
+                <button type="submit" className="px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest btn-premium">{t('common.save_changes', 'Save Changes')}</button>
               </div>
             </form>
           </div>

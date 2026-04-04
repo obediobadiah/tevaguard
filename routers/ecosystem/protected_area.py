@@ -48,15 +48,22 @@ async def create_protected_area(
     current_user: UserModel = Depends(get_current_active_user)
 ):
     # Check if user is admin
-    if not current_user.is_superuser:
+    if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Not authorized to create protected areas")
     
     # Convert Pydantic model to dict
     area_data = protected_area.dict()
     
-    # Convert boundaries to JSON string if provided
-    if area_data["boundaries"] is not None:
-        area_data["boundaries"] = json.dumps(area_data["boundaries"])
+    from services.translation import translation_service
+    
+    # Auto-translate text fields to JSONB (EN and FR)
+    if isinstance(area_data.get("name"), str):
+        area_data["name"] = translation_service.create_multilang_field(area_data["name"])
+    if isinstance(area_data.get("description"), str):
+        area_data["description"] = translation_service.create_multilang_field(area_data["description"])
+    
+    # Convert boundaries to JSON string if provided (JSONB model uses object but database might be JSON)
+    # Actually Boundaries in model is JSON, so we should keep it as dict and let SA handle it.
     
     # Create DB model
     db_protected_area = ProtectedAreaModel(**area_data)
@@ -76,7 +83,7 @@ async def update_protected_area(
     current_user: UserModel = Depends(get_current_active_user)
 ):
     # Check if user is admin
-    if not current_user.is_superuser:
+    if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Not authorized to update protected areas")
     
     db_protected_area = db.query(ProtectedAreaModel).filter(ProtectedAreaModel.id == area_id).first()
@@ -86,9 +93,13 @@ async def update_protected_area(
     # Update fields from request
     update_data = protected_area_update.dict(exclude_unset=True)
     
-    # Convert boundaries to JSON string if provided
-    if "boundaries" in update_data and update_data["boundaries"] is not None:
-        update_data["boundaries"] = json.dumps(update_data["boundaries"])
+    from services.translation import translation_service
+    
+    # Auto-translate text fields to JSONB (EN and FR)
+    if isinstance(update_data.get("name"), str):
+        update_data["name"] = translation_service.create_multilang_field(update_data["name"])
+    if isinstance(update_data.get("description"), str):
+        update_data["description"] = translation_service.create_multilang_field(update_data["description"])
     
     for key, value in update_data.items():
         setattr(db_protected_area, key, value)
@@ -106,7 +117,7 @@ async def delete_protected_area(
     current_user: UserModel = Depends(get_current_active_user)
 ):
     # Check if user is admin
-    if not current_user.is_superuser:
+    if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Not authorized to delete protected areas")
     
     db_protected_area = db.query(ProtectedAreaModel).filter(ProtectedAreaModel.id == area_id).first()
@@ -134,27 +145,28 @@ async def get_protected_areas_geojson(
     
     for area in protected_areas:
         if area.boundaries:
-            # Parse the JSON string to dictionary
-            try:
-                boundaries = json.loads(area.boundaries)
+            # boundaries might be dict or string
+            boundaries = area.boundaries
+            if isinstance(boundaries, str):
+                try:
+                    boundaries = json.loads(boundaries)
+                except:
+                    continue
                 
-                # Create a GeoJSON Feature
-                feature = {
-                    "type": "Feature",
-                    "geometry": boundaries,
-                    "properties": {
-                        "id": area.id,
-                        "name": area.name,
-                        "status": area.status,
-                        "biodiversity_level": area.biodiversity_level,
-                        "ecosystem_types": area.ecosystem_types
-                    }
+            # Create a GeoJSON Feature
+            feature = {
+                "type": "Feature",
+                "geometry": boundaries,
+                "properties": {
+                    "id": area.id,
+                    "name": area.name,
+                    "status": area.status,
+                    "biodiversity_level": area.biodiversity_level,
+                    "ecosystem_types": area.ecosystem_types
                 }
-                
-                features.append(feature)
-            except json.JSONDecodeError:
-                # Skip areas with invalid JSON
-                continue
+            }
+            
+            features.append(feature)
     
     feature_collection = {
         "type": "FeatureCollection",

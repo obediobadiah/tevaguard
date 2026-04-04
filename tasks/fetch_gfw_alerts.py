@@ -200,13 +200,7 @@ def fetch_gfw_deforestation_alerts():
                 country_alerts += 1
                 
                 if severity in ["medium", "high", "critical"] and "Synthetic" not in label:
-                    broadcast_alert_notification(db, {
-                        "type": "deforestation",
-                        "severity": severity,
-                        "location_name": loc_name,
-                        "description": f"{label}. Signal indicates active canopy loss in {country.name}.",
-                        "timestamp": dt.isoformat()
-                    })
+                    broadcast_alert_notification(db, new_alert)
 
             logger.info(f"✅ Country {country.name} processed. Created {country_alerts} deforestation alerts.")
 

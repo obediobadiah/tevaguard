@@ -6,14 +6,15 @@ from datetime import datetime
 class AlertBase(BaseModel):
     type: str = Field(..., description="Type of alert: fire, deforestation, pollution, poaching")
     severity: str = Field(..., description="Severity level: low, medium, high")
-    description: str = Field(..., description="Detailed description of the alert")
+    description: Any = Field(..., description="Detailed description of the alert")
     
-    location_name: str = Field(..., description="Name of the location")
+    location_name: Any = Field(..., description="Name of the location")
+    region: Any = Field(None, description="Region or province name")
     latitude: float = Field(..., description="Latitude coordinate")
     longitude: float = Field(..., description="Longitude coordinate")
     
     status: str = Field("active", description="Status: active, investigating, verified, resolved")
-    source: str = Field(..., description="Source of the alert: NASA FIRMS, Global Forest Watch, etc.")
+    source: Any = Field(..., description="Source of the alert: NASA FIRMS, Global Forest Watch, etc.")
     affected_area: Optional[str] = Field(None, description="Size of affected area with unit")
     visibility: str = Field("public", description="public, organization, private")
     
@@ -27,14 +28,15 @@ class AlertCreate(AlertBase):
 class AlertUpdate(BaseModel):
     type: Optional[str] = None
     severity: Optional[str] = None
-    description: Optional[str] = None
+    description: Optional[Any] = None
     
-    location_name: Optional[str] = None
+    location_name: Optional[Any] = None
+    region: Optional[Any] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     
     status: Optional[str] = None
-    source: Optional[str] = None
+    source: Optional[Any] = None
     affected_area: Optional[str] = None
     
     images: Optional[List[str]] = None

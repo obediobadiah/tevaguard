@@ -24,6 +24,7 @@ from db.database import SessionLocal
 from models.alert.alert import Alert
 from models.user.user import User # Required by Alert relationship
 from models.report.report import Report # Required for User relationship
+from services.translation import translation_service
 from models.geography import Country, MiningZone
 from services.geospatial import identify_province, get_country_boundary
 from utils.smtp_dispatcher import broadcast_alert_notification
@@ -260,12 +261,12 @@ def process_mining_threats():
                     confidence=confidence,
                     latitude=lat,
                     longitude=lng,
-                    location_name=loc_name,
-                    region=province_name,
+                    location_name=translation_service.create_multilang_field(loc_name),
+                    region=translation_service.create_multilang_field(province_name) if province_name else None,
                     timestamp=dt,
-                    description=description,
+                    description=translation_service.create_multilang_field(description),
                     status="active",
-                    source=row.get("source", "Sentinel-2 Multispectral"),
+                    source=translation_service.create_multilang_field(row.get("source", "Sentinel-2 Multispectral")),
                     affected_area="Excavation Zone (~2.5 hectares)",
                     country_id=country.id,
                 )
@@ -274,14 +275,8 @@ def process_mining_threats():
                 db.commit()
                 country_alerts += 1
                 
-                if severity in ["medium", "high", "critical"]:
-                    broadcast_alert_notification(db, {
-                        "type": "mining",
-                        "severity": severity,
-                        "location_name": loc_name,
-                        "description": description,
-                        "timestamp": dt.isoformat()
-                    })
+                if severity in ["high", "critical"]:
+                    broadcast_alert_notification(db, new_alert)
 
             logger.info(f"✅ Country {country.name} complete. Created {country_alerts} sites.")
 

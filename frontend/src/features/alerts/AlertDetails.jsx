@@ -22,8 +22,34 @@ import {
 import { alertAPI } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useTranslation } from 'react-i18next';
 
 const AlertDetails = () => {
+    const { t, i18n } = useTranslation();
+    const lang = i18n.language || 'en';
+
+            const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+    if (!val || val === 'null' || val === 'undefined') return '';
+    if (typeof val === 'string') {
+      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
+      try {
+        const parsed = JSON.parse(val);
+        if (!parsed) return '';
+        if (typeof parsed === 'object') {
+            const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+            return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+        }
+        return parsed;
+      } catch (e) {
+        return val.trim() !== '' ? val : '';
+      }
+    }
+    if (typeof val === 'object') {
+        const translated = val[langCode] || val['en'] || Object.values(val)[0];
+        return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+    }
+    return val;
+  };
     const { id } = useParams();
     const navigate = useNavigate();
     const { currentUser } = useAuth();
@@ -61,7 +87,7 @@ const AlertDetails = () => {
                             <MdNotificationsActive className="text-3xl text-primary animate-pulse-soft" />
                         </div>
                     </div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground mt-4 pl-1">Loading alert...</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground mt-4 pl-1">{t('common.loading', 'Loading...')}</p>
                 </div>
             </div>
         );
@@ -80,15 +106,15 @@ const AlertDetails = () => {
     const getStatusBadge = (status) => {
         switch (status) {
             case 'active':
-                return <span className="px-4 py-1.5 bg-error/10 text-error text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-error/10"><MdNotificationsActive className="text-lg" /> High Priority</span>;
+                return <span className="px-4 py-1.5 bg-error/10 text-error text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-error/10"><MdNotificationsActive className="text-lg" /> {t('dashboard_sub.alert_status.active', 'High Priority')}</span>;
             case 'investigating':
-                return <span className="px-4 py-1.5 bg-warning/10 text-warning text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-warning/10"><MdInfo className="text-lg" /> Checking</span>;
+                return <span className="px-4 py-1.5 bg-warning/10 text-warning text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-warning/10"><MdInfo className="text-lg" /> {t('dashboard_sub.alert_status.investigating', 'Checking')}</span>;
             case 'verified':
-                return <span className="px-4 py-1.5 bg-info/10 text-info text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-info/10"><MdCheckCircle className="text-lg" /> Verified</span>;
+                return <span className="px-4 py-1.5 bg-info/10 text-info text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-info/10"><MdCheckCircle className="text-lg" /> {t('dashboard_sub.alert_status.confirmed', 'Verified')}</span>;
             case 'resolved':
-                return <span className="px-4 py-1.5 bg-success/10 text-success text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-success/10"><MdCheckCircle className="text-lg" /> Resolved</span>;
+                return <span className="px-4 py-1.5 bg-success/10 text-success text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-success/10"><MdCheckCircle className="text-lg" /> {t('dashboard_sub.alert_status.resolved', 'Resolved')}</span>;
             default:
-                return <span className="px-4 py-1.5 bg-muted text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] rounded-full">Unknown</span>;
+                return <span className="px-4 py-1.5 bg-muted text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] rounded-full">{status}</span>;
         }
     };
 
@@ -133,20 +159,29 @@ const AlertDetails = () => {
                         <MdChevronLeft className="text-2xl lg:text-3xl" />
                     </button>
                     <div>
-                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1">Overview</p>
-                        <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">Alert <span className="text-primary italic">#{alert.id.toString().padStart(4, '0')}</span></h1>
+                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1">{t('alerts_page.title', 'Overview')}</p>
+                        <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">{t('alerts_page.alert', 'Alert')} <span className="text-primary italic">#{alert.id.toString().padStart(4, '0')}</span></h1>
                     </div>
                 </div>
 
                 <div className="flex gap-3 lg:gap-4 w-full lg:w-auto">
                     {(currentUser?.role?.toLowerCase() === 'admin' || (currentUser?.role?.toLowerCase() === 'investigator' && alert.owner_id === currentUser?.id)) && (
-                        <button
-                            onClick={() => navigate(`/alerts/edit/${alert.id}`)}
-                            className="flex-1 lg:flex-none bg-white p-3 lg:p-4 rounded-xl lg:rounded-2xl text-primary shadow-xl border border-border/30 hover:bg-primary hover:text-white transition-all flex items-center justify-center gap-2 group"
-                        >
-                            <MdEdit className="text-xl group-hover:rotate-12 transition-transform" />
-                            <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">Edit Alert</span>
-                        </button>
+                        <div className="flex gap-2 w-full lg:w-auto">
+                            <button
+                                onClick={() => navigate(`/alerts/edit/${alert.id}`)}
+                                className="flex-1 lg:flex-none bg-white p-3 lg:p-4 rounded-xl lg:rounded-2xl text-primary shadow-xl border border-border/30 hover:bg-primary hover:text-white transition-all flex items-center justify-center gap-2 group"
+                            >
+                                <MdEdit className="text-xl group-hover:rotate-12 transition-transform" />
+                                <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">{t('alerts_page.edit_alert', 'Edit Alert')}</span>
+                            </button>
+                            <button
+                                onClick={() => navigate(`/reports/new?alert_id=${alert.id}&alert_type=${alert.type}`)}
+                                className="flex-1 lg:flex-none btn-premium p-3 lg:p-4 rounded-xl lg:rounded-2xl shadow-xl transition-all flex items-center justify-center gap-2 group"
+                            >
+                                <MdOutlineAnalytics className="text-xl group-hover:scale-110 transition-transform" />
+                                <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">{t('dashboard.actions.report', 'Report This Alert')}</span>
+                            </button>
+                        </div>
                     )}
                     <button className="w-11 h-11 lg:w-14 lg:h-14 bg-white rounded-xl lg:rounded-2xl text-muted-foreground shadow-xl border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-90">
                         <MdShare className="text-xl" />
@@ -166,10 +201,10 @@ const AlertDetails = () => {
                                         {getAlertTypeIcon(alert.type)}
                                     </div>
                                     <div>
-                                        <h2 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">{alert.type} reported</h2>
+                                        <h2 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">{t(`alerts_page.types.${alert.type}`, alert.type)}</h2>
                                         <div className="flex items-center gap-2 text-muted-foreground mt-1.5 lg:mt-2">
                                             <MdLocationOn className="text-primary text-xl" />
-                                            <span className="text-[10px] lg:text-xs font-black uppercase tracking-widest">{alert.region || alert.location_name || 'Unknown Location'}</span>
+                                            <span className="text-[10px] lg:text-xs font-black uppercase tracking-widest">{getTranslated(alert.region, lang) || getTranslated(alert.location_name, lang) || t('common.unknown_location', 'Unknown Location')}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -181,11 +216,11 @@ const AlertDetails = () => {
                             <div className="space-y-6 lg:space-y-8">
                                 <div className="flex items-center gap-3">
                                     <div className="h-0.5 w-6 lg:w-8 bg-primary/30 rounded-full"></div>
-                                    <h3 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-primary">Details</h3>
+                                    <h3 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-primary">{t('alerts_page.details', 'Details')}</h3>
                                 </div>
                                 <div className="relative p-6 lg:p-8 bg-slate-50/50 rounded-[1.5rem] lg:rounded-[2.5rem] border border-border/10 italic">
                                     <p className="text-muted-foreground text-base lg:text-lg font-medium leading-[1.8] m-0">
-                                        "{alert.description}"
+                                        "{getTranslated(alert.description, lang)}"
                                     </p>
                                     <MdOutlineAnalytics className="absolute top-4 right-4 text-2xl lg:text-3xl text-primary/10" />
                                 </div>
@@ -196,38 +231,38 @@ const AlertDetails = () => {
                                 <div className="mt-8 lg:mt-12 p-6 lg:p-8 bg-slate-900 rounded-[1.5rem] lg:rounded-[2.5rem] text-white overflow-hidden relative group">
                                     <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl group-hover:bg-primary/20 transition-colors"></div>
                                     <h4 className="flex items-center gap-3 text-sm lg:text-base font-black font-display uppercase tracking-[0.2em] mb-6 lg:mb-8 relative z-10">
-                                        <MdRefresh className="text-lg animate-spin-slow" /> Action Menu
+                                        <MdRefresh className="text-lg animate-spin-slow" /> {t('alerts_page.action_menu', 'Action Menu')}
                                     </h4>
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4 relative z-10">
                                         {alert.status === 'active' && (
                                             <>
                                                 <button onClick={() => handleStatusChange('investigating')} className="w-full py-3.5 lg:py-4 bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-all">
-                                                    Start Checking
+                                                    {t('dashboard_sub.alert_status.investigating', 'Start Checking')}
                                                 </button>
                                                 <button onClick={() => handleStatusChange('resolved')} className="w-full py-3.5 lg:py-4 bg-success rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-success/20 hover:scale-[1.02] transition-all">
-                                                    Resolve Alert
+                                                    {t('dashboard_sub.alert_status.resolved', 'Resolve Alert')}
                                                 </button>
                                             </>
                                         )}
                                         {alert.status === 'investigating' && (
                                             <>
                                                 <button onClick={() => handleStatusChange('verified')} className="w-full py-3.5 lg:py-4 bg-info rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-info/20 hover:scale-[1.02] transition-all">
-                                                    Verify Issue
+                                                    {t('dashboard_sub.alert_status.confirmed', 'Verify Issue')}
                                                 </button>
                                                 <button onClick={() => handleStatusChange('resolved')} className="w-full py-3.5 lg:py-4 bg-success rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-success/20 hover:scale-[1.02] transition-all">
-                                                    Resolve Alert
+                                                    {t('dashboard_sub.alert_status.resolved', 'Resolve Alert')}
                                                 </button>
                                             </>
                                         )}
                                         {alert.status === 'verified' && (
                                             <button onClick={() => handleStatusChange('resolved')} className="col-span-full w-full py-4 lg:py-5 bg-success rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-success/30 hover:scale-[1.01] transition-all">
-                                                Mark as Resolved
+                                                {t('dashboard_sub.alert_status.resolved', 'Mark as Resolved')}
                                             </button>
                                         )}
                                         {alert.status === 'resolved' && (
                                             <button onClick={() => handleStatusChange('active')} className="col-span-full w-full py-4 lg:py-5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] transition-all">
-                                                Re-activate Alert
+                                                {t('dashboard_sub.alert_status.active', 'Re-activate Alert')}
                                             </button>
                                         )}
                                     </div>
@@ -236,25 +271,24 @@ const AlertDetails = () => {
                         </div>
                     </div>
 
-                    {/* Location Information */}
                     <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 overflow-hidden relative">
                         <div className="flex items-center gap-3 mb-6 lg:mb-8">
                             <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">Location Info</h3>
+                            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('alerts_page.location_info', 'Location Info')}</h3>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
                             <div className="space-y-4">
                                 <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30 hover:border-primary/30 transition-colors group">
-                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">Area Name</p>
-                                    <p className="text-sm font-bold m-0">{alert.region || alert.location_name || 'Unknown Location'}</p>
+                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">{t('alerts_page.area_name', 'Area Name')}</p>
+                                    <p className="text-sm font-bold m-0">{getTranslated(alert.region, lang) || getTranslated(alert.location_name, lang) || t('common.unknown_location', 'Unknown Location')}</p>
                                 </div>
                                 <div className="grid grid-cols-2 gap-3 lg:gap-4">
                                     <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
-                                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Latitude</p>
+                                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{t('common.latitude', 'Latitude')}</p>
                                         <p className="text-sm font-mono font-bold m-0">{alert.latitude || alert.location?.lat || 'N/A'}</p>
                                     </div>
                                     <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
-                                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Longitude</p>
+                                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{t('common.longitude', 'Longitude')}</p>
                                         <p className="text-sm font-mono font-bold m-0">{alert.longitude || alert.location?.lng || 'N/A'}</p>
                                     </div>
                                 </div>
@@ -264,7 +298,7 @@ const AlertDetails = () => {
                                 <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full bg-white flex items-center justify-center text-primary shadow-2xl relative z-10 transition-transform group-hover:scale-110">
                                     <MdLocationOn className="text-2xl lg:text-3xl" />
                                 </div>
-                                <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] relative z-10 text-foreground/50">Loading Map View...</p>
+                                <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] relative z-10 text-foreground/50">{t('map_page.map_style', 'Map')}</p>
                             </div>
                         </div>
                     </div>
@@ -272,18 +306,17 @@ const AlertDetails = () => {
 
                 {/* Sidebar Analytics */}
                 <div className="space-y-6 lg:space-y-8">
-                    {/* Summary */}
                     <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30 relative overflow-hidden">
                         <div className="absolute top-0 left-0 w-1.5 lg:w-2 h-full bg-primary/20"></div>
-                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-foreground mb-6 lg:mb-8 pl-2">Summary</h4>
+                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-foreground mb-6 lg:mb-8 pl-2">{t('alerts_page.summary_label', 'Summary')}</h4>
                         <div className="space-y-5 lg:space-y-6">
                             <div className="flex items-center gap-4 group">
                                 <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                                     <MdAccessTime className="text-xl" />
                                 </div>
                                 <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Date & Time</p>
-                                    <p className="text-xs font-bold">{new Date(alert.timestamp).toLocaleString()}</p>
+                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">{t('alerts_page.date_time_label', 'Date & Time')}</p>
+                                    <p className="text-xs font-bold">{new Date(alert.timestamp).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-4 group">
@@ -291,8 +324,8 @@ const AlertDetails = () => {
                                     <MdInfo className="text-xl" />
                                 </div>
                                 <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Reported By</p>
-                                    <p className="text-xs font-bold">{alert.source}</p>
+                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">{t('alerts_page.reported_by', 'Reported By')}</p>
+                                    <p className="text-xs font-bold">{getTranslated(alert.source, lang)}</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-4 group">
@@ -300,10 +333,10 @@ const AlertDetails = () => {
                                     <MdOutlineAnalytics className="text-xl" />
                                 </div>
                                 <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Priority Level</p>
+                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">{t('map_page.severity', 'Priority Level')}</p>
                                     <div className="flex items-center gap-2 mt-1">
                                         <div className={`h-1.5 w-10 lg:w-12 rounded-full ${getSeverityColor(alert.severity)}`}></div>
-                                        <span className="text-[9px] lg:text-[10px] font-black uppercase text-foreground">{alert.severity} Priority</span>
+                                        <span className="text-[9px] lg:text-[10px] font-black uppercase text-foreground">{t(`alerts_page.severity.${alert.severity}`, alert.severity)}</span>
                                     </div>
                                 </div>
                             </div>
@@ -316,8 +349,8 @@ const AlertDetails = () => {
                                         </div>
                                     </div>
                                     <div>
-                                        <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Reported By</p>
-                                        <p className="text-xs font-bold">{alert.created_by?.full_name || 'System'}</p>
+                                        <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">{t('alerts_page.investigator_assigned', 'Investigator')}</p>
+                                        <p className="text-xs font-bold">{alert.created_by?.full_name || t('alerts_page.system', 'System')}</p>
                                     </div>
                                 </div>
                             )}
@@ -330,15 +363,15 @@ const AlertDetails = () => {
                                             <MdOutlineShield className="text-xl" />
                                         </div>
                                         <div className="flex-1">
-                                            <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">Visibility Settings</p>
+                                            <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">{t('common.visibility_settings', 'Visibility Settings')}</p>
                                             <select
                                                 value={alert.visibility || 'public'}
                                                 onChange={(e) => handleVisibilityChange(e.target.value)}
                                                 className="w-full bg-transparent border-none p-0 text-xs font-bold focus:ring-0 cursor-pointer uppercase tracking-wider text-foreground select-none"
                                             >
-                                                <option value="public">Public</option>
-                                                <option value="organization">My Organization</option>
-                                                <option value="private">Private</option>
+                                                <option value="public">{t('common.public', 'Public')}</option>
+                                                <option value="organization">{t('common.my_organization', 'My Organization')}</option>
+                                                <option value="private">{t('common.private_visibility', 'Private')}</option>
                                             </select>
                                         </div>
                                     </div>
@@ -351,29 +384,29 @@ const AlertDetails = () => {
                     <div className="bg-error/5 rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-error/10 text-error shadow-sm">
                         <div className="flex items-center gap-3 mb-4 lg:mb-6">
                             <MdWarning className="text-xl lg:text-2xl" />
-                            <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em]">Important!</h4>
+                            <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em]">{t('alerts_page.important', 'Important!')}</h4>
                         </div>
                         <p className="text-[11px] lg:text-xs font-medium leading-relaxed m-0 opacity-80">
-                            This issue needs to be checked carefully. Please make sure all details are correct before taking action.
+                            {t('alerts_page.warning_message', 'This issue needs to be checked carefully. Please make sure all details are correct before taking action.')}
                         </p>
                     </div>
 
                     {/* Action Log */}
                     <div className="bg-white shadow-xl rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30">
-                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mb-5 lg:mb-6">Activity Log</h4>
+                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mb-5 lg:mb-6">{t('alerts_page.activity_log', 'Activity Log')}</h4>
                         <div className="space-y-4">
                             <div className="flex items-start gap-4">
                                 <div className="w-1 h-8 bg-success/30 rounded-full mt-1"></div>
                                 <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-success m-0">Reported</p>
-                                    <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">The issue was reported by {alert.source}</p>
+                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-success m-0">{t('alerts_page.reported', 'Reported')}</p>
+                                    <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">{t('alerts_page.issue_reported', 'The issue was reported by')} {getTranslated(alert.source, lang)}</p>
                                 </div>
                             </div>
                             <div className="flex items-start gap-4">
                                 <div className="w-1 h-8 bg-primary/30 rounded-full mt-1"></div>
                                 <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-primary m-0">System Log</p>
-                                    <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">Details saved to our database</p>
+                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-primary m-0">{t('alerts_page.system_log', 'System Log')}</p>
+                                    <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">{t('alerts_page.saved_db', 'Details saved to our database')}</p>
                                 </div>
                             </div>
                         </div>

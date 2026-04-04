@@ -204,13 +204,7 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                     country_alerts += 1
                     
                     if severity in ["medium", "high", "critical"]:
-                        broadcast_alert_notification(db, {
-                            "type": "fire",
-                            "severity": severity,
-                            "location_name": loc_name,
-                            "description": f"Fire detected by NASA FIRMS (Sat: {row.get('satellite', 'Unknown')}, FRP: {row.get('frp', 'N/A')} MW)",
-                            "timestamp": detected_at.isoformat()
-                        })
+                        broadcast_alert_notification(db, new_alert)
                 except IntegrityError:
                     db.rollback()
 

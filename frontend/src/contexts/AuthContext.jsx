@@ -1,4 +1,5 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
+import i18n from '../i18n';
 import { authAPI } from '../utils/api';
 import axios from 'axios';
 
@@ -29,6 +30,17 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  // Sync i18next language with current user's preference
+  useEffect(() => {
+    if (currentUser?.preferred_language) {
+      const langMap = { 'English': 'en', 'French': 'fr', 'en': 'en', 'fr': 'fr' };
+      const lang = langMap[currentUser.preferred_language] || 'en';
+      if (i18n.language !== lang) {
+        i18n.changeLanguage(lang);
+      }
+    }
+  }, [currentUser?.preferred_language]);
+
   // Fetch the user profile
   const fetchUserProfile = async () => {
     try {
@@ -36,6 +48,7 @@ export const AuthProvider = ({ children }) => {
       const response = await authAPI.getProfile();
       const user = response.data;
       setCurrentUser(user);
+
       // Auto-set country from profile
       if (user.country_id) {
         const country = { id: user.country_id, name: user.country_name || '' };
@@ -90,8 +103,8 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     try {
       setLoading(true);
-      await authAPI.register(userData);
-      return { success: true };
+      const res = await authAPI.register(userData);
+      return { success: true, data: res.data };
     } catch (err) {
       console.error('Registration error:', err);
       setError(err.response?.data?.detail || 'Failed to register. Please try again.');
@@ -172,4 +185,4 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-export default AuthContext; 
+export default AuthContext;
