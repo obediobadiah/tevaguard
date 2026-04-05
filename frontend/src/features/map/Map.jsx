@@ -351,15 +351,15 @@ const Map = () => {
         if (alerts.length > 0) setIsRefreshing(true);
         else setLoading(true);
 
-        const params = { limit: 200 };
-        // Pass user's country automatically
-        if (userCountry?.id) params.country_id = userCountry.id;
+        // Pass user's country automatically, but admins can see all alerts
+        const params = isAdmin ? {} : { limit: 200 };
+        if (userCountry?.id && !isAdmin) params.country_id = userCountry.id;
 
         // Fetch alerts, internal protected areas
         const [alertsResponse, geoJSONResponse, provincesListResponse] = await Promise.all([
           alertAPI.getAlerts(params),
-          protectedAreaAPI.getGeoJSON({ country_id: userCountry?.id }),
-          geographyAPI.getProvinces(userCountry?.id)
+          protectedAreaAPI.getGeoJSON(isAdmin ? {} : { country_id: userCountry?.id }),
+          geographyAPI.getProvinces(isAdmin ? null : userCountry?.id)
         ]);
 
         // If user has a country, try to find it in the global list to get its coords and ISO code
@@ -500,7 +500,7 @@ const Map = () => {
       case 'fire': return <MdLocalFireDepartment className="text-error" />;
       case 'deforestation': return <MdOutlineForest className="text-warning" />;
       case 'pollution': return <MdWater className="text-info" />;
-      case 'fishing':
+      case 'fishing': return <MdWater className="text-info" />;
       case 'inland_fishing_risk': return <MdSailing className="text-sky-500" />;
       case 'mining': return <MdConstruction className="text-secondary" />;
       default: return <MdWarning className="text-primary" />;
@@ -512,7 +512,7 @@ const Map = () => {
       case 'fire': return 'bg-error';
       case 'deforestation': return 'bg-warning';
       case 'pollution': return 'bg-info';
-      case 'fishing':
+      case 'fishing': return 'bg-infol';
       case 'inland_fishing_risk': return 'bg-sky-500';
       case 'mining': return 'bg-secondary';
       default: return 'bg-primary';
@@ -554,6 +554,8 @@ const Map = () => {
         shapeHtml = `<path d="M10 2 L18 6 L18 14 L10 18 L2 14 L2 6 Z" fill="${color}" stroke="white" stroke-width="2" />`;
         break;
       case 'fishing':
+        shapeHtml = `<path d="M10 2 L18 10 C18 16 14 18 10 18 C6 18 2 16 2 10 Z" fill="${color}" stroke="white" stroke-width="2" />`;
+        break;
       case 'inland_fishing_risk':
         shapeHtml = `<path d="M10 2 L18 10 C18 16 14 18 10 18 C6 18 2 16 2 10 Z" fill="${color}" stroke="white" stroke-width="2" />`;
         break;
@@ -788,6 +790,7 @@ const Map = () => {
                           <option value="pollution">{t('alerts_page.types.pollution', 'Pollution')}</option>
                           <option value="mining">{t('alerts_page.types.mining', 'Illegal Mining')}</option>
                           <option value="inland_fishing_risk">{t('alerts_page.types.inland_fishing_risk', 'Illegal Fishing')}</option>
+                          <option value="fishing">{t('alerts_page.types.coastal_fishing', 'Coastal Fishing')}</option>
                         </select>
                       </div>
 
@@ -1011,18 +1014,18 @@ const Map = () => {
                   }
 
                   // Check all possible property names for province name
-                  const featureName = feature.properties.shapeName || 
-                                    feature.properties.ADM1_EN || 
-                                    feature.properties.name || 
-                                    feature.properties.PROVINCE || 
-                                    feature.properties.PROVINCE_NAME || 
-                                    feature.properties.adm1name || 
-                                    feature.properties.province_name || 
-                                    '';
-                  
+                  const featureName = feature.properties.shapeName ||
+                    feature.properties.ADM1_EN ||
+                    feature.properties.name ||
+                    feature.properties.PROVINCE ||
+                    feature.properties.PROVINCE_NAME ||
+                    feature.properties.adm1name ||
+                    feature.properties.province_name ||
+                    '';
+
                   const isSelected = featureName.toLowerCase() === provinceName.toLowerCase() ||
-                                    featureName.toLowerCase().includes(provinceName.toLowerCase()) ||
-                                    provinceName.toLowerCase().includes(featureName.toLowerCase());
+                    featureName.toLowerCase().includes(provinceName.toLowerCase()) ||
+                    provinceName.toLowerCase().includes(featureName.toLowerCase());
 
                   return {
                     color: isSelected ? '#2563eb' : 'rgba(255, 255, 255, 0.2)',
@@ -1072,20 +1075,20 @@ const Map = () => {
                 data={provincesGeoJSON.features.filter(f => {
                   const provinceName = filterProvince;
                   if (!provinceName || provinceName === 'all') return false;
-                  
+
                   // Check all possible property names for province name
-                  const featureName = f.properties.shapeName || 
-                                    f.properties.ADM1_EN || 
-                                    f.properties.name || 
-                                    f.properties.PROVINCE || 
-                                    f.properties.PROVINCE_NAME || 
-                                    f.properties.adm1name || 
-                                    f.properties.province_name || 
-                                    '';
-                  
+                  const featureName = f.properties.shapeName ||
+                    f.properties.ADM1_EN ||
+                    f.properties.name ||
+                    f.properties.PROVINCE ||
+                    f.properties.PROVINCE_NAME ||
+                    f.properties.adm1name ||
+                    f.properties.province_name ||
+                    '';
+
                   return featureName.toLowerCase() === provinceName.toLowerCase() ||
-                         featureName.toLowerCase().includes(provinceName.toLowerCase()) ||
-                         provinceName.toLowerCase().includes(featureName.toLowerCase());
+                    featureName.toLowerCase().includes(provinceName.toLowerCase()) ||
+                    provinceName.toLowerCase().includes(featureName.toLowerCase());
                 })}
                 style={{
                   fillColor: '#2563eb',

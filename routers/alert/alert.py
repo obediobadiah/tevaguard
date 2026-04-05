@@ -30,7 +30,7 @@ router = APIRouter(
 @router.get("/", response_model=List[Alert])
 async def get_alerts(
     skip: int = 0,
-    limit: int = 100,
+    limit: int = 100000,
     type: Optional[str] = None,
     severity: Optional[str] = None,
     status: Optional[str] = None,

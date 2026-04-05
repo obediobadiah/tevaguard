@@ -93,11 +93,12 @@ const Alerts = () => {
     const fetchAlerts = async () => {
       try {
         setLoading(true);
-        const params = { limit: 200 };
         // Pass user's country automatically to scope the theater, but allow URL override
+        // Admins can see all alerts unless they explicitly filter by country
+        const params = {};
         if (filterCountryId) {
           params.country_id = filterCountryId;
-        } else if (userCountry?.id) {
+        } else if (userCountry?.id && currentUser?.role !== 'admin') {
           params.country_id = userCountry.id;
         }
         const [alertsResponse, areasResponse] = await Promise.all([

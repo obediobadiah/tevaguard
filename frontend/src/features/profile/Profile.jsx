@@ -143,7 +143,7 @@ const Profile = () => {
     setIsSwitchingCountry(true);
     const result = await switchCountry(chosen.id, chosen.name);
     if (result.success) {
-      showToast(`${t('profile_page.base_country_changed', 'Base country changed to')} ${chosen.name}.`, 'success');
+      showToast(`${t('profile_page.base_country_changed', 'Base country changed to')} ${getTranslated(chosen.name)}.`, 'success');
       setSelectedCountryId('');
     } else {
       showToast(result.error || t('profile_page.base_country_error', 'Failed to switch country.'), 'error');

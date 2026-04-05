@@ -105,7 +105,7 @@ const Topbar = ({ onLogout }) => {
         </div>
         <div className="flex flex-col">
           <h2 className="text-sm lg:text-xl font-black font-display tracking-tight m-0 text-foreground">
-            Nature <span className="text-primary">Status</span>
+            {t('alerts.system_status_main')} <span className="text-primary">{t('alerts.system_status_sub')}</span>
           </h2>
           <p className="text-[8px] lg:text-xs font-black uppercase tracking-widest text-muted-foreground opacity-70 m-0">
             {dateStr}
