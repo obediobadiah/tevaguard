@@ -5,6 +5,21 @@
 /* Custom styles */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
 
+/* Province Highlighting Styles */
+.selected-province-highlight {
+  filter: drop-shadow(0 0 8px rgba(37, 99, 235, 0.6));
+  animation: provincePulse 2s ease-in-out infinite;
+}
+
+@keyframes provincePulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 8px rgba(37, 99, 235, 0.6));
+  }
+  50% {
+    filter: drop-shadow(0 0 12px rgba(37, 99, 235, 0.8));
+  }
+}
+
 :root {
   /* Official TevaGuard Palette */
   --primary: #528540;

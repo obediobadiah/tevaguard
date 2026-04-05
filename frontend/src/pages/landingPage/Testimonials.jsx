@@ -1,42 +1,44 @@
 import React, { useState, useEffect } from 'react';
 import { MdStar, MdArrowBack, MdArrowForward } from 'react-icons/md';
-
-const testimonials = [
-  {
-    id: 1,
-    name: "Dr. Sarah Chen",
-    role: "Marine Biologist, Ocean Conservation Institute",
-    image: "https://randomuser.me/api/portraits/women/32.jpg",
-    quote: "TevaGuard has revolutionized how we monitor coral reef health. The real-time alerts have helped us respond to bleaching events faster than ever before.",
-    rating: 5
-  },
-  {
-    id: 2,
-    name: "Carlos Rodriguez",
-    role: "Park Ranger, Amazon Protection Force",
-    image: "https://randomuser.me/api/portraits/men/45.jpg",
-    quote: "With TevaGuard's satellite monitoring, we've intercepted illegal logging operations that would have gone unnoticed. An essential tool for forest protection.",
-    rating: 5
-  },
-  {
-    id: 3,
-    name: "Emma Thompson",
-    role: "Climate Scientist, Global Research Institute",
-    image: "https://randomuser.me/api/portraits/women/22.jpg",
-    quote: "The data integration capabilities of TevaGuard provide unprecedented insights into ecosystem changes. It's become central to our climate impact studies.",
-    rating: 5
-  },
-  {
-    id: 4,
-    name: "Daniel Okafor",
-    role: "Community Leader, African Wildlife Foundation",
-    image: "https://randomuser.me/api/portraits/men/67.jpg",
-    quote: "Our community has successfully protected endangered species using TevaGuard's reporting tools. The platform bridges technology and grassroots conservation efforts.",
-    rating: 4
-  }
-];
+import { useTranslation } from 'react-i18next';
 
 const Testimonials = () => {
+  const { t } = useTranslation();
+
+  const testimonials = [
+    {
+      id: 1,
+      name: t('landing.testimonial1_name'),
+      role: t('landing.testimonial1_role'),
+      image: "https://randomuser.me/api/portraits/women/32.jpg",
+      quote: t('landing.testimonial1_quote'),
+      rating: 5
+    },
+    {
+      id: 2,
+      name: t('landing.testimonial2_name'),
+      role: t('landing.testimonial2_role'),
+      image: "https://randomuser.me/api/portraits/men/45.jpg",
+      quote: t('landing.testimonial2_quote'),
+      rating: 5
+    },
+    {
+      id: 3,
+      name: t('landing.testimonial3_name'),
+      role: t('landing.testimonial3_role'),
+      image: "https://randomuser.me/api/portraits/women/22.jpg",
+      quote: t('landing.testimonial3_quote'),
+      rating: 5
+    },
+    {
+      id: 4,
+      name: t('landing.testimonial4_name'),
+      role: t('landing.testimonial4_role'),
+      image: "https://randomuser.me/api/portraits/men/67.jpg",
+      quote: t('landing.testimonial4_quote'),
+      rating: 4
+    }
+  ];
   const [activeIndex, setActiveIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -80,11 +82,11 @@ const Testimonials = () => {
         <div className="text-center mb-32 animate-on-scroll">
           <div className="flex items-center justify-center gap-3 mb-6 opacity-60">
             <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Success Stories</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">{t('landing.testimonials_badge')}</span>
           </div>
-          <h2 className="text-5xl md:text-8xl font-black mb-8 text-foreground font-display tracking-tight uppercase leading-none">What <span className="text-primary italic">People Say</span></h2>
+          <h2 className="text-5xl md:text-8xl font-black mb-8 text-foreground font-display tracking-tight uppercase leading-none">{t('landing.testimonials_title_line1')} <span className="text-primary italic">{t('landing.testimonials_title_line2')}</span></h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed italic opacity-70">
-            Hear real stories from conservation experts around the world.
+            {t('landing.testimonials_subtitle')}
           </p>
         </div>
 

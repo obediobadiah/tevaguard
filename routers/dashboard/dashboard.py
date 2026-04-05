@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_, and_
 from typing import List, Dict, Any, Optional
+import json
 from datetime import datetime, timedelta
 
 from db.database import get_db
@@ -10,6 +11,66 @@ from models.alert.alert import Alert as AlertModel
 from models.report.report import Report as ReportModel
 from models.user.user import User as UserModel
 from services.auth import get_current_active_user
+
+def get_translated_text(text_field, alert_type="", title=""):
+    """Helper function to create properly translated activity descriptions"""
+    try:
+        # Check if the field is already JSON
+        if isinstance(text_field, str) and text_field.startswith('{'):
+            parsed = json.loads(text_field)
+            if isinstance(parsed, dict):
+                en_text = parsed.get('en', '')
+                fr_text = parsed.get('fr', en_text)
+            else:
+                en_text = fr_text = str(text_field)
+        else:
+            en_text = fr_text = str(text_field)
+        
+        # Translate alert types
+        alert_type_translations = {
+            'fire': {'en': 'fire', 'fr': 'feu'},
+            'deforestation': {'en': 'deforestation', 'fr': 'déforestation'},
+            'pollution': {'en': 'pollution', 'fr': 'pollution'},
+            'mining': {'en': 'mining', 'fr': 'exploitation minière'},
+            'fishing': {'en': 'fishing', 'fr': 'pêche'},
+            'inland_fishing_risk': {'en': 'inland fishing risk', 'fr': 'risque de pêche intérieure'},
+            'coastal_fishing': {'en': 'coastal fishing', 'fr': 'pêche côtière'},
+            'poaching': {'en': 'poaching', 'fr': 'braconnage'},
+        }
+        
+        # Translate report types
+        title_translations = {
+            'area_analysis': {'en': 'area analysis', 'fr': 'analyse des zones'},
+            'risk_analysis': {'en': 'risk analysis', 'fr': 'analyse des risques'},
+            'incident_report': {'en': 'incident report', 'fr': 'rapport d\'incident'},
+            'wildlife_sighting': {'en': 'wildlife sighting', 'fr': 'observation de faune'},
+        }
+        
+        # Get translated alert type
+        translated_alert_type = alert_type_translations.get(alert_type, {}).get('fr', alert_type) if alert_type else ""
+        translated_title = title_translations.get(title, {}).get('fr', title) if title else ""
+        
+        # Build the complete message
+        if alert_type:
+            en_alert = alert_type_translations.get(alert_type, {}).get('en', alert_type)
+            en_msg = f"New {en_alert} alert detected in {en_text}"
+            fr_msg = f"Nouvelle alerte de {translated_alert_type} détectée dans {fr_text}"
+        elif title:
+            en_title = title_translations.get(title, {}).get('en', title)
+            en_msg = f"Submitted a new {en_title}: {en_text}"
+            fr_msg = f"Soumis un nouveau {translated_title}: {fr_text}"
+        else:
+            en_title = title_translations.get(title, {}).get('en', title) if title else title
+            en_msg = f"New {en_title} report generated: {en_text}"
+            fr_msg = f"Nouveau {translated_title} rapport généré: {fr_text}"
+            
+        return json.dumps({"en": en_msg, "fr": fr_msg})
+    except Exception:
+        # Fallback to simple string
+        return json.dumps({
+            "en": f"New {alert_type or title} alert detected in {text_field}",
+            "fr": f"Nouvelle alerte de {alert_type or title} détectée dans {text_field}"
+        })
 
 router = APIRouter(
     prefix="/api/dashboard",
@@ -190,7 +251,7 @@ async def get_dashboard_summary(
                     "id": f"alert_{alert.id}",
                     "type": "alert",
                     "object_type": "alert",
-                    "description": f"New {alert.type} alert detected in {alert.location_name}",
+                    "description": get_translated_text(alert.location_name, alert_type=alert.type),
                     "timestamp": alert.created_at.isoformat()
                     if alert.created_at
                     else None,
@@ -221,7 +282,7 @@ async def get_dashboard_summary(
                     "type": "user",
                     "object_type": "report",
                     "user": user_name,
-                    "description": f"Submitted a new {report.report_type.replace('_', ' ')}: {report.title}",
+                    "description": get_translated_text(report.title, title=report.report_type.replace('_', ' ')),
                     "timestamp": report.created_at.isoformat()
                     if report.created_at
                     else None,
@@ -324,7 +385,7 @@ async def get_all_activities(
                     "id": f"alert_{alert.id}",
                     "type": "alert",
                     "object_type": "alert",
-                    "description": f"New {alert.type} alert detected in {alert.location_name}",
+                    "description": get_translated_text(alert.location_name, alert_type=alert.type),
                     "timestamp": alert.created_at.isoformat()
                     if alert.created_at
                     else None,
@@ -354,7 +415,7 @@ async def get_all_activities(
                     "id": f"report_{report.id}",
                     "type": "report",
                     "object_type": "report",
-                    "description": f"New {report.report_type} report generated: {report.title}",
+                    "description": get_translated_text(report.title, title=report.report_type),
                     "timestamp": report.created_at.isoformat()
                     if report.created_at
                     else None,

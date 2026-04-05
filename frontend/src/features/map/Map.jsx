@@ -659,18 +659,18 @@ const Map = () => {
                   onChange={(e) => {
                     setFilterProvince(e.target.value);
                     if (e.target.value !== 'all') {
-                      const prov = availableProvinces.find(p => p.name === e.target.value);
+                      const prov = availableProvinces.find(p => getTranslated(p.name) === e.target.value);
                       if (prov) {
                         setSelectedProvinceObj(prov);
 
-                        // Fit to area: Try to find GeoJSON for this province to fit bounds
+                        // Fit to area: Try to find GeoJSON for the selected to fit bounds
                         if (provincesGeoJSON) {
                           const feature = provincesGeoJSON.features.find(f =>
-                          (f.properties?.shapeName?.toLowerCase() === prov.name.toLowerCase() ||
-                            f.properties?.ADM1_EN?.toLowerCase() === prov.name.toLowerCase() ||
-                            f.properties?.name?.toLowerCase() === prov.name.toLowerCase() ||
-                            f.properties?.PROVINCE?.toLowerCase() === prov.name.toLowerCase() ||
-                            f.properties?.PROVINCE_NAME?.toLowerCase() === prov.name.toLowerCase())
+                          (f.properties?.shapeName?.toLowerCase() === getTranslated(prov.name).toLowerCase() ||
+                            f.properties?.ADM1_EN?.toLowerCase() === getTranslated(prov.name).toLowerCase() ||
+                            f.properties?.name?.toLowerCase() === getTranslated(prov.name).toLowerCase() ||
+                            f.properties?.PROVINCE?.toLowerCase() === getTranslated(prov.name).toLowerCase() ||
+                            f.properties?.PROVINCE_NAME?.toLowerCase() === getTranslated(prov.name).toLowerCase())
                           );
 
                           if (feature && mapRef.current) {
@@ -998,19 +998,38 @@ const Map = () => {
               <GeoJSON
                 data={provincesGeoJSON}
                 style={(feature) => {
-                  const isSelected = filterProvince && filterProvince !== 'all' &&
-                    (feature.properties.shapeName?.toLowerCase() === filterProvince.toLowerCase() ||
-                      feature.properties.ADM1_EN?.toLowerCase() === filterProvince.toLowerCase() ||
-                      feature.properties.name?.toLowerCase() === filterProvince.toLowerCase() ||
-                      feature.properties.PROVINCE?.toLowerCase() === filterProvince.toLowerCase() ||
-                      feature.properties.PROVINCE_NAME?.toLowerCase() === filterProvince.toLowerCase());
+                  // Enhanced matching with multiple fallback checks
+                  const provinceName = filterProvince;
+                  if (!provinceName || provinceName === 'all') {
+                    return {
+                      color: 'rgba(255, 255, 255, 0.2)',
+                      weight: 1,
+                      fillColor: 'transparent',
+                      fillOpacity: 0,
+                      dashArray: '5, 5'
+                    };
+                  }
+
+                  // Check all possible property names for province name
+                  const featureName = feature.properties.shapeName || 
+                                    feature.properties.ADM1_EN || 
+                                    feature.properties.name || 
+                                    feature.properties.PROVINCE || 
+                                    feature.properties.PROVINCE_NAME || 
+                                    feature.properties.adm1name || 
+                                    feature.properties.province_name || 
+                                    '';
+                  
+                  const isSelected = featureName.toLowerCase() === provinceName.toLowerCase() ||
+                                    featureName.toLowerCase().includes(provinceName.toLowerCase()) ||
+                                    provinceName.toLowerCase().includes(featureName.toLowerCase());
 
                   return {
-                    color: isSelected ? '#3b82f6' : 'rgba(255, 255, 255, 0.1)',
-                    weight: isSelected ? 3 : 1,
+                    color: isSelected ? '#2563eb' : 'rgba(255, 255, 255, 0.2)',
+                    weight: isSelected ? 4 : 1,
                     fillColor: isSelected ? '#3b82f6' : 'transparent',
                     fillOpacity: isSelected ? 0.3 : 0,
-                    className: isSelected ? 'province-highlight' : ''
+                    dashArray: isSelected ? '' : '5, 5'
                   };
                 }}
               />
@@ -1050,19 +1069,32 @@ const Map = () => {
             {filterProvince !== 'all' && provincesGeoJSON && (
               <GeoJSON
                 key={`province-highlight-${filterProvince}`}
-                data={provincesGeoJSON.features.filter(f =>
-                (f.properties?.shapeName?.toLowerCase() === filterProvince.toLowerCase() ||
-                  f.properties?.ADM1_EN?.toLowerCase() === filterProvince.toLowerCase() ||
-                  f.properties?.name?.toLowerCase() === filterProvince.toLowerCase() ||
-                  f.properties?.PROVINCE?.toLowerCase().includes(filterProvince.toLowerCase()))
-                )}
+                data={provincesGeoJSON.features.filter(f => {
+                  const provinceName = filterProvince;
+                  if (!provinceName || provinceName === 'all') return false;
+                  
+                  // Check all possible property names for province name
+                  const featureName = f.properties.shapeName || 
+                                    f.properties.ADM1_EN || 
+                                    f.properties.name || 
+                                    f.properties.PROVINCE || 
+                                    f.properties.PROVINCE_NAME || 
+                                    f.properties.adm1name || 
+                                    f.properties.province_name || 
+                                    '';
+                  
+                  return featureName.toLowerCase() === provinceName.toLowerCase() ||
+                         featureName.toLowerCase().includes(provinceName.toLowerCase()) ||
+                         provinceName.toLowerCase().includes(featureName.toLowerCase());
+                })}
                 style={{
-                  fillColor: '#3b82f6',
-                  weight: 4,
+                  fillColor: '#2563eb',
+                  weight: 6,
                   opacity: 1,
-                  color: '#2563eb', // Solid Deep Blue
-                  fillOpacity: 0.35,
-                  dashArray: '' // Ensure solid line as requested
+                  color: '#1d4ed8', // Darker blue for border
+                  fillOpacity: 0.4,
+                  dashArray: '', // Solid line
+                  className: 'selected-province-highlight'
                 }}
               />
             )}

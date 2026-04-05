@@ -35,6 +35,7 @@ from models.alert.alert import Alert
 from models.ecosystem.protected_area import ProtectedArea
 from models.report.report import Report
 from models.geography import Country, Province, FishingZone, MiningZone, PollutionZone
+from models.education.story import EducationStory
 
 # Import routers
 from routers.auth.auth import router as auth_router
@@ -45,6 +46,7 @@ from routers.map.map import router as map_router
 from routers.report.report import router as report_router
 from routers.dashboard.dashboard import router as dashboard_router
 from routers.geography import router as geography_router
+from routers.education.education import router as education_router
 
 # Import scheduler
 # from utils.scheduler import init_scheduler, stop_scheduler, get_scheduled_jobs
@@ -124,6 +126,7 @@ app.include_router(map_router)
 app.include_router(report_router)
 app.include_router(dashboard_router)
 app.include_router(geography_router)
+app.include_router(education_router)
 
 # Health check endpoint
 @app.get("/api/health")

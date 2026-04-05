@@ -10,7 +10,8 @@ import {
   MdOutlineSettings,
   MdHelpOutline,
   MdOutlineShield,
-  MdPublic
+  MdPublic,
+  MdOutlineSchool
 } from 'react-icons/md';
 
 import { useTranslation } from 'react-i18next';
@@ -33,6 +34,7 @@ const Sidebar = ({ currentPath }) => {
   const secondaryNav = [
     { path: '/admin/users', icon: <MdOutlineShield />, label: t('common.profile'), roles: ['admin'] },
     { path: '/admin/countries', icon: <MdPublic />, label: t('common.country'), roles: ['admin'] },
+    { path: '/admin/education', icon: <MdOutlineSchool />, label: t('education.manage_nav', 'Education'), roles: ['admin'] },
     { path: '/education', icon: <MdMenuBook />, label: t('common.welcome'), roles: ['admin', 'investigator', 'observer'] },
   ];
 

@@ -2,41 +2,43 @@ import React from 'react';
 import {
   MdChevronRight,
 } from 'react-icons/md';
-
-const partners = [
-  {
-    id: 1,
-    name: "World Wildlife Fund",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/WWF_logo.svg/150px-WWF_logo.svg.png",
-  },
-  {
-    id: 2,
-    name: "Conservation International",
-    logo: "https://www.conservation.org/content/style-assets/images/ci-logo-horizontal.png",
-  },
-  {
-    id: 3,
-    name: "The Nature Conservancy",
-    logo: "https://www.nature.org/content/dam/tnc/nature/en/logos/tnc-logo.svg",
-  },
-  {
-    id: 4,
-    name: "Rainforest Alliance",
-    logo: "https://www.rainforest-alliance.org/wp-content/uploads/2021/06/rainforest-alliance-logo-header.svg",
-  },
-  {
-    id: 5,
-    name: "Greenpeace",
-    logo: "https://www.greenpeace.org/static/planet4-international-stateless/2019/07/GP-logo-2019-851x1024.png",
-  },
-  {
-    id: 6,
-    name: "Ocean Conservancy",
-    logo: "https://oceanconservancy.org/wp-content/uploads/2016/11/OceanConservancy_BLogo_Design.png",
-  }
-];
+import { useTranslation } from 'react-i18next';
 
 const Partners = () => {
+  const { t } = useTranslation();
+
+  const partners = [
+    {
+      id: 1,
+      name: t('landing.partner1_name'),
+      logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/WWF_logo.svg/150px-WWF_logo.svg.png",
+    },
+    {
+      id: 2,
+      name: t('landing.partner2_name'),
+      logo: "https://www.conservation.org/content/style-assets/images/ci-logo-horizontal.png",
+    },
+    {
+      id: 3,
+      name: t('landing.partner3_name'),
+      logo: "https://www.nature.org/content/dam/tnc/nature/en/logos/tnc-logo.svg",
+    },
+    {
+      id: 4,
+      name: t('landing.partner4_name'),
+      logo: "https://www.rainforest-alliance.org/wp-content/uploads/2021/06/rainforest-alliance-logo-header.svg",
+    },
+    {
+      id: 5,
+      name: t('landing.partner5_name'),
+      logo: "https://www.greenpeace.org/static/planet4-international-stateless/2019/07/GP-logo-2019-851x1024.png",
+    },
+    {
+      id: 6,
+      name: t('landing.partner6_name'),
+      logo: "https://oceanconservancy.org/wp-content/uploads/2016/11/OceanConservancy_BLogo_Design.png",
+    }
+  ];
   return (
     <section className="py-48 px-[8%] relative bg-white overflow-hidden">
       {/* Background decoration */}
@@ -46,11 +48,11 @@ const Partners = () => {
         <div className="text-center mb-32 animate-on-scroll">
           <div className="flex items-center justify-center gap-3 mb-6 opacity-60">
             <div className="w-1.5 h-4 bg-primary rounded-full"></div>
-            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">Our Partners</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground italic">{t('landing.partners_badge')}</span>
           </div>
-          <h2 className="text-5xl md:text-8xl font-black mb-8 text-foreground font-display tracking-tight uppercase leading-none">Working With <span className="text-primary italic">Leaders</span></h2>
+          <h2 className="text-5xl md:text-8xl font-black mb-8 text-foreground font-display tracking-tight uppercase leading-none">{t('landing.partners_title_line1')} <span className="text-primary italic">{t('landing.partners_title_line2')}</span></h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed italic opacity-70">
-            TevaGuard works with the world's best conservation organizations to protect nature worldwide.
+            {t('landing.partners_subtitle')}
           </p>
         </div>
 
@@ -72,10 +74,10 @@ const Partners = () => {
 
         <div className="mt-32 text-center animate-on-scroll">
           <button className="px-10 py-5 rounded-2xl bg-slate-900 text-white hover:bg-primary transition-all shadow-2xl active:scale-95 text-[11px] font-black uppercase tracking-[0.3em] flex items-center gap-3 mx-auto">
-            Become a Nexus Partner
+            {t('landing.partners_button')}
             <MdChevronRight className="text-xl" />
           </button>
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-8 opacity-40 italic">System Interoperability Priority: Alpha</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-8 opacity-40 italic">{t('landing.partners_priority')}</p>
         </div>
       </div>
     </section>

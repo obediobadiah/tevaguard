@@ -64,7 +64,7 @@ const CountryManagement = () => {
       const response = await geographyAPI.getCountries(false);
       setCountries(response.data);
     } catch (err) {
-      showToast('error', 'Failed to load countries.');
+      showToast('error', t('admin.countries.load_failed', 'Failed to load countries.'));
     } finally {
       setLoading(false);
     }
@@ -217,25 +217,25 @@ const CountryManagement = () => {
                     <div className="flex justify-end gap-2">
                       <button 
                         onClick={() => navigate(`/alerts?country_id=${country.id}`)}
-                        className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-error hover:bg-error/10 hover:text-error transition-all active:scale-90" title="View Country Alerts"
+                        className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-error hover:bg-error/10 hover:text-error transition-all active:scale-90" title={t('admin.countries.view_alerts', 'View Country Alerts')}
                       >
                         <MdNotificationsActive />
                       </button>
                       <button 
                         onClick={() => navigate(`/reports?country_id=${country.id}`)}
-                        className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-primary hover:bg-primary/10 hover:text-primary transition-all active:scale-90" title="View Country Reports"
+                        className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-primary hover:bg-primary/10 hover:text-primary transition-all active:scale-90" title={t('admin.countries.view_reports', 'View Country Reports')}
                       >
                         <MdAnalytics />
                       </button>
                       <button 
                         onClick={() => openEditModal(country)}
-                        className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-muted-foreground hover:bg-primary/10 hover:text-primary transition-all active:scale-90" title="Edit Properties"
+                        className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-muted-foreground hover:bg-primary/10 hover:text-primary transition-all active:scale-90" title={t('admin.countries.edit_properties', 'Edit Properties')}
                       >
                         <MdEdit />
                       </button>
                       <button 
                         onClick={() => handleDelete(country)}
-                        className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-muted-foreground hover:bg-error/10 hover:text-error transition-all active:scale-90" title="Deactivate Country"
+                        className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-muted-foreground hover:bg-error/10 hover:text-error transition-all active:scale-90" title={t('admin.countries.deactivate_country', 'Deactivate Country')}
                       >
                         <MdDelete />
                       </button>

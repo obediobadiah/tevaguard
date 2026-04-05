@@ -17,6 +17,9 @@ import Alerts from './features/alerts/Alerts.jsx';
 import DeclareAlert from './features/alerts/DeclareAlert.jsx';
 import AlertDetails from './features/alerts/AlertDetails.jsx';
 import Education from './features/education/Education.jsx';
+import StoryDetail from './features/education/StoryDetail.jsx';
+import StoryForm from './features/education/StoryForm.jsx';
+import EducationManagement from './pages/admin/EducationManagement.jsx';
 import Profile from './features/profile/Profile.jsx';
 import UserManagement from './pages/admin/UserManagement.jsx';
 import UserDetail from './pages/admin/UserDetail.jsx';
@@ -189,6 +192,46 @@ function AppRoutes() {
               <Education />
             </DashboardLayout>
           </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/education/story/:id"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <StoryDetail />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/education"
+        element={
+          <AdminRoute>
+            <DashboardLayout>
+              <EducationManagement />
+            </DashboardLayout>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/education/new"
+        element={
+          <AdminRoute>
+            <DashboardLayout>
+              <StoryForm />
+            </DashboardLayout>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/education/edit/:id"
+        element={
+          <AdminRoute>
+            <DashboardLayout>
+              <StoryForm />
+            </DashboardLayout>
+          </AdminRoute>
         }
       />
 

@@ -26,26 +26,28 @@ const ActivityFeed = ({ initialActivities }) => {
 
   const translateDescription = (description) => {
     if (!description) return '';
-    let parsedDescription = description;
+    const lang = i18n.language || 'en';
+    
+    // If it's already a JSON string, parse and return the appropriate language
     if (typeof description === 'string' && description.startsWith('{')) {
       try {
         const parsed = JSON.parse(description);
-        parsedDescription = parsed[lang] || parsed['en'] || Object.values(parsed)[0] || description;
+        if (typeof parsed === 'object') {
+          return parsed[lang] || parsed['en'] || Object.values(parsed)[0] || description;
+        }
       } catch (e) {
-        // Not JSON
+        // If parsing fails, return original
+        return description;
       }
-    } else if (typeof description === 'object') {
-      parsedDescription = description[lang] || description['en'] || Object.values(description)[0] || '';
     }
-
-    if (typeof parsedDescription !== 'string') return parsedDescription;
-
-    // Replace "inland_fishing_risk" → translated type label inline
-    return parsedDescription.replace(/([a-z_]+_risk|inland_fishing_risk|coastal_fishing|deforestation|poaching|fire|pollution|mining)/g, (match) => {
-      const key = `alerts_page.types.${match}`;
-      const translated = t(key);
-      return translated === key ? match.replace(/_/g, ' ') : translated;
-    });
+    
+    // If it's an object, return the appropriate language
+    if (typeof description === 'object') {
+      return description[lang] || description['en'] || Object.values(description)[0] || '';
+    }
+    
+    // For plain strings, return as-is
+    return description;
   };
 
   const getActivities = () => {

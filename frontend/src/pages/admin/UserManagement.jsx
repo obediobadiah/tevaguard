@@ -82,10 +82,10 @@ const UserManagement = () => {
       setIsDeleteModalOpen(false);
       setUserToDelete(null);
       fetchUsers();
-      showToast("User deleted successfully.", "success");
+      showToast(t('admin.users.user_deleted_success', 'User deleted successfully.'), "success");
     } catch (err) {
       console.error("Failed to delete");
-      showToast("Delete failed: Please try again later.", "error");
+      showToast(t('admin.users.delete_failed', 'Delete failed: Please try again later.'), "error");
     }
   };
 
@@ -310,14 +310,14 @@ const UserManagement = () => {
                       <button
                         onClick={(e) => { e.stopPropagation(); navigate(`/alerts?user_id=${user.id}`); }}
                         className="text-[10px] sm:text-xs font-bold font-display text-primary hover:text-primary-dark uppercase tracking-widest text-left transition-colors flex items-center gap-1"
-                        title="View alerts by this user"
+                        title={t('admin.users.view_alerts_by_user', 'View alerts by this user')}
                       >
                         {user.alert_count || 0} {t('common.alerts', 'Alerts')}
                       </button>
                       <button
                         onClick={(e) => { e.stopPropagation(); navigate(`/reports?user_id=${user.id}`); }}
                         className="text-[10px] sm:text-xs font-bold font-display text-secondary hover:text-secondary-dark uppercase tracking-widest text-left transition-colors flex items-center gap-1"
-                        title="View reports by this user"
+                        title={t('admin.users.view_reports_by_user', 'View reports by this user')}
                       >
                         {user.report_count || 0} {t('common.reports', 'Reports')}
                       </button>
@@ -343,7 +343,7 @@ const UserManagement = () => {
                       <button
                         onClick={() => handleDelete(user.id)}
                         className="w-10 h-10 rounded-xl bg-error/10 text-error flex items-center justify-center hover:bg-error hover:text-white transition-all shadow-sm active:scale-95"
-                        title="Delete User"
+                        title={t('admin.users.delete_user_action', 'Delete User')}
                       >
                         <MdDeleteForever className="text-xl" />
                       </button>

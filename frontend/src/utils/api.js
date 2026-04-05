@@ -110,4 +110,13 @@ export const dashboardAPI = {
   getActivities: () => api.get('/api/dashboard/activities'),
 };
 
+// Education APIs
+export const educationAPI = {
+  listStories: (params) => api.get('/api/education/stories', { params }),
+  getStory: (id) => api.get(`/api/education/stories/${id}`),
+  createStory: (data) => api.post('/api/education/stories', data),
+  updateStory: (id, data) => api.put(`/api/education/stories/${id}`, data),
+  deleteStory: (id) => api.delete(`/api/education/stories/${id}`),
+};
+
 export default api;

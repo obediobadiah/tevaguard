@@ -26,7 +26,7 @@ const ReportForm = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || 'en';
 
-          const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+  const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
     if (!val || val === 'null' || val === 'undefined') return '';
     if (typeof val === 'string') {
       if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
@@ -34,8 +34,8 @@ const ReportForm = () => {
         const parsed = JSON.parse(val);
         if (!parsed) return '';
         if (typeof parsed === 'object') {
-            const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
-            return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+          const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+          return (translated && translated.trim && translated.trim() !== '') ? translated : '';
         }
         return parsed;
       } catch (e) {
@@ -43,8 +43,8 @@ const ReportForm = () => {
       }
     }
     if (typeof val === 'object') {
-        const translated = val[langCode] || val['en'] || Object.values(val)[0];
-        return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+      const translated = val[langCode] || val['en'] || Object.values(val)[0];
+      return (translated && translated.trim && translated.trim() !== '') ? translated : '';
     }
     return val;
   };
@@ -109,7 +109,7 @@ const ReportForm = () => {
           const reportRes = await reportAPI.getReport(id);
           fetchedReport = reportRes.data;
           const paramsObj = fetchedReport.parameters || {};
-          
+
           setFormData({
             title: getTranslated(fetchedReport.title),
             description: getTranslated(fetchedReport.description),
