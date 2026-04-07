@@ -259,6 +259,148 @@ const Map = () => {
   const [selectedArea, setSelectedArea] = useState(null);
   const [mapType, setMapType] = useState('streets');
   const mapRef = useRef(null);
+  const mapContainerRef = useRef(null);
+
+  const handleDownloadMap = async () => {
+    try {
+      showToast('info', t('map_page.capturing_map', 'Capturing map...'));
+      const mapEl = mapContainerRef.current;
+      if (!mapEl) return;
+
+      // Get the tile pane and overlay containers from leaflet
+      const tilePanes = mapEl.querySelectorAll('.leaflet-tile-pane');
+      const overlayPanes = mapEl.querySelectorAll('.leaflet-overlay-pane, .leaflet-marker-pane, .leaflet-shadow-pane');
+
+      const rect = mapEl.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      const scale = 2;
+
+      // Create final output canvas
+      const finalCanvas = document.createElement('canvas');
+      finalCanvas.width = W * scale;
+      finalCanvas.height = H * scale;
+      const ctx = finalCanvas.getContext('2d');
+
+      // ---- Step 1: Draw tile images from the tile pane ----
+      const tileImgs = mapEl.querySelectorAll('.leaflet-tile-pane img.leaflet-tile');
+      const tilePromises = Array.from(tileImgs).map(img => new Promise(resolve => {
+        const tileRect = img.getBoundingClientRect();
+        const x = (tileRect.left - rect.left) * scale;
+        const y = (tileRect.top - rect.top) * scale;
+        const w = tileRect.width * scale;
+        const h = tileRect.height * scale;
+
+        const src = img.src;
+        if (!src) return resolve();
+
+        const tempImg = new Image();
+        tempImg.crossOrigin = 'anonymous';
+        tempImg.onload = () => { ctx.drawImage(tempImg, x, y, w, h); resolve(); };
+        tempImg.onerror = () => {
+          // Fallback: try without crossOrigin (Google tiles block CORS)
+          const img2 = new Image();
+          img2.onload = () => { try { ctx.drawImage(img2, x, y, w, h); } catch(e){} resolve(); };
+          img2.onerror = () => resolve();
+          img2.src = src;
+        };
+        tempImg.src = src;
+      }));
+
+      await Promise.all(tilePromises);
+
+      // ---- Step 2: Draw SVG overlays (province/country boundaries) ----
+      const svgs = mapEl.querySelectorAll('.leaflet-overlay-pane svg');
+      const svgPromises = Array.from(svgs).map(svg => new Promise(resolve => {
+        const svgRect = svg.getBoundingClientRect();
+        const x = (svgRect.left - rect.left) * scale;
+        const y = (svgRect.top - rect.top) * scale;
+        const w = svgRect.width * scale;
+        const h = svgRect.height * scale;
+
+        const svgData = new XMLSerializer().serializeToString(svg);
+        const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => { ctx.drawImage(img, x, y, w, h); URL.revokeObjectURL(url); resolve(); };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+        img.src = url;
+      }));
+
+      await Promise.all(svgPromises);
+
+      // ---- Step 3: Draw Leaflet marker div icons ----
+      const markers = mapEl.querySelectorAll('.leaflet-marker-pane .leaflet-marker-icon');
+      const markerPromises = Array.from(markers).map(marker => new Promise(resolve => {
+        const mRect = marker.getBoundingClientRect();
+        const x = (mRect.left - rect.left) * scale;
+        const y = (mRect.top - rect.top) * scale;
+        const w = mRect.width * scale;
+        const h = mRect.height * scale;
+
+        // Marker is typically an img or a div with SVG innerHTML
+        const img = marker.querySelector('img');
+        if (img) {
+          const tempImg = new Image();
+          tempImg.crossOrigin = 'anonymous';
+          tempImg.onload = () => { ctx.drawImage(tempImg, x, y, w, h); resolve(); };
+          tempImg.onerror = () => resolve();
+          tempImg.src = img.src;
+          return;
+        }
+        // SVG marker icon (custom divIcon with SVG)
+        const svgEl = marker.querySelector('svg');
+        if (svgEl) {
+          const svgData = new XMLSerializer().serializeToString(svgEl);
+          const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const tempImg = new Image();
+          tempImg.onload = () => { ctx.drawImage(tempImg, x, y, w, h); URL.revokeObjectURL(url); resolve(); };
+          tempImg.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+          tempImg.src = url;
+          return;
+        }
+        resolve();
+      }));
+
+      await Promise.all(markerPromises);
+
+      // ---- Step 4: Add TevaGuard watermark overlay ----
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(0, finalCanvas.height - 36 * scale, finalCanvas.width, 36 * scale);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${11 * scale}px "Segoe UI", Arial, sans-serif`;
+      ctx.letterSpacing = '0.1em';
+      ctx.fillText('TevaGuard Environmental Intelligence Platform', 16 * scale, finalCanvas.height - 14 * scale);
+      ctx.textAlign = 'right';
+      ctx.fillText(new Date().toLocaleDateString(), finalCanvas.width - 16 * scale, finalCanvas.height - 14 * scale);
+
+      const link = document.createElement('a');
+      link.download = `tevaguard-map-${Date.now()}.png`;
+      link.href = finalCanvas.toDataURL('image/png');
+      link.click();
+      showToast('success', t('map_page.download_success', 'Map downloaded successfully!'));
+    } catch (err) {
+      console.error('Map capture error:', err);
+      showToast('error', t('map_page.download_error', 'Failed to capture map. Please try again.'));
+    }
+  };
+
+  const handleShareMap = () => {
+    const url = window.location.href;
+    navigator.clipboard.writeText(url).then(() => {
+      showToast('success', t('map_page.link_copied', 'Map link copied to clipboard!'));
+    }).catch(() => {
+      // Fallback for browsers without clipboard API
+      const el = document.createElement('textarea');
+      el.value = url;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast('success', t('map_page.link_copied', 'Map link copied to clipboard!'));
+    });
+  };
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const dragStartPos = useRef({ x: 0, y: 0 });
@@ -519,14 +661,63 @@ const Map = () => {
     }
   };
 
-  const getSeverityColor = (severity) => {
-    switch (severity) {
-      case 'high': return 'bg-error';
-      case 'medium': return 'bg-warning';
-      case 'low': return 'bg-info';
-      default: return 'bg-muted-foreground';
-    }
+  // Color grouped by alert type (stays in the type's color family), shade varies by severity
+  const getTypeAndSeverityColor = (type, severity) => {
+    const typeColorMap = {
+      // Fire: Red family
+      fire: {
+        high: 'bg-red-600',
+        medium: 'bg-red-400',
+        low: 'bg-red-200',
+        default: 'bg-red-400'
+      },
+      // Deforestation: Green family
+      deforestation: {
+        high: 'bg-emerald-700',
+        medium: 'bg-emerald-500',
+        low: 'bg-emerald-300',
+        default: 'bg-emerald-500'
+      },
+      // Pollution: Teal/Cyan family
+      pollution: {
+        high: 'bg-cyan-700',
+        medium: 'bg-cyan-500',
+        low: 'bg-cyan-300',
+        default: 'bg-cyan-500'
+      },
+      // Fishing: Blue family
+      fishing: {
+        high: 'bg-blue-700',
+        medium: 'bg-blue-500',
+        low: 'bg-blue-300',
+        default: 'bg-blue-500'
+      },
+      // Inland fishing risk: Sky/Light-blue family
+      inland_fishing_risk: {
+        high: 'bg-sky-700',
+        medium: 'bg-sky-500',
+        low: 'bg-sky-300',
+        default: 'bg-sky-500'
+      },
+      // Mining: Amber/Orange family
+      mining: {
+        high: 'bg-amber-700',
+        medium: 'bg-amber-500',
+        low: 'bg-amber-300',
+        default: 'bg-amber-500'
+      },
+    };
+    const colorSet = typeColorMap[type] || {
+      high: 'bg-slate-600',
+      medium: 'bg-slate-400',
+      low: 'bg-slate-300',
+      default: 'bg-slate-400'
+    };
+    return colorSet[severity] || colorSet.default;
   };
+
+  // Keep getSeverityColor as alias for backward compat (now delegates to type+severity)
+  const getSeverityColor = (severity, type) => getTypeAndSeverityColor(type || 'fire', severity);
 
   const getStatusBadge = (status) => {
     const base = "px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full border";
@@ -544,26 +735,26 @@ const Map = () => {
     let shapeHtml = '';
     // SVG shapes for instant risk identification 
     switch (type) {
-      case 'fire':
-        shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
-        break;
-      case 'deforestation':
-        shapeHtml = `<path d="M10 2 L18 10 L10 18 L2 10 Z" fill="${color}" stroke="white" stroke-width="2" />`;
-        break;
-      case 'mining':
-        shapeHtml = `<path d="M10 2 L18 6 L18 14 L10 18 L2 14 L2 6 Z" fill="${color}" stroke="white" stroke-width="2" />`;
-        break;
-      case 'fishing':
-        shapeHtml = `<path d="M10 2 L18 10 C18 16 14 18 10 18 C6 18 2 16 2 10 Z" fill="${color}" stroke="white" stroke-width="2" />`;
-        break;
-      case 'inland_fishing_risk':
-        shapeHtml = `<path d="M10 2 L18 10 C18 16 14 18 10 18 C6 18 2 16 2 10 Z" fill="${color}" stroke="white" stroke-width="2" />`;
-        break;
-      case 'pollution':
-        shapeHtml = `<rect x="3" y="3" width="14" height="14" fill="${color}" stroke="white" stroke-width="2" />`;
-        break;
+      // case 'fire':
+      //   shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
+      //   break;
+      // case 'deforestation':
+      //   shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
+      //   break;
+      // case 'mining':
+      //   shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
+      //   break;
+      // case 'fishing':
+      //   shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
+      //   break;
+      // case 'inland_fishing_risk':
+      //   shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
+      //   break;
+      // case 'pollution':
+      //   shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
+      //   break;
       default:
-        shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
+        shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="1" />`;
     }
 
     return L.divIcon({
@@ -882,7 +1073,7 @@ const Map = () => {
                         <div className="flex items-start gap-3 lg:gap-4">
                           <div className={`w-10 h-10 lg:w-12 lg:h-12 rounded-2xl ${getAlertTypeColor(alert.type)} bg-opacity-10 flex items-center justify-center text-lg lg:text-xl flex-shrink-0 transition-transform group-hover:scale-110 shadow-sm`}>{getAlertTypeIcon(alert.type)}</div>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between mb-2"><h4 className="text-[11px] lg:text-xs font-black uppercase tracking-tight text-foreground truncate">{getTranslated(alert.region) || getTranslated(alert.location_name)}</h4><div className={`w-1.5 h-1.5 rounded-full ${getSeverityColor(alert.severity)}`}></div></div>
+                            <div className="flex items-center justify-between mb-2"><h4 className="text-[11px] lg:text-xs font-black uppercase tracking-tight text-foreground truncate">{getTranslated(alert.region) || getTranslated(alert.location_name)}</h4><div className={`w-1.5 h-1.5 rounded-full ${getTypeAndSeverityColor(alert.type, alert.severity)}`}></div></div>
                             <p className="text-[10px] lg:text-[11px] text-muted-foreground font-medium line-clamp-2 mb-3">"{getTranslated(alert.description)}"</p>
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 font-black">
                               <div className="flex items-center gap-1.5 text-[8px] lg:text-[9px] uppercase tracking-widest text-muted-foreground/60 leading-none">
@@ -947,9 +1138,9 @@ const Map = () => {
           </div>
           <div className="flex items-center gap-2 lg:gap-3 pointer-events-auto">
             <div className="flex glass p-1 lg:p-1.5 rounded-xl lg:rounded-2xl border-white/50 shadow-xl">
-              <button className="w-8 h-8 lg:w-10 lg:h-10 rounded-[0.5rem] lg:rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary"><MdDownload className="text-lg lg:text-xl" /></button>
-              <button className="w-8 h-8 lg:w-10 lg:h-10 rounded-[0.5rem] lg:rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary hidden md:flex"><MdOutlineShare className="text-lg lg:text-xl" /></button>
-              <button className="w-8 h-8 lg:w-10 lg:h-10 rounded-[0.5rem] lg:rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary"><MdOutlineSettings className="text-lg lg:text-xl" /></button>
+              <button onClick={handleDownloadMap} title={t('map_page.download_map', 'Download Map')} className="w-8 h-8 lg:w-10 lg:h-10 rounded-[0.5rem] lg:rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors active:scale-90"><MdDownload className="text-lg lg:text-xl" /></button>
+              <button onClick={handleShareMap} title={t('map_page.share_map', 'Copy Map Link')} className="w-8 h-8 lg:w-10 lg:h-10 rounded-[0.5rem] lg:rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary hidden md:flex transition-colors active:scale-90"><MdOutlineShare className="text-lg lg:text-xl" /></button>
+              {/* <button className="w-8 h-8 lg:w-10 lg:h-10 rounded-[0.5rem] lg:rounded-xl hover:bg-white/50 flex items-center justify-center text-muted-foreground hover:text-primary"><MdOutlineSettings className="text-lg lg:text-xl" /></button>
               {isAdmin && (
                 <button
                   onClick={() => {
@@ -960,12 +1151,12 @@ const Map = () => {
                   className="w-8 h-8 lg:w-10 lg:h-10 bg-primary/10 rounded-[0.5rem] lg:rounded-xl hover:bg-primary/20 flex items-center justify-center text-primary transition-colors" title="Create Sector Uplink">
                   <MdAdd className="text-lg lg:text-xl" />
                 </button>
-              )}
+              )} */}
             </div>
           </div>
         </div>
 
-        <div className="flex-1 relative h-full w-full">
+        <div className="flex-1 relative h-full w-full" ref={mapContainerRef}>
           <MapContainer
             center={activeCountry ? [activeCountry.latitude, activeCountry.longitude] : fallbackCenter}
             zoom={activeCountry ? 6 : 4}
@@ -1105,12 +1296,17 @@ const Map = () => {
             {selectedAlert && <SelectedPulse alert={selectedAlert} />}
 
             {filteredAlerts.map((alert) => {
-              const severityColors = {
-                high: '#ef4444',
-                medium: '#f59e0b',
-                low: '#3b82f6'
+              // Map icon color grouped by alert type, shaded by severity
+              const typeColorHexMap = {
+                fire: { high: '#dc2626', medium: '#f87171', low: '#fca5a5' },
+                deforestation: { high: '#047857', medium: '#10b981', low: '#6ee7b7' },
+                pollution: { high: '#0e7490', medium: '#06b6d4', low: '#67e8f9' },
+                fishing: { high: '#1d4ed8', medium: '#3b82f6', low: '#93c5fd' },
+                inland_fishing_risk: { high: '#0369a1', medium: '#0ea5e9', low: '#7dd3fc' },
+                mining: { high: '#b45309', medium: '#f59e0b', low: '#fcd34d' },
               };
-              const color = severityColors[alert.severity] || '#94a3b8';
+              const typeColors = typeColorHexMap[alert.type] || { high: '#475569', medium: '#94a3b8', low: '#cbd5e1' };
+              const color = typeColors[alert.severity] || typeColors.medium;
               const isSelected = selectedAlert?.id === alert.id;
 
               return (
@@ -1182,7 +1378,7 @@ const Map = () => {
                 onMouseDown={handleStartDrag}
                 onTouchStart={handleStartDrag}
               >
-                <div className={`${selectedAlert ? getAlertTypeColor(selectedAlert.type) : 'bg-success'} absolute inset-0 opacity-80 mix-blend-multiply transition-opacity z-0`}></div>
+                <div className={`${selectedAlert ? getTypeAndSeverityColor(selectedAlert.type, selectedAlert.severity) : 'bg-success'} absolute inset-0 opacity-80 mix-blend-multiply transition-opacity z-0`}></div>
                 <img
                   src={selectedAlert && selectedAlert.images && selectedAlert.images.length > 0
                     ? `${API_URL}${selectedAlert.images[0]}`
@@ -1212,7 +1408,7 @@ const Map = () => {
                     <span className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('map_page.priority', 'Priority')}</span>
                     <div className="flex gap-0.5">
                       {selectedAlert ?
-                        <div className={`text-[10px] font-bold uppercase tracking-widest ${getSeverityColor(selectedAlert.severity).replace('bg-', 'text-')}`}>
+                        <div className={`text-[10px] font-bold uppercase tracking-widest ${getTypeAndSeverityColor(selectedAlert.type, selectedAlert.severity).replace('bg-', 'text-')}`}>
                           {t(`alerts_page.severity.${selectedAlert.severity}`, selectedAlert.severity)}
                         </div>
                         : <div className="text-[10px] font-bold text-primary">{t(`map_page.bio_${(selectedArea.properties.biodiversity_level || "High").toLowerCase()}`, selectedArea.properties.biodiversity_level || "Critical")}</div>
@@ -1281,7 +1477,13 @@ const Map = () => {
                   ) : (
                     <button className="flex-1 btn-premium py-3 rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest">{t('map_page.area_analysis', 'Area Analysis')}</button>
                   )}
-                  <button className="w-10 h-10 lg:w-12 lg:h-12 glass rounded-2xl flex items-center justify-center text-primary transition-all hover:bg-white shadow-sm"><MdShare className="text-lg lg:text-xl" /></button>
+                  <button
+                    onClick={handleShareMap}
+                    title={t('map_page.share_map', 'Copy Link')}
+                    className="w-10 h-10 lg:w-12 lg:h-12 glass rounded-2xl flex items-center justify-center text-primary transition-all hover:bg-white shadow-sm active:scale-90"
+                  >
+                    <MdShare className="text-lg lg:text-xl" />
+                  </button>
                 </div>
               </div>
             </div>

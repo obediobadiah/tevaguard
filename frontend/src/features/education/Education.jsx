@@ -24,10 +24,62 @@ import { useAuth } from '../../contexts/AuthContext';
 
 const CATEGORY_IMAGES = {
   biodiversity: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80',
-  ecosystems:   'https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=1200&q=80',
-  threats:      'https://images.unsplash.com/photo-1466611653911-95282ee3656b?auto=format&fit=crop&w=1200&q=80',
-  conservation: 'https://images.unsplash.com/photo-1542601906990-b4d3fb773b09?auto=format&fit=crop&w=1200&q=80',
-  getInvolved:  'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80',
+  ecosystems: 'https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=1200&q=80',
+  threats: 'https://images.unsplash.com/photo-1534067783941-51c9c23ecefd?auto=format&fit=crop&w=800&q=80',
+  conservation: 'https://images.unsplash.com/photo-1559827260-dc66d52bef19?auto=format&fit=crop&w=800&q=80',
+  getInvolved: 'https://images.unsplash.com/photo-1609599006353-e629aaabaf81?auto=format&fit=crop&w=800&q=80',
+};
+
+// Per-story contextual image pools (multiple per category for variety)
+const TOPIC_IMAGE_POOLS = {
+  biodiversity: [
+    'https://images.unsplash.com/photo-1564760055775-d63b17a55c44?auto=format&fit=crop&w=800&q=80', // jaguar
+    'https://images.unsplash.com/photo-1474511320723-9a56873867b5?auto=format&fit=crop&w=800&q=80', // fox
+    'https://images.unsplash.com/photo-1516912481808-3406841bd33c?auto=format&fit=crop&w=800&q=80', // whale
+    'https://images.unsplash.com/photo-1484406566174-9da000fda645?auto=format&fit=crop&w=800&q=80', // elephant
+    'https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=800&q=80', // parrot
+    'https://images.unsplash.com/photo-1520315342629-6f4f1e63e6e0?auto=format&fit=crop&w=800&q=80', // coral reef
+  ],
+  ecosystems: [
+    'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=800&q=80', // forest
+    'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=800&q=80', // mountains
+    'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80', // beach
+    'https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=800&q=80', // aerial nature
+    'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?auto=format&fit=crop&w=800&q=80', // wetland
+    'https://images.unsplash.com/photo-1586348943529-beaae6c28db9?auto=format&fit=crop&w=800&q=80', // savannah
+  ],
+  threats: [
+    'https://images.unsplash.com/photo-1602491453631-e2a5ad90a131?auto=format&fit=crop&w=800&q=80', // wildfire
+    'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?auto=format&fit=crop&w=800&q=80', // deforestation
+    'https://images.unsplash.com/photo-1604928141064-207cea6f571f?auto=format&fit=crop&w=800&q=80', // plastic pollution beach
+    'https://images.unsplash.com/photo-1581275233686-8f4a0e5bc7d5?auto=format&fit=crop&w=800&q=80', // open-pit mining
+    'https://images.unsplash.com/photo-1534067783941-51c9c23ecefd?auto=format&fit=crop&w=800&q=80', // drought cracked earth
+    'https://images.unsplash.com/photo-1618090584176-7132b9911130?auto=format&fit=crop&w=800&q=80', // air pollution factory
+  ],
+  conservation: [
+    'https://images.unsplash.com/photo-1542601906990-b4d3fb773b09?auto=format&fit=crop&w=800&q=80', // tree planting
+    'https://images.unsplash.com/photo-1559827260-dc66d52bef19?auto=format&fit=crop&w=800&q=80', // marine conservation
+    'https://images.unsplash.com/photo-1566836610477-3b53b0f4e3c5?auto=format&fit=crop&w=800&q=80', // wildlife ranger
+    'https://images.unsplash.com/photo-1518173946687-a4c8892bbd9f?auto=format&fit=crop&w=800&q=80', // forest restoration
+    'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=800&q=80', // solar energy
+    'https://images.unsplash.com/photo-1609599006353-e629aaabaf81?auto=format&fit=crop&w=800&q=80', // reforestation seedlings
+  ],
+  getInvolved: [
+    'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=800&q=80', // volunteers
+    'https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?auto=format&fit=crop&w=800&q=80', // community cleanup
+    'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=800&q=80', // meeting community
+    'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80', // youth activism
+    'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?auto=format&fit=crop&w=800&q=80', // education outdoors
+    'https://images.unsplash.com/photo-1510915228340-29c85a43dcfe?auto=format&fit=crop&w=800&q=80', // researcher field
+  ],
+};
+
+// Pick a stable image per story from the category pool
+const getStoryImage = (story) => {
+  if (story.image_url) return story.image_url;
+  const pool = TOPIC_IMAGE_POOLS[story.category] || TOPIC_IMAGE_POOLS.biodiversity;
+  const idx = (story.id || 0) % pool.length;
+  return pool[idx];
 };
 
 const Education = () => {
@@ -44,18 +96,18 @@ const Education = () => {
 
   const categories = [
     { id: 'biodiversity', label: t('education.cat_nature', 'Nature'), icon: <MdOutlineForest />, description: t('education.desc_nature', 'The variety of life on Earth') },
-    { id: 'ecosystems',   label: t('education.cat_ecosystems', 'Ecosystems'), icon: <MdOutlinePublic />, description: t('education.desc_ecosystems', 'How nature works together') },
-    { id: 'threats',      label: t('education.cat_threats', 'Threats'), icon: <MdWarningAmber />, description: t('education.desc_threats', 'What puts nature at risk') },
+    { id: 'ecosystems', label: t('education.cat_ecosystems', 'Ecosystems'), icon: <MdOutlinePublic />, description: t('education.desc_ecosystems', 'How nature works together') },
+    { id: 'threats', label: t('education.cat_threats', 'Threats'), icon: <MdWarningAmber />, description: t('education.desc_threats', 'What puts nature at risk') },
     { id: 'conservation', label: t('education.cat_protection', 'Protection'), icon: <MdSecurity />, description: t('education.desc_protection', 'How we can save nature') },
-    { id: 'getInvolved',  label: t('education.cat_join', 'Join Us'), icon: <MdPeopleOutline />, description: t('education.desc_join', 'Take action to help') },
+    { id: 'getInvolved', label: t('education.cat_join', 'Join Us'), icon: <MdPeopleOutline />, description: t('education.desc_join', 'Take action to help') },
   ];
 
   const categoryMeta = {
     biodiversity: { title: t('education.title_biodiversity', 'Our Natural World'), description: t('education.about_biodiversity', 'The variety of life on Earth keeps our planet healthy.') },
-    ecosystems:   { title: t('education.title_ecosystems', 'Healthy Ecosystems'), description: t('education.about_ecosystems', 'Ecosystems keep our environment balanced.') },
-    threats:      { title: t('education.title_threats', 'Current Threats'), description: t('education.about_threats', 'Learn what puts our forests and wildlife in danger.') },
+    ecosystems: { title: t('education.title_ecosystems', 'Healthy Ecosystems'), description: t('education.about_ecosystems', 'Ecosystems keep our environment balanced.') },
+    threats: { title: t('education.title_threats', 'Current Threats'), description: t('education.about_threats', 'Learn what puts our forests and wildlife in danger.') },
     conservation: { title: t('education.title_conservation', 'Saving Nature'), description: t('education.about_conservation', 'See the best ways to protect the natural world.') },
-    getInvolved:  { title: t('education.title_involved', 'How You Can Help'), description: t('education.about_involved', 'Everyone can help protect nature.') },
+    getInvolved: { title: t('education.title_involved', 'How You Can Help'), description: t('education.about_involved', 'Everyone can help protect nature.') },
   };
 
   // ── Fetch stories from API ──────────────────────────────────────────────────
@@ -164,11 +216,10 @@ const Education = () => {
             {categories.map(cat => (
               <button
                 key={cat.id}
-                className={`flex-shrink-0 w-[200px] lg:w-full group p-4 rounded-3xl transition-all duration-500 border flex flex-col items-start gap-1 ${
-                  activeCategory === cat.id
-                    ? 'bg-primary border-primary text-white shadow-2xl shadow-primary/20 lg:-translate-y-1'
-                    : 'bg-white border-transparent text-muted-foreground hover:bg-muted/50'
-                }`}
+                className={`flex-shrink-0 w-[200px] lg:w-full group p-4 rounded-3xl transition-all duration-500 border flex flex-col items-start gap-1 ${activeCategory === cat.id
+                  ? 'bg-primary border-primary text-white shadow-2xl shadow-primary/20 lg:-translate-y-1'
+                  : 'bg-white border-transparent text-muted-foreground hover:bg-muted/50'
+                  }`}
                 onClick={() => { setActiveCategory(cat.id); setSearchTerm(''); }}
               >
                 <div className="flex items-center gap-3 lg:gap-4 w-full">
@@ -256,16 +307,27 @@ const Education = () => {
                     className="glass-card overflow-hidden group hover:-translate-y-2 transition-all duration-500 flex flex-col h-full cursor-pointer"
                     onClick={() => navigate(`/education/story/${article.id}`)}
                   >
-                    {/* Story thumbnail */}
-                    {article.image_url && (
-                      <div className="h-40 overflow-hidden flex-shrink-0">
-                        <img
-                          src={article.image_url}
-                          alt={getT(article.title)}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                        />
+                    {/* Story thumbnail — always visible, contextual per topic */}
+                    <div className="h-44 overflow-hidden flex-shrink-0 relative">
+                      <img
+                        src={getStoryImage(article)}
+                        alt={getT(article.title)}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                        onError={e => { e.target.src = CATEGORY_IMAGES[article.category] || CATEGORY_IMAGES.biodiversity; }}
+                      />
+                      {/* Category badge overlay */}
+                      <div className="absolute top-3 left-3">
+                        <span className="px-2.5 py-1 bg-black/50 backdrop-blur-sm text-white text-[8px] font-black uppercase tracking-widest rounded-full border border-white/20">
+                          {categories.find(c => c.id === article.category)?.label || article.category}
+                        </span>
                       </div>
-                    )}
+                      {/* Read time overlay */}
+                      <div className="absolute top-3 right-3">
+                        <span className="flex items-center gap-1 px-2.5 py-1 bg-black/50 backdrop-blur-sm text-white text-[8px] font-black uppercase tracking-widest rounded-full border border-white/20">
+                          <MdAccessTime className="text-xs" /> {article.read_time_minutes}m
+                        </span>
+                      </div>
+                    </div>
                     <div className="p-6 lg:p-8 flex flex-col flex-1">
                       <div className="w-10 h-10 rounded-2xl bg-primary/5 flex items-center justify-center text-primary text-lg mb-4 group-hover:bg-primary group-hover:text-white transition-all duration-500 flex-shrink-0">
                         <MdOutlineLibraryBooks />

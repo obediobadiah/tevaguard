@@ -57,6 +57,21 @@ const AlertDetails = () => {
     const [alert, setAlert] = useState(null);
     const [loading, setLoading] = useState(true);
 
+    const handleShare = () => {
+        const url = window.location.href;
+        navigator.clipboard.writeText(url).then(() => {
+            showToast('success', t('common.link_copied', 'Link copied to clipboard!'));
+        }).catch(() => {
+            const el = document.createElement('textarea');
+            el.value = url;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            showToast('success', t('common.link_copied', 'Link copied to clipboard!'));
+        });
+    };
+
     useEffect(() => {
         const fetchAlert = async () => {
             try {
@@ -128,13 +143,17 @@ const AlertDetails = () => {
         }
     };
 
-    const getSeverityColor = (severity) => {
-        switch (severity) {
-            case 'high': return 'bg-error';
-            case 'medium': return 'bg-warning';
-            case 'low': return 'bg-info';
-            default: return 'bg-muted';
-        }
+    const getSeverityColor = (severity, type) => {
+        const typeColorMap = {
+            fire: { high: 'bg-red-600', medium: 'bg-red-400', low: 'bg-red-200' },
+            deforestation: { high: 'bg-emerald-700', medium: 'bg-emerald-500', low: 'bg-emerald-300' },
+            pollution: { high: 'bg-cyan-700', medium: 'bg-cyan-500', low: 'bg-cyan-300' },
+            fishing: { high: 'bg-blue-700', medium: 'bg-blue-500', low: 'bg-blue-300' },
+            inland_fishing_risk: { high: 'bg-sky-700', medium: 'bg-sky-500', low: 'bg-sky-300' },
+            mining: { high: 'bg-amber-700', medium: 'bg-amber-500', low: 'bg-amber-300' },
+        };
+        const colorSet = typeColorMap[type] || { high: 'bg-slate-600', medium: 'bg-slate-400', low: 'bg-slate-300' };
+        return colorSet[severity] || 'bg-muted';
     };
 
     const handleVisibilityChange = async (newVisibility) => {
@@ -183,7 +202,11 @@ const AlertDetails = () => {
                             </button>
                         </div>
                     )}
-                    <button className="w-11 h-11 lg:w-14 lg:h-14 bg-white rounded-xl lg:rounded-2xl text-muted-foreground shadow-xl border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-90">
+                    <button
+                        onClick={handleShare}
+                        title={t('common.share', 'Share / Copy Link')}
+                        className="w-11 h-11 lg:w-14 lg:h-14 bg-white rounded-xl lg:rounded-2xl text-muted-foreground shadow-xl border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-90"
+                    >
                         <MdShare className="text-xl" />
                     </button>
                 </div>
@@ -193,7 +216,7 @@ const AlertDetails = () => {
                 <div className="lg:col-span-2 space-y-6 lg:space-y-10">
                     {/* Primary View Card */}
                     <div className="bg-white shadow-[0_30px_80px_rgba(0,0,0,0.05)] rounded-[2rem] lg:rounded-[3rem] overflow-hidden border border-border/30 relative">
-                        <div className={`absolute top-0 left-0 w-full h-1.5 lg:h-2 ${getSeverityColor(alert.severity)}`}></div>
+                        <div className={`absolute top-0 left-0 w-full h-1.5 lg:h-2 ${getSeverityColor(alert.severity, alert.type)}`}></div>
                         <div className="p-6 lg:p-10">
                             <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-8 lg:mb-10">
                                 <div className="flex items-center gap-4 lg:gap-6">
@@ -335,7 +358,7 @@ const AlertDetails = () => {
                                 <div>
                                     <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">{t('map_page.severity', 'Priority Level')}</p>
                                     <div className="flex items-center gap-2 mt-1">
-                                        <div className={`h-1.5 w-10 lg:w-12 rounded-full ${getSeverityColor(alert.severity)}`}></div>
+                                        <div className={`h-1.5 w-10 lg:w-12 rounded-full ${getSeverityColor(alert.severity, alert.type)}`}></div>
                                         <span className="text-[9px] lg:text-[10px] font-black uppercase text-foreground">{t(`alerts_page.severity.${alert.severity}`, alert.severity)}</span>
                                     </div>
                                 </div>

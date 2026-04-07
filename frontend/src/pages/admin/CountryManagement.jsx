@@ -10,7 +10,7 @@ const CountryManagement = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || 'en';
 
-          const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+  const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
     if (!val || val === 'null' || val === 'undefined') return '';
     if (typeof val === 'string') {
       if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
@@ -18,8 +18,8 @@ const CountryManagement = () => {
         const parsed = JSON.parse(val);
         if (!parsed) return '';
         if (typeof parsed === 'object') {
-            const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
-            return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+          const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+          return (translated && translated.trim && translated.trim() !== '') ? translated : '';
         }
         return parsed;
       } catch (e) {
@@ -27,8 +27,8 @@ const CountryManagement = () => {
       }
     }
     if (typeof val === 'object') {
-        const translated = val[langCode] || val['en'] || Object.values(val)[0];
-        return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+      const translated = val[langCode] || val['en'] || Object.values(val)[0];
+      return (translated && translated.trim && translated.trim() !== '') ? translated : '';
     }
     return val;
   };
@@ -41,7 +41,8 @@ const CountryManagement = () => {
   const [selectedCountry, setSelectedCountry] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [editForm, setEditForm] = useState({
-    name: '',
+    name_en: '',
+    name_fr: '',
     iso_code: '',
     latitude: 0,
     longitude: 0,
@@ -72,8 +73,22 @@ const CountryManagement = () => {
 
   const openEditModal = (country) => {
     setSelectedCountry(country);
+    // Parse the name field – it can be a JSON string like {"en":"...","fr":"..."} or a plain string
+    let nameEn = '', nameFr = '';
+    try {
+      const parsed = typeof country.name === 'string' ? JSON.parse(country.name) : country.name;
+      if (parsed && typeof parsed === 'object') {
+        nameEn = parsed.en || '';
+        nameFr = parsed.fr || '';
+      } else {
+        nameEn = country.name || '';
+      }
+    } catch {
+      nameEn = country.name || '';
+    }
     setEditForm({
-      name: country.name,
+      name_en: nameEn,
+      name_fr: nameFr,
       iso_code: country.iso_code || '',
       latitude: country.latitude,
       longitude: country.longitude,
@@ -85,8 +100,15 @@ const CountryManagement = () => {
   const handleSave = async () => {
     try {
       setIsSaving(true);
-      await geographyAPI.updateCountry(selectedCountry.id, editForm);
-      showToast('success', t('admin.countries.update_success', '{{name}} updated successfully').replace('{{name}}', getTranslated(editForm.name)));
+      // Reconstruct the bilingual name object
+      const namePayload = editForm.name_fr
+        ? { en: editForm.name_en, fr: editForm.name_fr }
+        : editForm.name_en;
+      await geographyAPI.updateCountry(selectedCountry.id, {
+        ...editForm,
+        name: JSON.stringify(namePayload)
+      });
+      showToast('success', t('admin.countries.update_success', '{{name}} updated successfully').replace('{{name}}', editForm.name_en || editForm.name_fr));
       setIsModalOpen(false);
       fetchCountries();
     } catch (err) {
@@ -117,7 +139,7 @@ const CountryManagement = () => {
     }
   };
 
-  const filteredCountries = countries.filter(c => 
+  const filteredCountries = countries.filter(c =>
     c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (c.iso_code && c.iso_code.toLowerCase().includes(searchTerm.toLowerCase()))
   );
@@ -143,8 +165,8 @@ const CountryManagement = () => {
         <div className="flex flex-1 w-full lg:max-w-md items-center gap-4">
           <div className="relative group flex-1">
             <MdSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-lg text-muted-foreground group-focus-within:text-primary transition-colors duration-300" />
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder={t('admin.countries.search_placeholder', "Search countries...")}
               value={searchTerm}
               onChange={(e) => {
@@ -198,13 +220,12 @@ const CountryManagement = () => {
                     {country.latitude.toFixed(4)}, {country.longitude.toFixed(4)}
                   </td>
                   <td className="px-10 py-6 text-center">
-                    <button 
+                    <button
                       onClick={() => toggleStatus(country)}
-                      className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all hover:scale-105 active:scale-95 shadow-sm ${
-                        country.is_active 
-                          ? 'bg-success/5 text-success border-success/20' 
+                      className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all hover:scale-105 active:scale-95 shadow-sm ${country.is_active
+                          ? 'bg-success/5 text-success border-success/20'
                           : 'bg-slate-100 text-muted-foreground border-border/50'
-                      }`}
+                        }`}
                     >
                       {country.is_active ? (
                         <><div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></div> {t('admin.countries.active', 'Active')}</>
@@ -215,25 +236,25 @@ const CountryManagement = () => {
                   </td>
                   <td className="px-8 py-6 text-right">
                     <div className="flex justify-end gap-2">
-                      <button 
+                      <button
                         onClick={() => navigate(`/alerts?country_id=${country.id}`)}
                         className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-error hover:bg-error/10 hover:text-error transition-all active:scale-90" title={t('admin.countries.view_alerts', 'View Country Alerts')}
                       >
                         <MdNotificationsActive />
                       </button>
-                      <button 
+                      <button
                         onClick={() => navigate(`/reports?country_id=${country.id}`)}
                         className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-primary hover:bg-primary/10 hover:text-primary transition-all active:scale-90" title={t('admin.countries.view_reports', 'View Country Reports')}
                       >
                         <MdAnalytics />
                       </button>
-                      <button 
+                      <button
                         onClick={() => openEditModal(country)}
                         className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-muted-foreground hover:bg-primary/10 hover:text-primary transition-all active:scale-90" title={t('admin.countries.edit_properties', 'Edit Properties')}
                       >
                         <MdEdit />
                       </button>
-                      <button 
+                      <button
                         onClick={() => handleDelete(country)}
                         className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-muted-foreground hover:bg-error/10 hover:text-error transition-all active:scale-90" title={t('admin.countries.deactivate_country', 'Deactivate Country')}
                       >
@@ -258,7 +279,7 @@ const CountryManagement = () => {
         )}
       </div>
 
-      <Pagination 
+      <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={setCurrentPage}
@@ -276,8 +297,8 @@ const CountryManagement = () => {
                   <MdVerified className="text-primary" /> {t('admin.countries.updating_settings', 'Updating settings for')} {getTranslated(selectedCountry?.name)}
                 </p>
               </div>
-              <button 
-                onClick={() => setIsModalOpen(false)} 
+              <button
+                onClick={() => setIsModalOpen(false)}
                 className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-muted-foreground hover:bg-error/5 hover:text-error transition-all group"
               >
                 <MdCancel size={28} className="group-hover:rotate-90 transition-transform duration-300" />
@@ -298,14 +319,14 @@ const CountryManagement = () => {
                   </div>
                 </div>
                 <div className="flex bg-white/80 p-1.5 rounded-2xl border border-slate-200 shadow-inner">
-                  <button 
-                    onClick={() => setEditForm({...editForm, is_active: true})}
+                  <button
+                    onClick={() => setEditForm({ ...editForm, is_active: true })}
                     className={`px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${editForm.is_active ? 'bg-success text-white shadow-lg shadow-success/20' : 'text-muted-foreground hover:text-foreground'}`}
                   >
                     {t('admin.countries.active', 'Active')}
                   </button>
-                  <button 
-                    onClick={() => setEditForm({...editForm, is_active: false})}
+                  <button
+                    onClick={() => setEditForm({ ...editForm, is_active: false })}
                     className={`px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${!editForm.is_active ? 'bg-slate-900 text-white shadow-lg' : 'text-muted-foreground hover:text-foreground'}`}
                   >
                     {t('admin.countries.inactive', 'Inactive')}
@@ -321,28 +342,38 @@ const CountryManagement = () => {
                   <div className="flex-1 h-px bg-slate-100"></div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">{t('admin.countries.display_name', 'Display Name')}</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">{t('admin.countries.display_name', 'Name')} (English)</label>
                     <input
                       type="text"
                       placeholder={t('admin.countries.display_name_placeholder', 'e.g. Democratic Republic of Congo')}
-                      value={editForm.name}
-                      onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                      value={editForm.name_en}
+                      onChange={(e) => setEditForm({ ...editForm, name_en: e.target.value })}
                       className="w-full bg-slate-50/50 border-slate-100 border-2 rounded-2xl px-6 py-4 text-sm font-bold focus:ring-4 focus:ring-primary/10 focus:border-primary/20 focus:outline-none transition-all"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">{t('admin.countries.iso_code', 'ISO Code')}</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">{t('admin.countries.display_name', 'Name')} (Français)</label>
                     <input
                       type="text"
-                      placeholder={t('admin.countries.iso_placeholder', 'e.g. COD')}
-                      value={editForm.iso_code}
-                      onChange={(e) => setEditForm({ ...editForm, iso_code: e.target.value.toUpperCase() })}
-                      className="w-full bg-slate-50/50 border-slate-100 border-2 rounded-2xl px-6 py-4 text-sm font-bold focus:ring-4 focus:ring-primary/10 focus:border-primary/20 focus:outline-none transition-all uppercase tracking-widest"
-                      maxLength={3}
+                      placeholder={t('admin.countries.display_name_fr_placeholder', 'ex. République Démocratique du Congo')}
+                      value={editForm.name_fr}
+                      onChange={(e) => setEditForm({ ...editForm, name_fr: e.target.value })}
+                      className="w-full bg-slate-50/50 border-slate-100 border-2 rounded-2xl px-6 py-4 text-sm font-bold focus:ring-4 focus:ring-primary/10 focus:border-primary/20 focus:outline-none transition-all"
                     />
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-3">{t('admin.countries.iso_code', 'ISO Code')}</label>
+                  <input
+                    type="text"
+                    placeholder={t('admin.countries.iso_placeholder', 'e.g. COD')}
+                    value={editForm.iso_code}
+                    onChange={(e) => setEditForm({ ...editForm, iso_code: e.target.value.toUpperCase() })}
+                    className="w-full bg-slate-50/50 border-slate-100 border-2 rounded-2xl px-6 py-4 text-sm font-bold focus:ring-4 focus:ring-primary/10 focus:border-primary/20 focus:outline-none transition-all uppercase tracking-widest"
+                    maxLength={3}
+                  />
                 </div>
 
                 <div className="flex items-center gap-3 ml-2 pt-4">
