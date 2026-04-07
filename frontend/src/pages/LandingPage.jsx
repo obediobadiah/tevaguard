@@ -550,7 +550,7 @@ const LandingPage = () => {
         <div className="absolute inset-0 opacity-5">
           <div className="absolute inset-0 bg-[radial-gradient(#528540_1px,transparent_1px)] [background-size:40px_40px]"></div>
         </div>
-        
+
         <div className="max-w-7xl mx-auto relative z-10">
           {/* Main Content */}
           <div className="grid lg:grid-cols-4 gap-16 mb-16">

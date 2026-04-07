@@ -12,9 +12,12 @@
 }
 
 @keyframes provincePulse {
-  0%, 100% {
+
+  0%,
+  100% {
     filter: drop-shadow(0 0 8px rgba(37, 99, 235, 0.6));
   }
+
   50% {
     filter: drop-shadow(0 0 12px rgba(37, 99, 235, 0.8));
   }

@@ -10,6 +10,7 @@ from models.ecosystem.protected_area import ProtectedArea as ProtectedAreaModel
 from models.alert.alert import Alert as AlertModel
 from models.report.report import Report as ReportModel
 from models.user.user import User as UserModel
+from models.education.story import EducationStory as EducationModel
 from services.auth import get_current_active_user
 
 def get_translated_text(text_field, alert_type="", title=""):
@@ -147,6 +148,7 @@ async def get_dashboard_summary(
 
         active_alerts_count = alert_base.filter(AlertModel.status != "resolved").count()
         reports_count = report_base.count()
+        education_count = db.query(EducationModel).filter(EducationModel.is_published == True).count()
         total_activities = active_alerts_count + reports_count
 
         # Stats bundle customized by role
@@ -162,12 +164,14 @@ async def get_dashboard_summary(
                 "investigators": investigators_count,
                 "reportsSubmitted": reports_count,
                 "organizations": organizations_count,
+                "modules": education_count,
                 "totalActivities": total_activities,
                 "trends": {
                     "activeAlerts": 8.5,
                     "investigators": 4.2,
                     "reportsSubmitted": 15.3,
                     "organizations": 2.1,
+                    "modules": 1.5,
                     "totalActivities": 10.0
                 },
             }
@@ -178,12 +182,14 @@ async def get_dashboard_summary(
                 "investigators": 0,
                 "reportsSubmitted": reports_count,
                 "organizations": 0,
+                "modules": education_count,
                 "totalActivities": total_activities,
                 "trends": {
                     "activeAlerts": 8.5,
                     "investigators": 0.0,
                     "reportsSubmitted": 15.3,
                     "organizations": 0.0,
+                    "modules": 1.5,
                     "totalActivities": 10.0
                 },
             }

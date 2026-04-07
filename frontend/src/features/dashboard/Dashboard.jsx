@@ -18,7 +18,8 @@ import {
   MdOutlineLocationOn,
   MdTrendingUp,
   MdTrendingDown,
-  MdPeopleOutline
+  MdPeopleOutline,
+  MdGridView
 } from 'react-icons/md';
 
 // Import components
@@ -76,12 +77,14 @@ const Dashboard = () => {
           investigators: data.stats.investigators,
           reportsSubmitted: data.stats.reportsSubmitted,
           organizations: data.stats.organizations,
+          modules: data.stats.modules || 0,
           totalActivities: data.stats.totalActivities || 0,
           trends: data.stats.trends || {
             activeAlerts: 8.5,
             investigators: 4.2,
             reportsSubmitted: 15.3,
             organizations: 2.1,
+            modules: 1.5,
             totalActivities: 10.0
           }
         });
@@ -112,7 +115,10 @@ const Dashboard = () => {
   const statItems = [
     { label: t('dashboard.stats.total_alerts'), value: stats.activeAlerts, icon: <MdNotifications />, trend: stats.trends.activeAlerts, link: '/alerts', color: 'text-red-500', bg: 'bg-red-50' },
     { label: t('dashboard.stats.nature_reports'), value: stats.reportsSubmitted, icon: <MdOutlineReportProblem />, trend: stats.trends.reportsSubmitted, link: '/reports', color: 'text-amber-500', bg: 'bg-amber-50' },
-    currentUser?.role === 'admin' && { label: t('dashboard.stats.active_members', 'Active Members'), value: stats.investigators, icon: <MdPeopleOutline />, trend: stats.trends.investigators, link: '/admin/users', color: 'text-blue-500', bg: 'bg-blue-50' },
+    // Show active members to admins, and community groups to others to keep 4 cards
+    currentUser?.role === 'admin'
+      ? { label: t('dashboard.stats.active_members', 'Active Members'), value: stats.investigators, icon: <MdPeopleOutline />, trend: stats.trends.investigators, link: '/admin/users', color: 'text-blue-500', bg: 'bg-blue-50' }
+      : { label: t('dashboard.stats.total_modules'), value: stats.modules, icon: <MdGridView />, link: '/education', color: 'text-blue-500', bg: 'bg-blue-50' },
     { label: t('dashboard.stats.total_activities'), value: stats.totalActivities, icon: <MdInsights />, trend: stats.trends.totalActivities, link: '/activities', color: 'text-primary', bg: 'bg-primary/5' },
   ].filter(Boolean);
 

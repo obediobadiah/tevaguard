@@ -379,7 +379,7 @@ const Education = () => {
           </div>
 
           {/* ── Global Partners ─────────────────────────────────────────────── */}
-          <div className="p-10 lg:p-12 glass rounded-[3rem] border-white/20">
+          {/* <div className="p-10 lg:p-12 glass rounded-[3rem] border-white/20">
             <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em] mb-8 text-center">{t('education.global_partners', 'Our Global Partners')}</h3>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
               {[
@@ -397,7 +397,7 @@ const Education = () => {
                 </a>
               ))}
             </div>
-          </div>
+          </div> */}
         </div>
       </div>
     </div>
