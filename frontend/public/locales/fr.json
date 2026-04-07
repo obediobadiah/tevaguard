@@ -8,6 +8,13 @@
     "edit": "Modifier",
     "search": "Rechercher",
     "actions": "Actions",
+    "visibility": "Visibilité",
+    "my_organization": "Autorisés Uniquement",
+    "private_visibility": "Accès Restreint",
+    "description": "Description",
+    "submit": "Soumettre",
+    "new": "Nouveau",
+    "unknown_location": "Localisation Inconnue",
     "status": "Statut",
     "details": "Détails",
     "confirm": "Confirmer",
@@ -97,10 +104,17 @@
     "this_month": "Ce Mois",
     "this_year": "Cette Année",
     "custom": "Période personnalisée",
+    "share": "Partager",
+    "cloud_upload": "Télécharger",
     "start_date": "Date de début",
     "end_date": "Date de fin",
     "grid_view": "Vue Grille",
-    "list_view": "Vue Liste"
+    "list_view": "Vue Liste",
+    "link_copied": "Lien copié dans le presse-papiers !",
+    "updated_success": "Mise à jour réussie",
+    "created_success": "Création réussie",
+    "redirecting": "Redirection en cours...",
+    "error_saving": "Erreur opérationnelle : échec de l'enregistrement"
   },
   "weather": {
     "partly_cloudy": "Partiellement Nuageux",
@@ -196,8 +210,11 @@
       "private": "Moi Uniquement",
       "source_label": "Source",
       "source_placeholder": "ex: Témoin oculaire, Nouvelles locales...",
-      "location_help": "Votre localisation nous aide à voir exactement où se trouve le problème."
-    }
+      "location_help": "Votre localisation nous aide à voir exactement où se trouve le problème.",
+      "intel_subtitle": "Paramètres des données cibles"
+    },
+    "new_incident": "Déclaration d'un Nouvel Incident",
+    "edit_mode": "Mise à Jour de l'Enquête"
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -241,8 +258,9 @@
     "where_is_it": "Où est-ce ?",
     "area_name": "Nom du Lieu",
     "placeholder_location": "ex: Parc de la Virunga, Secteur Nord",
-    "location_info": "Informations de Localisation",
-    "actions": "Actions de réponse",
+    "location_info": "Infos de Localisation",
+    "placeholder_description": "Fournir une description complète de l'incident...",
+    "actions": "Actions de Réponse",
     "delete_confirm": "Êtes-vous sûr de vouloir supprimer cette alerte ? Cette action est permanente et ne peut être annulée.",
     "delete_success": "L'alerte a été supprimée avec succès de la base de données mondiale.",
     "delete_error": "Impossible de supprimer l'alerte. Vérifiez vos permissions.",
@@ -278,7 +296,8 @@
     "title_connection": "Carte",
     "search": "Rechercher des aires...",
     "search_placeholder": "Rechercher des aires...",
-    "area_filter": "Filtre par Zone",
+    "area_filter": "Filtre par Province",
+    "region_lock": "Verrouillage de l'Analyse Régionale",
     "all_provinces": "Toutes les Provinces",
     "layers": "Couches",
     "alerts": "Alertes",
@@ -300,17 +319,19 @@
     "date_span": "Période",
     "time_stamp": "Horodatage",
     "reset_scan": "Réinitialiser",
+    "reset_telemetry": "ANNULER LES FILTRES",
     "zero_vectors": "Aucun problème trouvé",
+    "zero_signals": "Aucune télémétrie active trouvée",
     "alert": "Alerte",
     "urgency": "Urgence",
-    "updating_feed": "Recherche de nouveautés...",
+    "updating_feed": "Synchronisation du flux en direct...",
     "loading_map": "Chargement de la carte...",
     "reload_map": "Recharger la carte",
     "locate_me": "Ma position",
-    "unlock_data": "Déverrouiller les Données",
-    "open_explorer": "Ouvrir l'Explorateur",
-    "sector_uplink": "Connexion Système",
-    "telemetry_feed": "Données en Direct",
+    "unlock_data": "Verrouillage Système",
+    "open_explorer": "Renseignement",
+    "sector_uplink": "Réseau Actif",
+    "telemetry_feed": "Flux de Signaux en Direct",
     "priority": "Priorité",
     "alert_detected": "Alerte {{type}} détectée",
     "data_source": "Source de Données",
@@ -322,16 +343,37 @@
     "satellite_info": "Informations Satellite",
     "view_only": "Lecture Seule",
     "view_details": "Voir les Détails",
-    "edit_sector": "Modifier Secteur",
     "area_analysis": "Analyse de Zone",
     "delete_area_confirm": "Supprimer cette aire protégée ? Cette action est irréversible.",
     "area_removed_success": "Aire protégée supprimée avec succès.",
     "area_remove_error": "Échec de la suppression.",
-    "area_updated_success": "Aire protégée mise à jour.",
-    "area_created_success": "Nouvelle aire protégée créée.",
     "area_update_failed": "Échec de la mise à jour : veuillez vérifier les coordonnées.",
-    "update_area": "Mettre à jour l'Aire",
-    "new_protected_area": "Nouvelle Aire Protégée",
+    "update_area": "Mettre à jour la zone",
+    "new_protected_area": "Créer une nouvelle zone",
+    "visual_rendering": "Vue de la carte",
+    "intel_vectors": "Signaux actifs",
+    "monitoring_active": "Surveillance active",
+    "sector_status": "Statut de la zone",
+    "stability": "Stabilité",
+    "biodiversity_index": "Statut de la biodiversité",
+    "operational_filters": "Filtres",
+    "all_signals": "Tous les signaux",
+    "all_urgencies": "Toutes les priorités",
+    "threat_level": "Niveau de menace",
+    "temporal_window": "Période",
+    "signal_stream": "Alertes en direct",
+    "signal_locked": "Alerte verrouillée",
+    "sector_dossier": "Détails de la zone",
+    "capture_time": "Heure de détection",
+    "spatial_scope": "Localisation",
+    "telemetry_precision": "Précision des données",
+    "view_dossier": "Voir les détails",
+    "update_sector": "Mettre à jour la zone",
+    "reconfiguring": "Mise à jour",
+    "initializing": "Création",
+    "execute_update": "Enregistrer",
+    "execute_deployment": "Créer",
+    "abort": "Annuler",
     "area_name": "Nom de l'Aire",
     "ecosystem": "Écosystème",
     "status": "Statut",
@@ -373,10 +415,9 @@
       "create": "Créer l'Aire"
     },
     "download_map": "Télécharger la Carte",
-    "share_map": "Partager la Carte", 
+    "share_map": "Partager la Carte",
     "link_copied": "Lien de la carte copié dans le presse-papiers!",
-    "copy_error": "Échec de la copie du lien",
-    "all_provinces": "Toutes les Provinces"
+    "copy_error": "Échec de la copie du lien"
   },
   "protected_area": {
     "status": {
@@ -419,7 +460,17 @@
       "display_name": "Nom d'Affichage",
       "display_name_placeholder": "ex: République Démocratique du Congo",
       "iso_code": "Code ISO",
-      "iso_placeholder": "ex: COD"
+      "iso_placeholder": "ex: COD",
+      "view_alerts": "Voir les Alertes du Pays",
+      "view_reports": "Voir les Rapports du Pays",
+      "edit_properties": "Modifier les Propriétés",
+      "deactivate_country": "Désactiver le Pays",
+      "deactivate_success": "{{name}} a été désactivé.",
+      "deactivate_error": "Échec de la désactivation du pays",
+      "search_placeholder": "Rechercher des pays...",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "updating_settings": "Mise à jour des paramètres pour"
     }
   },
   "dashboard_sub": {
@@ -641,6 +692,7 @@
   },
   "reports": {
     "title": "Rapports",
+    "intel_title": "Renseignement",
     "page_title": "Rapports de Terrain",
     "subtitle": "Renseignements générés par les membres de la communauté",
     "details": {
@@ -659,6 +711,8 @@
       "file_format": "Format de Fichier",
       "charts_included": "Graphiques Inclus",
       "report_state": "État du Rapport",
+      "statut": "Statut",
+      "report_state_label": "État du Rapport",
       "security": "Sécurité",
       "encryption": "Chiffrement",
       "active": "Actif",
@@ -670,8 +724,6 @@
       "back_to_reports": "Retour aux Rapports",
       "error_load": "Échec du chargement du rapport depuis l'archive",
       "summary_info": "Informations Résumées",
-      "statut": "Statut",
-      "report_state_label": "État du Rapport",
       "security_layer": "Sécurité",
       "active_state": "Actif",
       "encryption_layer": "Chiffrement",
@@ -765,7 +817,7 @@
       "groups": "Groupes"
     },
     "map": {
-      "title": "Donnéesligence Écosystémique",
+      "title": "Intelligence Écosystémique",
       "subtitle": "Surveillance satellite multi-sources en direct",
       "view_full": "Ouvrir l'Explorateur",
       "explore": "Évaluation des Risques IA"
@@ -778,19 +830,24 @@
       "view_all": "Voir Tout",
       "view_more": "Voir Plus"
     },
-    "actions": {
-      "title": "Actions Rapides",
-      "description": "Lancez des actions de réponse immédiate ou générez des rapports de terrain ici.",
-      "new_report": "Nouveau Rapport Données",
-      "view_alerts": "Vérifier les Alertes",
-      "report": "Signaler Cette Alerte"
-    },
-    "local_intelligence": "Donnéesligence Locale",
+    "status_online": "Système En Direct",
+    "welcome": "Bonjour",
+    "mission_brief": "Observer et protéger la biodiversité grâce à une intelligence en temps réel",
+    "monitoring_region": "Région de Surveillance",
+    "local_intelligence": "Renseignement Local",
     "recent_activity": "Activité Récente",
     "no_activity": "Aucune activité récente.",
     "no_reports": "Aucun rapport disponible pour le moment.",
     "ecosystem_stable": "Votre écosystème est actuellement stable.",
-    "no_recent_alerts": "Aucune alerte récente détectée."
+    "no_recent_alerts": "Aucune alerte récente détectée.",
+    "actions": {
+      "tag": "Agissez Maintenant",
+      "title": "Actions Rapides",
+      "description": "Lancez des actions de réponse immédiate ou générez des rapports de terrain ici.",
+      "new_report": "Nouveau Rapport",
+      "view_alerts": "Vérifier les Alertes",
+      "report": "Signaler Cette Alerte"
+    }
   },
   "landing": {
     "footer_tagline_prefix": "Protéger la nature,",
@@ -1083,19 +1140,5 @@
     "message": "La page que vous cherchez n'existe pas ou a été déplacée.",
     "go_home": "Aller à l'Accueil",
     "go_dashboard": "Aller au Tableau de Bord"
-  },
-  "admin": {
-    "countries": {
-      "view_alerts": "Voir les Alertes du Pays",
-      "view_reports": "Voir les Rapports du Pays", 
-      "edit_properties": "Modifier les Propriétés",
-      "deactivate_country": "Désactiver le Pays",
-      "deactivate_success": "{{name}} a été désactivé.",
-      "deactivate_error": "Échec de la désactivation du pays",
-      "search_placeholder": "Rechercher des pays...",
-      "active": "Actif",
-      "inactive": "Inactif",
-      "updating_settings": "Mise à jour des paramètres pour"
-    }
   }
 }

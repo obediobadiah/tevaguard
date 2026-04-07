@@ -14,43 +14,32 @@ import {
     MdCheckCircle,
     MdNotificationsActive,
     MdAnchor,
-    MdConstruction
+    MdConstruction,
+    MdPublic,
+    MdGroups,
+    MdLock,
+    MdRadar,
+    MdHistory,
+    MdLayers,
+    MdExplore,
+    MdOutlineVerifiedUser,
+    MdCloudUpload,
+    MdOutlineShield
 } from 'react-icons/md';
 import { alertAPI } from '../../utils/api';
 import { useTranslation } from 'react-i18next';
+import { useToast } from '../../contexts/ToastContext';
 
 const DeclareAlert = () => {
     const { t, i18n } = useTranslation();
-    const lang = i18n.language || 'en';
-
-            const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
-    if (!val || val === 'null' || val === 'undefined') return '';
-    if (typeof val === 'string') {
-      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
-      try {
-        const parsed = JSON.parse(val);
-        if (!parsed) return '';
-        if (typeof parsed === 'object') {
-            const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
-            return (translated && translated.trim && translated.trim() !== '') ? translated : '';
-        }
-        return parsed;
-      } catch (e) {
-        return val.trim() !== '' ? val : '';
-      }
-    }
-    if (typeof val === 'object') {
-        const translated = val[langCode] || val['en'] || Object.values(val)[0];
-        return (translated && translated.trim && translated.trim() !== '') ? translated : '';
-    }
-    return val;
-  };
-
+    const { showToast } = useToast();
     const navigate = useNavigate();
     const { id } = useParams();
+    const isEdit = !!id;
+
     const [loading, setLoading] = useState(false);
+    const [pageLoading, setPageLoading] = useState(isEdit);
     const [success, setSuccess] = useState(false);
-    const [isEdit, setIsEdit] = useState(false);
 
     const [formData, setFormData] = useState({
         type: 'fire',
@@ -59,15 +48,23 @@ const DeclareAlert = () => {
         location: { name: '', lat: -1.6734, lng: 29.2386 },
         status: 'active',
         source: 'Manual Entry',
+        visibility: 'public',
         timestamp: new Date().toISOString()
     });
 
     const [errors, setErrors] = useState({});
 
+    const getTranslated = (val, langCode = i18n.language?.split('-')[0] || 'en') => {
+        if (!val) return '';
+        if (typeof val === 'object') return val[langCode] || val['en'] || Object.values(val)[0];
+        try {
+            const parsed = JSON.parse(val);
+            return parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+        } catch { return val; }
+    };
+
     useEffect(() => {
-        if (id) {
-            setIsEdit(true);
-            setLoading(true);
+        if (isEdit) {
             const fetchAlert = async () => {
                 try {
                     const response = await alertAPI.getAlert(id);
@@ -82,33 +79,16 @@ const DeclareAlert = () => {
                             lng: a.longitude || 29.2486
                         }
                     });
-                    setLoading(false);
                 } catch (error) {
                     console.error("Failed to fetch alert", error);
-                    setLoading(false);
+                    showToast(t('common.error_loading'), 'error');
+                } finally {
+                    setPageLoading(false);
                 }
             };
             fetchAlert();
         }
-    }, [id]);
-
-    if (loading && isEdit) {
-        return (
-            <div className="flex flex-col justify-center items-center h-[70vh] relative">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-primary/5 rounded-full blur-[100px] animate-pulse"></div>
-                <div className="relative z-10 flex flex-col items-center">
-                    <div className="w-24 h-24 relative mb-10">
-                        <div className="absolute inset-0 border-[3px] border-primary/20 rounded-full animate-ping"></div>
-                        <div className="absolute inset-0 border-t-[3px] border-primary border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                            <MdNotificationsActive className="text-3xl text-primary animate-pulse-soft" />
-                        </div>
-                    </div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground pl-1">{t('common.loading', 'Loading...')}</p>
-                </div>
-            </div>
-        );
-    }
+    }, [id, isEdit, t]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -128,8 +108,8 @@ const DeclareAlert = () => {
 
     const validateForm = () => {
         const newErrors = {};
-        if (!formData.description) newErrors.description = t('alerts.declare.error_desc', 'Description is required');
-        if (!formData.location.name) newErrors['location.name'] = t('alerts.declare.error_loc', 'Location name is required');
+        if (!formData.description) newErrors.description = t('alerts.declare.error_desc');
+        if (!formData.location.name) newErrors['location.name'] = t('alerts.declare.error_loc');
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -149,275 +129,285 @@ const DeclareAlert = () => {
                 location_name: formData.location.name,
                 latitude: formData.location.lat,
                 longitude: formData.location.lng,
-                visibility: formData.visibility || 'public',
-                timestamp: formData.timestamp || new Date().toISOString()
+                visibility: formData.visibility,
+                timestamp: formData.timestamp
             };
 
             if (isEdit) {
                 await alertAPI.updateAlert(id, payload);
+                showToast(t('common.updated_success'), 'success');
             } else {
                 await alertAPI.createAlert(payload);
+                showToast(t('common.created_success'), 'success');
             }
 
             setSuccess(true);
-            setTimeout(() => navigate('/alerts'), 3000);
+            setTimeout(() => navigate('/alerts'), 2500);
         } catch (error) {
             console.error("Submit error:", error);
-            setErrors({ submit: t('alerts.declare.error_submit', 'Failed to create alert. Please try again.') });
+            showToast(t('common.error_saving'), 'error');
         } finally {
             setLoading(false);
         }
     };
 
-    if (success) {
-        return (
-            <div className="max-w-3xl mx-auto py-24 animate-visible">
-                <div className="bg-white shadow-[0_50px_100px_-20px_rgba(0,0,0,0.15)] rounded-[3rem] p-16 text-center border-none relative overflow-hidden">
-                    <div className="w-24 h-24 bg-primary rounded-full flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-primary/20 animate-bounce">
-                        <MdCheckCircle className="text-5xl text-white" />
-                    </div>
-                    <h2 className="text-4xl font-black font-display text-foreground mb-4 uppercase tracking-tight">{t('alerts.common.created', 'Alert Created')}</h2>
-                    <p className="text-xl text-muted-foreground mb-12 font-medium">{t('alerts.common.created_message', 'The alert has been successfully shared with the community.')}</p>
-                    <div className="flex items-center justify-center gap-3 text-primary font-black uppercase tracking-widest text-xs">
-                        <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
-                        {t('common.saving', 'Saving...')}
-                    </div>
-                </div>
+    if (pageLoading) return (
+        <div className="flex flex-col justify-center items-center h-[70vh] space-y-6">
+            <div className="w-16 h-16 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></div>
+            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground animate-pulse">{t('common.loading', 'Synchronizing Terminals...')}</p>
+        </div>
+    );
+
+    if (success) return (
+        <div className="max-w-xl mx-auto py-40 text-center animate-in fade-in zoom-in-95 duration-700">
+            <div className="w-24 h-24 bg-emerald-500 rounded-full flex items-center justify-center mx-auto mb-10 shadow-[0_20px_50px_rgba(16,185,129,0.3)] border-4 border-white">
+                <MdCheckCircle className="text-5xl text-white" />
             </div>
-        );
-    }
+            <h2 className="text-4xl lg:text-5xl font-black font-display text-foreground uppercase tracking-tighter mb-4 leading-none">
+                {isEdit ? t('common.updated_success') : t('common.created_success')}
+            </h2>
+            <p className="text-muted-foreground font-medium mb-12 text-lg">{t('common.redirecting', 'Redirecting to mission overview...')}</p>
+            <div className="flex items-center justify-center gap-4">
+                <div className="w-3 h-3 rounded-full bg-primary animate-bounce"></div>
+                <div className="w-3 h-3 rounded-full bg-primary animate-bounce delay-100"></div>
+                <div className="w-3 h-3 rounded-full bg-primary animate-bounce delay-200"></div>
+            </div>
+        </div>
+    );
 
     return (
-        <div className="max-w-4xl mx-auto px-4 lg:px-6 py-8 lg:py-12 animate-visible">
-            {/* Header */}
-            <div className="flex items-center justify-between mb-8 lg:mb-12">
+        <div className="max-w-4xl mx-auto pb-16 px-4 animate-visible">
+            {/* ── TACTICAL HEADER ── */}
+            <div className="flex items-center gap-4 mb-8">
                 <button
                     onClick={() => navigate('/alerts')}
-                    className="w-10 h-10 lg:w-12 lg:h-12 bg-white shadow-xl rounded-xl lg:rounded-2xl flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-90 border border-border/50"
+                    className="w-9 h-9 bg-white shadow-md rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-95 border border-border/40 group/back hover:border-primary/20"
                 >
-                    <MdChevronLeft className="text-2xl lg:text-3xl" />
+                    <MdChevronLeft className="text-xl group-hover/back:-translate-x-0.5 transition-transform" />
                 </button>
-                <div className="text-right">
-                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1 pl-1">{t('alerts_page.title', 'Alert Details')}</p>
-                    <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">
-                        {isEdit ? t('alerts.declare.update_title', 'Update Alert') : <>{t('alerts.declare.create_prefix', 'Create')} <span className="text-primary italic">{t('alerts.declare.create_suffix', 'New Alert')}</span></>}
+                <div className="space-y-0.5">
+                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-0">{isEdit ? t('common.edit') : t('common.new')}</p>
+                    <h1 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">
+                        {isEdit ? t('alerts.edit_mode', 'Update Incident') : t('alerts.new_incident', 'New Incident')}
                     </h1>
                 </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6 lg:space-y-8 pb-12">
-                {/* Alert Details */}
-                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary via-secondary to-primary opacity-50"></div>
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
 
-                    <div className="flex items-center gap-3 mb-8 lg:mb-10">
-                        <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('map_page.issue_type', 'Type of Issue')}</h3>
-                    </div>
+                {/* ── MISSION INTELLIGENCE BLOCK ── */}
+                <div className="lg:col-span-12 space-y-6">
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-                        <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('alerts.declare.source_label', 'Alert Type')}</label>
-                            <div className="relative">
-                                <select
-                                    name="type"
-                                    value={formData.type}
-                                    onChange={handleInputChange}
-                                    className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
-                                >
-                                    <option value="fire">{t('alerts_page.types.fire', 'Fire / Heat')}</option>
-                                    <option value="deforestation">{t('alerts_page.types.deforestation', 'Deforestation')}</option>
-                                    <option value="pollution">{t('alerts_page.types.pollution', 'Pollution')}</option>
-                                    <option value="poaching">{t('alerts_page.types.poaching', 'Hunting')}</option>
-                                    <option value="fishing">{t('alerts_page.types.fishing', 'Coastal Fishing')}</option>
-                                    <option value="inland_fishing_risk">{t('alerts_page.types.inland_fishing_risk', 'Illegal Fishing')}</option>
-                                    <option value="mining">{t('alerts_page.types.mining', 'Illegal Mining')}</option>
-                                </select>
-                                <div className="absolute right-4 lg:right-5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground/50">
-                                    <MdOutlineAnalytics className="text-xl lg:text-2xl" />
+                    {/* Incident Parameters */}
+                    <div className="bg-white border border-border/30 rounded-2xl p-6 lg:p-8 shadow-sm space-y-6 relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-6 opacity-[0.02] pointer-events-none">
+                            <MdOutlineAnalytics className="text-[8rem]" />
+                        </div>
+                        <div className="flex items-center gap-4 relative z-10 border-b border-border/10 pb-4">
+                            <div className="w-9 h-9 rounded-lg bg-slate-950 text-white flex items-center justify-center text-lg shadow-md">
+                                <MdOutlineAnalytics />
+                            </div>
+                            <div className="space-y-0.5">
+                                <h3 className="text-[11px] font-black text-foreground uppercase tracking-wider m-0">{t('alerts_page.details', 'Briefing')}</h3>
+                                <p className="text-[8px] font-black text-muted-foreground/50 uppercase tracking-widest m-0">{t('alerts.declare.intel_subtitle', 'Target data parameters')}</p>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 relative z-10">
+                            <div className="space-y-1.5">
+                                <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('alerts.declare.source_label', 'Incident Type')}</label>
+                                <div className="relative group">
+                                    <select
+                                        name="type"
+                                        value={formData.type}
+                                        onChange={handleInputChange}
+                                        className="w-full bg-slate-50 border border-border/20 rounded-xl py-2.5 px-4 focus:outline-none focus:ring-4 focus:ring-primary/5 text-[9px] font-black uppercase tracking-widest appearance-none cursor-pointer"
+                                    >
+                                        <option value="fire">{t('alerts_page.types.fire')}</option>
+                                        <option value="deforestation">{t('alerts_page.types.deforestation')}</option>
+                                        <option value="pollution">{t('alerts_page.types.pollution')}</option>
+                                        <option value="mining">{t('alerts_page.types.mining')}</option>
+                                        <option value="poaching">{t('alerts_page.types.poaching')}</option>
+                                        <option value="inland_fishing_risk">{t('alerts_page.types.inland_fishing_risk')}</option>
+                                        <option value="fishing">{t('alerts_page.types.fishing')}</option>
+                                    </select>
+                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none opacity-30">
+                                        <MdLayers className="text-base text-primary" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('map_page.severity')}</label>
+                                <div className="grid grid-cols-3 gap-2">
+                                    {['low', 'medium', 'high'].map(sev => (
+                                        <button
+                                            key={sev}
+                                            type="button"
+                                            onClick={() => setFormData(p => ({ ...p, severity: sev }))}
+                                            className={`py-2 rounded-lg text-[8px] font-black uppercase tracking-widest border transition-all active:scale-95 ${formData.severity === sev ? 'bg-primary border-primary text-white shadow-md' : 'bg-slate-50 border-border/20 text-muted-foreground hover:bg-slate-100'}`}
+                                        >
+                                            {t(`alerts_page.severity.${sev}`)}
+                                        </button>
+                                    ))}
                                 </div>
                             </div>
                         </div>
 
-                        <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('map_page.severity', 'Priority')}</label>
-                            <select
-                                name="severity"
-                                value={formData.severity}
+                        <div className="space-y-1.5 relative z-10">
+                            <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('common.description')}</label>
+                            <textarea
+                                name="description"
+                                value={formData.description}
                                 onChange={handleInputChange}
-                                className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
-                            >
-                                <option value="low">{t('alerts_page.severity.low', 'Low')}</option>
-                                <option value="medium">{t('alerts_page.severity.medium', 'Medium')}</option>
-                                <option value="high">{t('alerts_page.severity.high', 'Urgent')}</option>
-                            </select>
+                                rows="4"
+                                className="w-full bg-slate-50 border border-border/20 rounded-xl p-4 focus:outline-none focus:ring-4 focus:ring-primary/5 text-xs font-medium transition-all placeholder:text-muted-foreground/30 resize-none leading-relaxed"
+                                placeholder={t('alerts_page.placeholder_description')}
+                            ></textarea>
+                            {errors.description && <p className="text-[8px] font-black uppercase text-red-500 ml-1 tracking-widest flex items-center gap-1.5 animate-pulse"><MdWarning /> {errors.description}</p>}
                         </div>
                     </div>
-                </div>
 
-                {/* Additional Details */}
-                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
-                    <div className="flex items-center gap-3 mb-8 lg:mb-10">
-                        <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('alerts_page.details', 'Description')}</h3>
-                    </div>
-
-                    <textarea
-                        name="description"
-                        value={formData.description}
-                        onChange={handleInputChange}
-                        rows="5"
-                        className="w-full bg-slate-50 border border-border/50 rounded-[1.5rem] lg:rounded-[2rem] py-5 lg:py-6 px-6 lg:px-8 focus:outline-none focus:ring-4 focus:ring-primary/10 text-sm font-medium shadow-sm transition-all placeholder:text-muted-foreground/30 leading-relaxed"
-                        placeholder={t('alerts_page.placeholder_description', 'Describe what you observed...')}
-                    ></textarea>
-                    {errors.description && <p className="mt-3 text-[9px] lg:text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.description}</p>}
-                </div>
-
-                {/* Location */}
-                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
-                    <div className="flex items-center gap-3 mb-8 lg:mb-10">
-                        <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('alerts_page.where_is_it', 'Where is it?')}</h3>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 mb-6 lg:mb-8">
-                        <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('alerts_page.area_name', 'Location Name')}</label>
-                            <div className="relative">
-                                <input
-                                    type="text"
-                                    name="location.name"
-                                    value={formData.location.name}
-                                    onChange={handleInputChange}
-                                    className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-12 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all"
-                                    placeholder={t('alerts_page.placeholder_location', 'e.g. Virunga Park, North Sector')}
-                                />
-                                <MdLocationOn className="absolute left-4 lg:left-5 top-1/2 -translate-y-1/2 text-primary text-xl lg:text-2xl" />
+                    {/* Geolocation Uplink */}
+                    <div className="bg-white border border-border/30 rounded-2xl p-6 lg:p-8 shadow-sm space-y-6">
+                        <div className="flex items-center gap-4 border-b border-border/10 pb-4">
+                            <div className="w-9 h-9 rounded-lg bg-emerald-500 text-white flex items-center justify-center text-lg shadow-md">
+                                <MdLocationOn />
                             </div>
-                            {errors['location.name'] && <p className="mt-2 text-[9px] lg:text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors['location.name']}</p>}
+                            <div className="space-y-0.5">
+                                <h3 className="text-[11px] font-black text-foreground uppercase tracking-wider m-0">{t('alerts_page.where_is_it', 'Geometry')}</h3>
+                                <p className="text-[8px] font-black text-muted-foreground/50 uppercase tracking-widest m-0">{t('alerts.declare.geo_subtitle', 'Target coordinate sync')}</p>
+                            </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 lg:gap-4">
-                            <div className="space-y-3">
-                                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('common.latitude', 'Latitude')}</label>
-                                <input
-                                    type="number"
-                                    step="0.0001"
-                                    name="location.lat"
-                                    value={formData.location.lat}
-                                    onChange={handleInputChange}
-                                    className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-4 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-mono shadow-sm"
-                                />
+                        <div className="space-y-5">
+                            <div className="space-y-1.5">
+                                <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('alerts_page.area_name')}</label>
+                                <div className="relative">
+                                    <input
+                                        type="text"
+                                        name="location.name"
+                                        value={formData.location.name}
+                                        onChange={handleInputChange}
+                                        className="w-full bg-slate-50 border border-border/20 rounded-xl py-2.5 px-4 focus:outline-none focus:ring-4 focus:ring-primary/5 text-[9px] font-black uppercase tracking-widest transition-all"
+                                        placeholder={t('alerts_page.placeholder_location')}
+                                    />
+                                    <MdExplore className="absolute right-3 top-1/2 -translate-y-1/2 text-base text-primary opacity-30" />
+                                </div>
+                                {errors['location.name'] && <p className="text-[8px] font-black uppercase text-red-500 ml-1 tracking-widest flex items-center gap-1.5 animate-pulse"><MdWarning /> {errors['location.name']}</p>}
                             </div>
-                            <div className="space-y-3">
-                                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('common.longitude', 'Longitude')}</label>
-                                <input
-                                    type="number"
-                                    step="0.0001"
-                                    name="location.lng"
-                                    value={formData.location.lng}
-                                    onChange={handleInputChange}
-                                    className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-4 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-mono shadow-sm"
-                                />
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div className="space-y-1.5">
+                                    <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">LATITUDE</label>
+                                    <input
+                                        type="number"
+                                        step="0.000001"
+                                        name="location.lat"
+                                        value={formData.location.lat}
+                                        onChange={handleInputChange}
+                                        className="w-full bg-slate-50 border border-border/20 rounded-lg py-2 px-3 text-[11px] font-mono font-black"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">LONGITUDE</label>
+                                    <input
+                                        type="number"
+                                        step="0.000001"
+                                        name="location.lng"
+                                        value={formData.location.lng}
+                                        onChange={handleInputChange}
+                                        className="w-full bg-slate-50 border border-border/20 rounded-lg py-2 px-3 text-[11px] font-mono font-black"
+                                    />
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    <div className="p-5 lg:p-6 bg-primary/5 rounded-[1.5rem] lg:rounded-[2rem] border border-primary/10 flex items-center gap-4">
-                        <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-[1rem] lg:rounded-2xl bg-white flex items-center justify-center text-primary text-xl lg:text-2xl shadow-sm flex-shrink-0">
-                            <MdLocationOn />
+                    {/* Protocols & Meta */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="bg-white border border-border/30 rounded-2xl p-6 shadow-sm space-y-4">
+                            <div className="flex items-center gap-3 border-b border-border/10 pb-3">
+                                <MdOutlineShield className="text-primary text-base" />
+                                <label className="text-[10px] font-black uppercase tracking-widest text-foreground m-0">{t('common.visibility')}</label>
+                            </div>
+                            <div className="space-y-1.5">
+                                {[
+                                    { id: 'public', icon: <MdPublic />, label: t('alerts.declare.public') },
+                                    { id: 'organization', icon: <MdGroups />, label: t('alerts.declare.organization') },
+                                    { id: 'private', icon: <MdLock />, label: t('alerts.declare.private') },
+                                ].map(option => (
+                                    <button
+                                        key={option.id}
+                                        type="button"
+                                        onClick={() => setFormData(p => ({ ...p, visibility: option.id }))}
+                                        className={`w-full p-2.5 rounded-xl border text-left flex items-center gap-3 transition-all active:scale-[0.98] ${formData.visibility === option.id ? 'bg-primary/5 border-primary shadow-sm' : 'bg-slate-50 border-transparent hover:bg-slate-100'}`}
+                                    >
+                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-lg transition-all ${formData.visibility === option.id ? 'bg-primary text-white shadow-md' : 'bg-white text-muted-foreground border border-border/10'}`}>
+                                            {option.icon}
+                                        </div>
+                                        <div className="space-y-0.5">
+                                            <p className={`text-[9px] font-black uppercase tracking-wider m-0 ${formData.visibility === option.id ? 'text-primary' : 'text-foreground'}`}>{option.label}</p>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
                         </div>
-                        <div>
-                            <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary/70 m-0">{t('alerts_page.location_info', 'Location Info')}</p>
-                            <p className="text-[11px] lg:text-xs font-bold text-foreground mt-0.5 leading-tight">{t('alerts.declare.location_help', 'Your coordinates help us see exactly where the issue is.')}</p>
-                        </div>
-                    </div>
-                </div>
 
-                {/* Alert Status */}
-                <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
-                    <div className="flex items-center gap-3 mb-8 lg:mb-10">
-                        <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                        <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('map_page.status', 'Status')}</h3>
-                    </div>
+                        <div className="bg-white border border-border/30 rounded-2xl p-6 shadow-sm space-y-4 flex flex-col justify-between">
+                            <div className="space-y-4">
+                                <div className="flex items-center gap-3 border-b border-border/10 pb-3">
+                                    <MdRadar className="text-primary text-base" />
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-foreground m-0">{t('common.status')}</label>
+                                </div>
+                                <div className="relative group">
+                                    <select
+                                        name="status"
+                                        value={formData.status}
+                                        onChange={handleInputChange}
+                                        className="w-full bg-slate-50 border border-border/20 rounded-xl py-2.5 px-4 focus:outline-none focus:ring-4 focus:ring-primary/5 text-[9px] font-black uppercase tracking-widest appearance-none cursor-pointer"
+                                    >
+                                        <option value="active">{t('dashboard_sub.alert_status.active')}</option>
+                                        <option value="investigating">{t('dashboard_sub.alert_status.investigating')}</option>
+                                        <option value="verified">{t('dashboard_sub.alert_status.confirmed')}</option>
+                                        <option value="resolved">{t('dashboard_sub.alert_status.resolved')}</option>
+                                    </select>
+                                    <MdOutlineVerifiedUser className="absolute right-3 top-1/2 -translate-y-1/2 text-base text-slate-400 opacity-40 group-hover:opacity-100 transition-opacity pointer-events-none" />
+                                </div>
+                            </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-                        <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('alerts.declare.current_status', 'Current Status')}</label>
-                            <select
-                                name="status"
-                                value={formData.status}
-                                onChange={handleInputChange}
-                                className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
-                            >
-                                <option value="active">{t('dashboard_sub.alert_status.active', 'Active')}</option>
-                                <option value="investigating">{t('dashboard_sub.alert_status.investigating', 'Reviewing')}</option>
-                                <option value="verified">{t('dashboard_sub.alert_status.confirmed', 'Verified')}</option>
-                                <option value="resolved">{t('dashboard_sub.alert_status.resolved', 'Resolved')}</option>
-                            </select>
-                        </div>
-                        <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('alerts.declare.who_can_see', 'Visibility')}</label>
-                            <select
-                                name="visibility"
-                                value={formData.visibility || 'public'}
-                                onChange={handleInputChange}
-                                className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all appearance-none cursor-pointer"
-                            >
-                                <option value="public">{t('alerts.declare.public', 'Everyone')}</option>
-                                <option value="organization">{t('alerts.declare.organization', 'My Group')}</option>
-                                <option value="private">{t('alerts.declare.private', 'Only Me')}</option>
-                            </select>
-                        </div>
-                        <div className="space-y-3">
-                            <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('alerts.declare.source_label', 'Source')}</label>
-                            <input
-                                type="text"
-                                name="source"
-                                value={formData.source}
-                                onChange={handleInputChange}
-                                className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-5 lg:px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm"
-                                placeholder={t('alerts.declare.source_placeholder', 'e.g. Eyewitness, Local news...')}
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                {/* Footer Actions */}
-                <div className="flex flex-col sm:flex-row justify-between items-center bg-white shadow-2xl shadow-black/[0.05] p-6 lg:p-8 rounded-[2rem] lg:rounded-[2.5rem] border border-border/30 gap-6">
-                    <div className="flex items-center gap-4 w-full sm:w-auto">
-                        <div className="w-10 h-10 lg:w-12 lg:h-12 bg-success/10 rounded-xl lg:rounded-2xl flex items-center justify-center text-success flex-shrink-0">
-                            <MdOutlineAnalytics className="text-xl lg:text-2xl" />
-                        </div>
-                        <div>
-                            <p className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground m-0">{t('map_page.status', 'Status')}</p>
-                            <p className="text-[11px] lg:text-xs font-bold text-success m-0">{t('common.saving', 'Saving...')}</p>
+                            <div className="pt-4 border-t border-border/10">
+                                <div className="flex items-center justify-between px-1">
+                                    <span className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/60">{t('common.date')}</span>
+                                    <span className="text-[9px] font-mono font-black text-foreground/40">
+                                        {new Date(formData.timestamp).toLocaleDateString(i18n.language, { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <div className="flex gap-3 lg:gap-4 w-full sm:w-auto">
+                    {/* EXECUTION ACTION HUB */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
                         <button
                             type="button"
                             onClick={() => navigate('/alerts')}
-                            className="flex-1 sm:flex-none btn-outline glass py-3 lg:py-4 px-6 lg:px-10 rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] !border-none !bg-muted/30 hover:!bg-muted transition-all"
+                            className="w-full py-4 bg-white text-muted-foreground rounded-2xl text-[9px] font-black uppercase tracking-widest border border-border/40 hover:bg-slate-50 transition-all active:scale-95"
                         >
-                            {t('common.cancel', 'Cancel')}
+                            {t('common.cancel')}
                         </button>
                         <button
                             type="submit"
                             disabled={loading}
-                            className="flex-[2] sm:flex-none btn-premium py-3 lg:py-4 px-8 lg:px-12 rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] shadow-xl shadow-primary/30 active:scale-95 transition-all"
+                            className="w-full btn-premium py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg flex items-center justify-center gap-3 active:scale-95 transition-all"
                         >
                             {loading ? (
-                                <div className="flex items-center justify-center gap-3">
-                                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                                    <span className="hidden lg:inline">{t('common.saving', 'Saving...')}</span>
-                                    <span className="lg:hidden">{t('common.wait', 'Wait...')}</span>
-                                </div>
+                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                             ) : (
-                                <div className="flex items-center justify-center gap-2">
-                                    {isEdit ? t('common.save', 'Save Changes') : t('alerts.declare.create_suffix', 'Create Alert')} <MdSend className="text-lg" />
-                                </div>
+                                <>
+                                    {isEdit ? t('common.save') : t('common.submit')}
+                                    <MdCloudUpload className="text-xl" />
+                                </>
                             )}
                         </button>
                     </div>

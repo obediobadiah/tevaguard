@@ -95,7 +95,13 @@
     "this_year": "Cette Année",
     "custom": "Période personnalisée",
     "start_date": "Date de début",
-    "end_date": "Date de fin"
+    "end_date": "Date de fin",
+    "grid_view": "Vue Grille",
+    "list_view": "Vue Liste",
+    "submit": "Soumettre",
+    "new": "Nouveau",
+    "visibility": "Visibilité",
+    "link_copied": "Lien copié dans le presse-papiers !"
   },
   "weather": {
     "partly_cloudy": "Partiellement Nuageux",
@@ -537,7 +543,6 @@
     "edit_story": "Modifier l'Histoire",
     "create_story": "Créer une Histoire",
     "form_hint": "Le contenu est automatiquement traduit en anglais et en français lors de l'enregistrement.",
-
     "story_title": "Titre",
     "title_placeholder": "Entrez un titre clair et descriptif...",
     "story_summary": "Résumé",
@@ -735,7 +740,7 @@
       "groups": "Groupes"
     },
     "map": {
-      "title": "Donnéesligence Écosystémique",
+      "title": "Intelligence Écosystémique",
       "subtitle": "Surveillance satellite multi-sources en direct",
       "view_full": "Ouvrir l'Explorateur",
       "explore": "Évaluation des Risques IA"
@@ -749,13 +754,18 @@
       "view_more": "Voir Plus"
     },
     "actions": {
+      "tag": "Agissez Maintenant",
       "title": "Actions Rapides",
       "description": "Lancez des actions de réponse immédiate ou générez des rapports de terrain ici.",
-      "new_report": "Nouveau Rapport Données",
+      "new_report": "Nouveau Rapport",
       "view_alerts": "Vérifier les Alertes",
       "report": "Signaler Cette Alerte"
     },
-    "local_intelligence": "Donnéesligence Locale",
+    "status_online": "Système En Direct",
+    "welcome": "Bonjour",
+    "mission_brief": "Observer et protéger la biodiversité régionale grâce à une intelligence en temps réel et à l'action communautaire.",
+    "monitoring_region": "Région de Surveillance",
+    "local_intelligence": "Renseignement Local",
     "recent_activity": "Activité Récente",
     "no_activity": "Aucune activité récente.",
     "no_reports": "Aucun rapport disponible pour le moment.",

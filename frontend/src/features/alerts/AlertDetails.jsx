@@ -28,28 +28,28 @@ const AlertDetails = () => {
     const { t, i18n } = useTranslation();
     const lang = i18n.language || 'en';
 
-            const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
-    if (!val || val === 'null' || val === 'undefined') return '';
-    if (typeof val === 'string') {
-      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
-      try {
-        const parsed = JSON.parse(val);
-        if (!parsed) return '';
-        if (typeof parsed === 'object') {
-            const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+    const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+        if (!val || val === 'null' || val === 'undefined') return '';
+        if (typeof val === 'string') {
+            if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
+            try {
+                const parsed = JSON.parse(val);
+                if (!parsed) return '';
+                if (typeof parsed === 'object') {
+                    const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+                    return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+                }
+                return parsed;
+            } catch (e) {
+                return val.trim() !== '' ? val : '';
+            }
+        }
+        if (typeof val === 'object') {
+            const translated = val[langCode] || val['en'] || Object.values(val)[0];
             return (translated && translated.trim && translated.trim() !== '') ? translated : '';
         }
-        return parsed;
-      } catch (e) {
-        return val.trim() !== '' ? val : '';
-      }
-    }
-    if (typeof val === 'object') {
-        const translated = val[langCode] || val['en'] || Object.values(val)[0];
-        return (translated && translated.trim && translated.trim() !== '') ? translated : '';
-    }
-    return val;
-  };
+        return val;
+    };
     const { id } = useParams();
     const navigate = useNavigate();
     const { currentUser } = useAuth();
@@ -166,279 +166,260 @@ const AlertDetails = () => {
         }
     };
 
-    return (
-        <div className="max-w-7xl mx-auto px-4 lg:px-6 py-8 lg:py-12 animate-visible">
-            {/* Header Navigation */}
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-8 lg:mb-12">
-                <div className="flex items-center gap-4">
-                    <button
-                        onClick={() => navigate('/alerts')}
-                        className="w-10 h-10 lg:w-12 lg:h-12 bg-white shadow-xl rounded-xl lg:rounded-2xl flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-90 border border-border/50"
-                    >
-                        <MdChevronLeft className="text-2xl lg:text-3xl" />
-                    </button>
-                    <div>
-                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1">{t('alerts_page.title', 'Overview')}</p>
-                        <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">{t('alerts_page.alert', 'Alert')} <span className="text-primary italic">#{alert.id.toString().padStart(4, '0')}</span></h1>
-                    </div>
-                </div>
-
-                <div className="flex gap-3 lg:gap-4 w-full lg:w-auto">
-                    {(currentUser?.role?.toLowerCase() === 'admin' || (currentUser?.role?.toLowerCase() === 'investigator' && alert.owner_id === currentUser?.id)) && (
-                        <div className="flex gap-2 w-full lg:w-auto">
-                            <button
-                                onClick={() => navigate(`/alerts/edit/${alert.id}`)}
-                                className="flex-1 lg:flex-none bg-white p-3 lg:p-4 rounded-xl lg:rounded-2xl text-primary shadow-xl border border-border/30 hover:bg-primary hover:text-white transition-all flex items-center justify-center gap-2 group"
-                            >
-                                <MdEdit className="text-xl group-hover:rotate-12 transition-transform" />
-                                <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">{t('alerts_page.edit_alert', 'Edit Alert')}</span>
-                            </button>
-                            <button
-                                onClick={() => navigate(`/reports/new?alert_id=${alert.id}&alert_type=${alert.type}`)}
-                                className="flex-1 lg:flex-none btn-premium p-3 lg:p-4 rounded-xl lg:rounded-2xl shadow-xl transition-all flex items-center justify-center gap-2 group"
-                            >
-                                <MdOutlineAnalytics className="text-xl group-hover:scale-110 transition-transform" />
-                                <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">{t('dashboard.actions.report', 'Report This Alert')}</span>
-                            </button>
-                        </div>
-                    )}
-                    <button
-                        onClick={handleShare}
-                        title={t('common.share', 'Share / Copy Link')}
-                        className="w-11 h-11 lg:w-14 lg:h-14 bg-white rounded-xl lg:rounded-2xl text-muted-foreground shadow-xl border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-90"
-                    >
-                        <MdShare className="text-xl" />
-                    </button>
-                </div>
-            </div>
-            <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-10">
-                {/* Main Alert Body */}
-                <div className="lg:col-span-2 space-y-6 lg:space-y-10">
-                    {/* Primary View Card */}
-                    <div className="bg-white shadow-[0_30px_80px_rgba(0,0,0,0.05)] rounded-[2rem] lg:rounded-[3rem] overflow-hidden border border-border/30 relative">
-                        <div className={`absolute top-0 left-0 w-full h-1.5 lg:h-2 ${getSeverityColor(alert.severity, alert.type)}`}></div>
-                        <div className="p-6 lg:p-10">
-                            <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-8 lg:mb-10">
-                                <div className="flex items-center gap-4 lg:gap-6">
-                                    <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-[1.5rem] lg:rounded-[2rem] bg-slate-50 flex items-center justify-center text-3xl lg:text-4xl shadow-lg transition-transform hover:scale-105 duration-500">
-                                        {getAlertTypeIcon(alert.type)}
-                                    </div>
-                                    <div>
-                                        <h2 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">{t(`alerts_page.types.${alert.type}`, alert.type)}</h2>
-                                        <div className="flex items-center gap-2 text-muted-foreground mt-1.5 lg:mt-2">
-                                            <MdLocationOn className="text-primary text-xl" />
-                                            <span className="text-[10px] lg:text-xs font-black uppercase tracking-widest">{getTranslated(alert.region, lang) || getTranslated(alert.location_name, lang) || t('common.unknown_location', 'Unknown Location')}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="w-full sm:w-auto">
-                                    {getStatusBadge(alert.status)}
-                                </div>
-                            </div>
-
-                            <div className="space-y-6 lg:space-y-8">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-0.5 w-6 lg:w-8 bg-primary/30 rounded-full"></div>
-                                    <h3 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-primary">{t('alerts_page.details', 'Details')}</h3>
-                                </div>
-                                <div className="relative p-6 lg:p-8 bg-slate-50/50 rounded-[1.5rem] lg:rounded-[2.5rem] border border-border/10 italic">
-                                    <p className="text-muted-foreground text-base lg:text-lg font-medium leading-[1.8] m-0">
-                                        "{getTranslated(alert.description, lang)}"
-                                    </p>
-                                    <MdOutlineAnalytics className="absolute top-4 right-4 text-2xl lg:text-3xl text-primary/10" />
-                                </div>
-                            </div>
-
-                            {/* Status Action Terminal */}
-                            {(currentUser?.role?.toLowerCase() === 'admin' || (currentUser?.role?.toLowerCase() === 'investigator' && alert.owner_id === currentUser?.id)) && (
-                                <div className="mt-8 lg:mt-12 p-6 lg:p-8 bg-slate-900 rounded-[1.5rem] lg:rounded-[2.5rem] text-white overflow-hidden relative group">
-                                    <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl group-hover:bg-primary/20 transition-colors"></div>
-                                    <h4 className="flex items-center gap-3 text-sm lg:text-base font-black font-display uppercase tracking-[0.2em] mb-6 lg:mb-8 relative z-10">
-                                        <MdRefresh className="text-lg animate-spin-slow" /> {t('alerts_page.action_menu', 'Action Menu')}
-                                    </h4>
-
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4 relative z-10">
-                                        {alert.status === 'active' && (
-                                            <>
-                                                <button onClick={() => handleStatusChange('investigating')} className="w-full py-3.5 lg:py-4 bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-all">
-                                                    {t('dashboard_sub.alert_status.investigating', 'Start Checking')}
-                                                </button>
-                                                <button onClick={() => handleStatusChange('resolved')} className="w-full py-3.5 lg:py-4 bg-success rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-success/20 hover:scale-[1.02] transition-all">
-                                                    {t('dashboard_sub.alert_status.resolved', 'Resolve Alert')}
-                                                </button>
-                                            </>
-                                        )}
-                                        {alert.status === 'investigating' && (
-                                            <>
-                                                <button onClick={() => handleStatusChange('verified')} className="w-full py-3.5 lg:py-4 bg-info rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-info/20 hover:scale-[1.02] transition-all">
-                                                    {t('dashboard_sub.alert_status.confirmed', 'Verify Issue')}
-                                                </button>
-                                                <button onClick={() => handleStatusChange('resolved')} className="w-full py-3.5 lg:py-4 bg-success rounded-xl lg:rounded-2xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest shadow-xl shadow-success/20 hover:scale-[1.02] transition-all">
-                                                    {t('dashboard_sub.alert_status.resolved', 'Resolve Alert')}
-                                                </button>
-                                            </>
-                                        )}
-                                        {alert.status === 'verified' && (
-                                            <button onClick={() => handleStatusChange('resolved')} className="col-span-full w-full py-4 lg:py-5 bg-success rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-success/30 hover:scale-[1.01] transition-all">
-                                                {t('dashboard_sub.alert_status.resolved', 'Mark as Resolved')}
-                                            </button>
-                                        )}
-                                        {alert.status === 'resolved' && (
-                                            <button onClick={() => handleStatusChange('active')} className="col-span-full w-full py-4 lg:py-5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] transition-all">
-                                                {t('dashboard_sub.alert_status.active', 'Re-activate Alert')}
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 overflow-hidden relative">
-                        <div className="flex items-center gap-3 mb-6 lg:mb-8">
-                            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('alerts_page.location_info', 'Location Info')}</h3>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-                            <div className="space-y-4">
-                                <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30 hover:border-primary/30 transition-colors group">
-                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">{t('alerts_page.area_name', 'Area Name')}</p>
-                                    <p className="text-sm font-bold m-0">{getTranslated(alert.region, lang) || getTranslated(alert.location_name, lang) || t('common.unknown_location', 'Unknown Location')}</p>
-                                </div>
-                                <div className="grid grid-cols-2 gap-3 lg:gap-4">
-                                    <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
-                                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{t('common.latitude', 'Latitude')}</p>
-                                        <p className="text-sm font-mono font-bold m-0">{alert.latitude || alert.location?.lat || 'N/A'}</p>
-                                    </div>
-                                    <div className="p-4 lg:p-6 bg-slate-50 rounded-[1.25rem] lg:rounded-2xl border border-border/30">
-                                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{t('common.longitude', 'Longitude')}</p>
-                                        <p className="text-sm font-mono font-bold m-0">{alert.longitude || alert.location?.lng || 'N/A'}</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="bg-muted min-h-[160px] lg:min-h-[220px] rounded-[1.5rem] lg:rounded-[2rem] border border-border/30 flex flex-col items-center justify-center text-muted-foreground/30 gap-4 p-6 lg:p-8 text-center bg-nature-gradient opacity-80 relative overflow-hidden group">
-                                <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors"></div>
-                                <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full bg-white flex items-center justify-center text-primary shadow-2xl relative z-10 transition-transform group-hover:scale-110">
-                                    <MdLocationOn className="text-2xl lg:text-3xl" />
-                                </div>
-                                <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.3em] relative z-10 text-foreground/50">{t('map_page.map_style', 'Map')}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Sidebar Analytics */}
-                <div className="space-y-6 lg:space-y-8">
-                    <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30 relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-1.5 lg:w-2 h-full bg-primary/20"></div>
-                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-foreground mb-6 lg:mb-8 pl-2">{t('alerts_page.summary_label', 'Summary')}</h4>
-                        <div className="space-y-5 lg:space-y-6">
-                            <div className="flex items-center gap-4 group">
-                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                    <MdAccessTime className="text-xl" />
-                                </div>
-                                <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">{t('alerts_page.date_time_label', 'Date & Time')}</p>
-                                    <p className="text-xs font-bold">{new Date(alert.timestamp).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4 group">
-                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                    <MdInfo className="text-xl" />
-                                </div>
-                                <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">{t('alerts_page.reported_by', 'Reported By')}</p>
-                                    <p className="text-xs font-bold">{getTranslated(alert.source, lang)}</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4 group">
-                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                    <MdOutlineAnalytics className="text-xl" />
-                                </div>
-                                <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">{t('map_page.severity', 'Priority Level')}</p>
-                                    <div className="flex items-center gap-2 mt-1">
-                                        <div className={`h-1.5 w-10 lg:w-12 rounded-full ${getSeverityColor(alert.severity, alert.type)}`}></div>
-                                        <span className="text-[9px] lg:text-[10px] font-black uppercase text-foreground">{t(`alerts_page.severity.${alert.severity}`, alert.severity)}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {alert.created_by && (
-                                <div className="flex items-center gap-4 group">
-                                    <div className="w-10 h-10 rounded-[0.75rem] flex items-center justify-center text-primary group-hover:scale-110 transition-transform bg-primary/10">
-                                        <div className="w-full h-full rounded-[0.75rem] flex items-center justify-center font-black text-[14px]">
-                                            {alert.created_by?.full_name?.charAt(0) || 'S'}
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">{t('alerts_page.investigator_assigned', 'Investigator')}</p>
-                                        <p className="text-xs font-bold">{alert.created_by?.full_name || t('alerts_page.system', 'System')}</p>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Visibility Classification Selector */}
-                            {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && alert.owner_id === currentUser?.id)) && (
-                                <div className="pt-4 border-t border-border/30 group">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                            <MdOutlineShield className="text-xl" />
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1 group-hover:text-primary transition-colors">{t('common.visibility_settings', 'Visibility Settings')}</p>
-                                            <select
-                                                value={alert.visibility || 'public'}
-                                                onChange={(e) => handleVisibilityChange(e.target.value)}
-                                                className="w-full bg-transparent border-none p-0 text-xs font-bold focus:ring-0 cursor-pointer uppercase tracking-wider text-foreground select-none"
-                                            >
-                                                <option value="public">{t('common.public', 'Public')}</option>
-                                                <option value="organization">{t('common.my_organization', 'My Organization')}</option>
-                                                <option value="private">{t('common.private_visibility', 'Private')}</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* System Warning Card */}
-                    <div className="bg-error/5 rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-error/10 text-error shadow-sm">
-                        <div className="flex items-center gap-3 mb-4 lg:mb-6">
-                            <MdWarning className="text-xl lg:text-2xl" />
-                            <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em]">{t('alerts_page.important', 'Important!')}</h4>
-                        </div>
-                        <p className="text-[11px] lg:text-xs font-medium leading-relaxed m-0 opacity-80">
-                            {t('alerts_page.warning_message', 'This issue needs to be checked carefully. Please make sure all details are correct before taking action.')}
-                        </p>
-                    </div>
-
-                    {/* Action Log */}
-                    <div className="bg-white shadow-xl rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30">
-                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mb-5 lg:mb-6">{t('alerts_page.activity_log', 'Activity Log')}</h4>
-                        <div className="space-y-4">
-                            <div className="flex items-start gap-4">
-                                <div className="w-1 h-8 bg-success/30 rounded-full mt-1"></div>
-                                <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-success m-0">{t('alerts_page.reported', 'Reported')}</p>
-                                    <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">{t('alerts_page.issue_reported', 'The issue was reported by')} {getTranslated(alert.source, lang)}</p>
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-4">
-                                <div className="w-1 h-8 bg-primary/30 rounded-full mt-1"></div>
-                                <div>
-                                    <p className="text-[8px] lg:text-[9px] font-black uppercase tracking-widest text-primary m-0">{t('alerts_page.system_log', 'System Log')}</p>
-                                    <p className="text-[9px] lg:text-[10px] font-bold text-muted-foreground m-0">{t('alerts_page.saved_db', 'Details saved to our database')}</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+  return (
+    <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8 animate-visible">
+      {/* Header Navigation */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate('/alerts')}
+            className="w-9 h-9 bg-white shadow-md rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-95 border border-border/40 group/back hover:border-primary/20"
+          >
+            <MdChevronLeft className="text-xl group-hover/back:-translate-x-0.5 transition-transform" />
+          </button>
+          <div className="space-y-0.5">
+            <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-0">{t('alerts_page.title', 'Overview')}</p>
+            <h1 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">
+              {t('alerts_page.alert', 'Alert')} <span className="text-primary">{t(`alerts_page.types.${alert.type}`, alert.type)}</span> <span className="text-muted-foreground/40 ml-1">#TS{alert.id.toString().padStart(4, '0')}</span>
+            </h1>
+          </div>
         </div>
-    );
+
+        <div className="flex gap-2 w-full md:w-auto">
+          {(currentUser?.role?.toLowerCase() === 'admin' || (currentUser?.role?.toLowerCase() === 'investigator' && alert.owner_id === currentUser?.id)) && (
+            <div className="flex gap-2 flex-1 md:flex-none">
+              <button
+                onClick={() => navigate(`/alerts/edit/${alert.id}`)}
+                className="w-9 h-9 bg-white rounded-xl text-muted-foreground shadow-md border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-95"
+                title={t('alerts_page.edit_alert', 'Edit')}
+              >
+                <MdEdit className="text-base" />
+              </button>
+              <button
+                onClick={() => navigate(`/reports/new?alert_id=${alert.id}&alert_type=${alert.type}`)}
+                className="flex-1 md:flex-none btn-premium py-2 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center justify-center group shadow-lg shadow-primary/10"
+              >
+                <MdOutlineAnalytics className="text-lg group-hover:scale-110 transition-transform" />
+                <span className="ml-2 hidden lg:inline">{t('dashboard.actions.report', 'Generate Dossier')}</span>
+              </button>
+            </div>
+          )}
+          <button
+            onClick={handleShare}
+            className="w-9 h-9 bg-white rounded-xl text-muted-foreground shadow-md border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-95"
+            title={t('common.share', 'Share')}
+          >
+            <MdShare className="text-base" />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+        {/* Main Alert Body */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* Primary View Card */}
+          <div className="bg-white shadow-sm rounded-2xl overflow-hidden border border-border/30">
+            <div className="p-6 lg:p-8">
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-6 pb-6 border-b border-border/10">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center text-2xl shadow-inner text-primary">
+                    {getAlertTypeIcon(alert.type)}
+                  </div>
+                  <div className="space-y-0.5">
+                    <h2 className="text-lg font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">{t(`alerts_page.types.${alert.type}`, alert.type)}</h2>
+                    <div className="flex items-center gap-1.5 text-muted-foreground text-[9px] font-black uppercase tracking-widest">
+                      <MdLocationOn className="text-primary/60 text-base" />
+                      <span>{getTranslated(alert.location_name, lang) || getTranslated(alert.region, lang) || t('common.unknown_location', 'Sector Alpha')}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="w-full sm:w-auto">
+                  {getStatusBadge(alert.status)}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <h3 className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/60">{t('alerts_page.details', 'Incident Description')}</h3>
+                </div>
+                <div className="p-4 lg:p-6 bg-slate-50 border border-border/10 rounded-2xl italic">
+                  <p className="text-muted-foreground text-xs lg:text-sm font-medium leading-relaxed m-0 opacity-80">
+                    "{getTranslated(alert.description, lang)}"
+                  </p>
+                </div>
+              </div>
+
+              {/* Status Action Terminal */}
+              {(currentUser?.role?.toLowerCase() === 'admin' || (currentUser?.role?.toLowerCase() === 'investigator' && alert.owner_id === currentUser?.id)) && (
+                <div className="mt-8 p-4 bg-slate-950 rounded-2xl text-white relative group overflow-hidden shadow-xl">
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full blur-2xl"></div>
+                  <div className="flex items-center justify-between mb-4 relative z-10 px-1 border-b border-white/5 pb-3">
+                    <h4 className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-primary/80">
+                      <MdRefresh className="text-base animate-spin-slow" /> {t('alerts_page.action_menu', 'Investigation Terminal')}
+                    </h4>
+                    <span className="text-[8px] font-mono text-white/20 uppercase tracking-widest">{t('common.active_session', 'LOCKED')}</span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 relative z-10">
+                    {alert.status === 'active' && (
+                      <>
+                        <button onClick={() => handleStatusChange('investigating')} className="py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[8px] font-black uppercase tracking-widest transition-all">
+                          {t('dashboard_sub.alert_status.investigating', 'Investigate')}
+                        </button>
+                        <button onClick={() => handleStatusChange('resolved')} className="py-2.5 bg-success/80 hover:bg-success border border-success/20 rounded-xl text-[8px] font-black uppercase tracking-widest transition-all">
+                          {t('dashboard_sub.alert_status.resolved', 'Resolve')}
+                        </button>
+                      </>
+                    )}
+                    {alert.status === 'investigating' && (
+                      <>
+                        <button onClick={() => handleStatusChange('verified')} className="py-2.5 bg-info/80 hover:bg-info border border-info/20 rounded-xl text-[8px] font-black uppercase tracking-widest transition-all">
+                          {t('dashboard_sub.alert_status.confirmed', 'Verify')}
+                        </button>
+                        <button onClick={() => handleStatusChange('resolved')} className="py-2.5 bg-success/80 hover:bg-success border border-success/20 rounded-xl text-[8px] font-black uppercase tracking-widest transition-all">
+                          {t('dashboard_sub.alert_status.resolved', 'Resolve')}
+                        </button>
+                      </>
+                    )}
+                    {alert.status === 'verified' && (
+                      <button onClick={() => handleStatusChange('resolved')} className="col-span-full py-3 bg-success/80 hover:bg-success border border-success/20 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all">
+                        {t('dashboard_sub.alert_status.resolved', 'Mark Resolved')}
+                      </button>
+                    )}
+                    {alert.status === 'resolved' && (
+                      <button onClick={() => handleStatusChange('active')} className="col-span-full py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all">
+                        {t('dashboard_sub.alert_status.active', 'Re-activate')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Geography Card */}
+          <div className="bg-white shadow-sm rounded-2xl p-6 lg:p-8 border border-border/30">
+            <div className="flex items-center gap-3 mb-6 border-b border-border/10 pb-4">
+              <div className="w-1 h-4 bg-primary rounded-full"></div>
+              <h3 className="text-[10px] font-black text-foreground uppercase tracking-[0.2em]">{t('alerts_page.location_info', 'Geospatial Telemetry')}</h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+              <div className="md:col-span-5 space-y-3">
+                <div className="p-3 bg-slate-50/50 rounded-xl border border-border/10">
+                  <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1">{t('alerts_page.area_name', 'Sector')}</p>
+                  <p className="text-[11px] font-black m-0 uppercase tracking-tight">{getTranslated(alert.region, lang) || getTranslated(alert.location_name, lang) || t('common.unknown_location', 'N/A')}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-3 bg-slate-50/50 rounded-xl border border-border/10">
+                    <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1">LAT</p>
+                    <p className="text-[10px] font-mono font-black m-0">{(alert.latitude || alert.location?.lat || 0).toFixed(4)}</p>
+                  </div>
+                  <div className="p-3 bg-slate-50/50 rounded-xl border border-border/10">
+                    <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1">LNG</p>
+                    <p className="text-[10px] font-mono font-black m-0">{(alert.longitude || alert.location?.lng || 0).toFixed(4)}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="md:col-span-7 bg-slate-50/50 min-h-[140px] rounded-2xl border border-border/10 flex flex-col items-center justify-center text-muted-foreground/20 gap-2 text-center relative overflow-hidden group">
+                <div className="absolute inset-0 bg-nature-gradient opacity-[0.03] group-hover:opacity-[0.07] transition-opacity"></div>
+                <MdLocationOn className="text-3xl text-primary/20 group-hover:scale-110 transition-transform" />
+                <p className="text-[8px] font-black uppercase tracking-[0.2em] text-foreground/30 relative z-10">{t('map_page.map_style', 'Satellite Uplink Active')}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Sidebar Analytics */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="bg-white shadow-sm rounded-2xl p-6 lg:p-7 border border-border/30">
+            <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-foreground/40 mb-6">{t('alerts_page.summary_label', 'Intelligence Profile')}</h4>
+            <div className="space-y-4">
+              <div className="flex items-center gap-4 group/item">
+                <div className="w-8 h-8 rounded-lg bg-slate-50 border border-border/10 flex items-center justify-center text-primary/40 group-hover/item:text-primary transition-colors">
+                  <MdAccessTime className="text-base" />
+                </div>
+                <div className="space-y-0.5">
+                  <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/50 m-0">{t('alerts_page.date_time_label', 'Recorded')}</p>
+                  <p className="text-[10px] font-black uppercase tracking-tight m-0">{new Date(alert.timestamp).toLocaleString(lang === 'fr' ? 'fr' : 'en', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4 group/item">
+                <div className="w-8 h-8 rounded-lg bg-slate-50 border border-border/10 flex items-center justify-center text-primary/40 group-hover/item:text-primary transition-colors">
+                  <MdInfo className="text-base" />
+                </div>
+                <div className="space-y-0.5">
+                  <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/50 m-0">{t('alerts_page.reported_by', 'Source Agent')}</p>
+                  <p className="text-[10px] font-black uppercase tracking-tight m-0">{getTranslated(alert.source, lang)}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4 group/item">
+                <div className="w-8 h-8 rounded-lg bg-slate-50 border border-border/10 flex items-center justify-center text-primary/40 group-hover/item:text-primary transition-colors">
+                  <MdOutlineAnalytics className="text-base" />
+                </div>
+                <div className="space-y-0.5">
+                  <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/50 m-0">{t('map_page.severity', 'Primary Priority')}</p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <div className={`h-1.5 w-8 rounded-full ${getSeverityColor(alert.severity, alert.type)} opacity-60`}></div>
+                    <span className="text-[9px] font-black uppercase text-foreground">{t(`alerts_page.severity.${alert.severity}`, alert.severity)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Visibility Classification Selector */}
+              {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && alert.owner_id === currentUser?.id)) && (
+                <div className="pt-4 border-t border-border/10">
+                  <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-lg border border-border/10 group/select">
+                    <MdOutlineShield className="text-primary/40 text-lg group-hover/select:text-primary transition-colors" />
+                    <div className="flex-1">
+                      <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/40 mb-0.5">{t('common.visibility_settings', 'Clearance')}</p>
+                      <select
+                        value={alert.visibility || 'public'}
+                        onChange={(e) => handleVisibilityChange(e.target.value)}
+                        className="w-full bg-transparent border-none p-0 text-[10px] font-black focus:ring-0 cursor-pointer uppercase tracking-tight text-foreground"
+                      >
+                        <option value="public">{t('common.public', 'Unrestricted')}</option>
+                        <option value="organization">{t('common.my_organization', 'Authorized')}</option>
+                        <option value="private">{t('common.private_visibility', 'Restricted')}</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* System Warning Card */}
+          <div className="p-4 bg-red-50/50 border border-red-100 rounded-xl flex items-start gap-3">
+            <MdWarning className="text-base text-red-500 mt-0.5" />
+            <div>
+              <h4 className="text-[8px] font-black uppercase tracking-widest text-red-600 mb-0.5">{t('alerts_page.important', 'Observation Protocol')}</h4>
+              <p className="text-[9px] font-medium leading-relaxed m-0 text-red-500/70">
+                {t('alerts_page.warning_message', 'Verify telemetry before field deployment.')}
+              </p>
+            </div>
+          </div>
+
+          {/* Action Log */}
+          <div className="bg-white shadow-sm rounded-2xl p-5 border border-border/30">
+            <div className="flex items-center gap-2 mb-4">
+              <MdNotificationsActive className="text-primary/40 text-base" />
+              <h4 className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 m-0">{t('alerts_page.activity_log', 'Activity Log')}</h4>
+            </div>
+            <div className="space-y-4">
+              <div className="flex items-start gap-3 relative">
+                <div className="absolute left-[3px] top-[18px] bottom-0 w-px bg-slate-100"></div>
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 relative z-10 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
+                <div className="space-y-0.5">
+                  <p className="text-[9px] font-black uppercase tracking-widest text-emerald-600 m-0 leading-none">{t('alerts_page.reported', 'Registered')}</p>
+                  <p className="text-[9px] font-medium text-muted-foreground/60 m-0 leading-tight">{t('alerts_page.issue_reported', 'Logged by')} {getTranslated(alert.source, lang)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default AlertDetails;

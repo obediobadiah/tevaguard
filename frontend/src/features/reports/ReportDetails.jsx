@@ -460,310 +460,235 @@ const ReportDetails = () => {
         }
     };
 
-    return (
-        <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 lg:py-16 animate-visible">
-            {/* Header / Actions Row */}
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8 mb-12 lg:mb-20">
-                <div className="flex items-center gap-4 lg:gap-6">
-                    <button
-                        onClick={() => navigate('/reports')}
-                        className="w-10 h-10 lg:w-12 lg:h-12 bg-white shadow-xl rounded-xl lg:rounded-2xl flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-90 border border-border/50"
-                    >
-                        <MdChevronLeft className="text-2xl lg:text-3xl" />
-                    </button>
-                    <div>
-                        <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-1">{t('reports.details.title', 'Details')}</p>
-                        <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">{t('reports.details.report_prefix', 'Report')} <span className="text-primary italic">{t('reports.details.report_suffix', 'Summary')}</span> #{report.id.toString().padStart(4, '0')}</h1>
-                    </div>
-                </div>
-
-                <div className="flex gap-3 lg:gap-4 w-full lg:w-auto">
-                    {report.status === 'completed' && (
-                        <a
-                            href={`${process.env.REACT_APP_API_URL || ''}/api/reports/download/${report.id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex-1 lg:flex-none btn-premium rounded-xl lg:rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center group shadow-2xl shadow-primary/20"
-                        >
-                            <MdFileDownload className="text-xl group-hover:translate-y-0.5 transition-transform" />
-                        </a>
-                    )}
-                    {(currentUser?.role === 'admin' || report.created_by_id === currentUser?.id) && (
-                        <button
-                            onClick={() => navigate(`/reports/edit/${report.id}`)}
-                            className="w-11 h-11 lg:w-14 lg:h-14 bg-white rounded-xl lg:rounded-2xl text-muted-foreground shadow-xl border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-90"
-                            title={t('common.edit', 'Full Edit')}
-                        >
-                            <MdEdit className="text-xl" />
-                        </button>
-                    )}
-                    <button
-                        onClick={handleShare}
-                        title={t('common.share', 'Share / Copy Link')}
-                        className="w-11 h-11 lg:w-14 lg:h-14 bg-white rounded-xl lg:rounded-2xl text-muted-foreground shadow-xl border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-90"
-                    >
-                        <MdShare className="text-xl" />
-                    </button>
-                    <button
-                        onClick={handlePrint}
-                        className="w-11 h-11 lg:w-14 lg:h-14 bg-white rounded-xl lg:rounded-2xl text-muted-foreground shadow-xl border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-90"
-                        title={t('reports.print_report', 'Print Report')}
-                    >
-                        <MdPrint className="text-xl" />
-                    </button>
-                </div>
-            </div>
-
-            {/* Printable Content section */}
-            <div ref={printRef} style={{ display: 'none' }}>
-                <h1 style={{ marginBottom: '1rem' }}>{getTranslated(report.title, lang)}</h1>
-                <div className="section">
-                    <p className="label">{t('reports.details.created_at', 'Created At')}</p>
-                    <p className="value">{new Date(report.created_at).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}</p>
-                </div>
-                {report.created_by && (
-                    <div className="section">
-                        <p className="label">{t('alerts_page.investigator_assigned', 'Author')}</p>
-                        <p className="value">{report.created_by?.full_name}</p>
-                    </div>
-                )}
-                <div className="section">
-                    <p className="label">{t('reports.details.summary', 'Summary')}</p>
-                    <p className="value">{getTranslated(report.description, lang)}</p>
-                </div>
-                {report.alerts && report.alerts.length > 0 && (
-                    <div className="section">
-                        <h3 style={{ marginBottom: '1rem' }}>{t('reports.details.included_alerts', 'Included Alerts')} ({report.alerts.length})</h3>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>{t('common.type', 'Type')}</th>
-                                    <th>{t('common.location', 'Location')}</th>
-                                    <th>{t('common.status', 'Status')}</th>
-                                    <th>{t('map_page.severity', 'Severity')}</th>
-                                    <th>{t('alerts_page.date_time_label', 'Date')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {report.alerts.map(alert => (
-                                    <tr key={alert.id}>
-                                        <td>#{alert.id}</td>
-                                        <td>
-                                            <span className={`badge badge-${alert.type || 'default'}`}>
-                                                {t(`alerts_page.types.${alert.type}`, alert.type)}
-                                            </span>
-                                        </td>
-                                        <td>{getTranslated(alert.location_name) || getTranslated(alert.region) || '—'}</td>
-                                        <td>{t(`dashboard_sub.alert_status.${alert.status}`, alert.status)}</td>
-                                        <td>{t(`alerts_page.severity.${alert.severity}`, alert.severity)}</td>
-                                        <td>{new Date(alert.timestamp).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US')}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-10">
-                {/* Main Intelligence Body */}
-                <div className="lg:col-span-2 space-y-6 lg:space-y-10">
-                    {/* Primary View */}
-                    <div className="bg-white shadow-[0_30px_80px_rgba(0,0,0,0.05)] rounded-[2rem] lg:rounded-[3rem] overflow-hidden border border-border/30">
-                        <div className="h-2 bg-gradient-to-r from-primary via-secondary to-primary"></div>
-                        <div className="p-6 lg:p-10">
-                            <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-8 lg:mb-10">
-                                <div className="flex items-center gap-4 lg:gap-6">
-                                    <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-[1.5rem] lg:rounded-[2rem] bg-slate-50 flex items-center justify-center text-3xl lg:text-4xl shadow-lg transition-transform hover:scale-105 duration-500 text-primary">
-                                        <MdOutlineAnalytics />
-                                    </div>
-                                    <div>
-                                        <div className="flex items-center gap-3">
-                                            <h2 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">{getTranslated(report.title, lang)}</h2>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-muted-foreground mt-1.5 lg:mt-2">
-                                            <span className="text-[10px] lg:text-xs font-black uppercase tracking-widest text-primary italic">{t(`report_templates.${report.type}`, report.type)} {t('reports.details.type_suffix', 'type')}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="w-full sm:w-auto">
-                                    {getStatusBadge(report.status)}
-                                </div>
-                            </div>
-
-                            <div className="space-y-6 lg:space-y-8">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-0.5 w-6 lg:w-8 bg-primary/30 rounded-full"></div>
-                                    <h3 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-primary">{t('reports.details.summary', 'Summary')}</h3>
-                                </div>
-                                <div className="relative p-6 lg:p-8 bg-slate-50/50 rounded-[1.5rem] lg:rounded-[2.5rem] border border-border/10 italic">
-                                    <p className="text-muted-foreground text-base lg:text-lg font-medium leading-[1.8] m-0">
-                                        "{getTranslated(report.description, lang) || t('reports.details.summary_placeholder', { type: t(`report_templates.${report.type}`, report.type.replace('_', ' ')) })}"
-                                    </p>
-                                    <MdOutlineAnalytics className="absolute top-4 right-4 text-2xl lg:text-3xl text-primary/10" />
-                                </div>
-                            </div>
-
-                            <div className="mt-8 lg:mt-12 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                {report.created_by && (
-                                    <div className="p-5 lg:p-6 bg-slate-50 rounded-2xl lg:rounded-3xl border border-border/20">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-black text-xs">
-                                                {report.created_by?.full_name?.charAt(0) || 'U'}
-                                            </div>
-                                            <p className="font-bold text-foreground text-sm m-0">{report.created_by?.full_name || t('alerts_page.system', 'System')}</p>
-                                        </div>
-                                    </div>
-                                )}
-                                <div className="p-5 lg:p-6 bg-slate-50 rounded-2xl lg:rounded-3xl border border-border/20">
-                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{t('reports.details.created_at', 'Created At')}</p>
-                                    <div className="flex items-center gap-3">
-                                        <MdAccessTime className="text-primary text-xl" />
-                                        <p className="font-bold text-foreground text-sm m-0">{new Date(report.created_at).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Linked Alerts */}
-                    <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
-                        <div className="flex items-center gap-3 mb-8 lg:mb-10">
-                            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-                            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('reports.details.included_alerts', 'Included Alerts')} ({report.alerts?.length || 0})</h3>
-                        </div>
-
-                        {report.alerts && report.alerts.length > 0 ? (
-                            <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2 no-scrollbar">
-                                {report.alerts.map(alert => (
-                                    <div key={alert.id} className="p-4 lg:p-6 bg-slate-50 rounded-2xl border border-border/20 hover:border-primary/30 transition-all group">
-                                        <div className="flex justify-between items-start gap-4">
-                                            <div className="flex items-start gap-4">
-                                                <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-white border border-border/50 flex items-center justify-center text-xl lg:text-2xl text-primary shadow-sm group-hover:scale-110 transition-transform">
-                                                    {getReportTypeIcon(alert.type)}
-                                                </div>
-                                                <div>
-                                                    <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">#{alert.id}</p>
-                                                    <h4 className="text-sm font-bold text-foreground line-clamp-1">{getTranslated(alert.location_name) || getTranslated(alert.region) || t('common.unknown_location', 'Unknown Location')}</h4>
-                                                    <div className="flex items-center gap-3 mt-1.5">
-                                                        <div className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
-                                                            <MdAccessTime /> {new Date(alert.timestamp).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}
-                                                        </div>
-                                                        <div className="px-2 py-0.5 bg-white border border-border/50 rounded-md text-[8px] font-black uppercase tracking-widest text-muted-foreground italic">
-                                                            {t(`alerts_page.types.${alert.type}`, alert.type)}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <button
-                                                onClick={() => navigate(`/alerts/${alert.id}`)}
-                                                className="px-3 py-1.5 bg-white border border-border/50 rounded-lg text-[9px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary hover:border-primary transition-all"
-                                            >
-                                                {t('reports.details.view_details', 'View')}
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="p-10 bg-slate-50 rounded-3xl border border-dashed border-border/50 text-center">
-                                <p className="text-xs font-bold text-muted-foreground opacity-50">{t('reports.details.no_alerts', 'No specific alerts linked to this report.')}</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* Sidebar Info */}
-                <div className="space-y-6 lg:space-y-8">
-                    {/* Document Stats Card */}
-                    <div className="bg-slate-900 rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 text-white shadow-2xl relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl group-hover:bg-primary/20 transition-colors"></div>
-                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-white/40 mb-6 lg:mb-8 flex items-center gap-2">
-                            {t('reports.details.summary_info', 'Summary Info')}
-                        </h4>
-                        <div className="space-y-6 relative z-10">
-                            <div className="flex justify-between items-end border-b border-white/10 pb-4">
-                                <div>
-                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary mb-1">{t('reports.details.file_format', 'File Format')}</p>
-                                    <p className="text-xl font-bold m-0">{report.file_format?.toUpperCase() || 'DATA'}</p>
-                                </div>
-                                <MdFileDownload className="text-3xl text-white/20" />
-                            </div>
-                            <div className="flex justify-between items-end border-b border-white/10 pb-4">
-                                <div>
-                                    <p className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-primary mb-1">{t('reports.details.charts_included', 'Charts Included')}</p>
-                                    <p className="text-xl font-bold m-0">{report.parameters.include_charts ? t('common.yes', 'YES') : t('common.no', 'NO')}</p>
-                                </div>
-                                <MdOutlineAnalytics className="text-3xl text-white/20" />
-                            </div>
-                        </div>
-                        {report.status === 'completed' && (
-                            <button
-                                onClick={() => window.open(`${process.env.REACT_APP_API_URL || ''}/api/reports/download/${report.id}`)}
-                                className="w-full mt-8 py-3.5 lg:py-4 bg-primary text-white rounded-xl lg:rounded-2xl text-[10px] lg:text-[11px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:scale-[1.02] transition-all relative z-10"
-                            >
-                                {t('reports.details.download_report', 'Download Report')}
-                            </button>
-                        )}
-                    </div>
-
-                    {/* Metadata Detail */}
-                    <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-8 border border-border/30 relative">
-                        <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.3em] text-foreground mb-6 lg:mb-8">{t('reports.details.statut', 'Status')}</h4>
-                        <div className="space-y-5 lg:space-y-6">
-                            <div className="flex justify-between items-center py-2 border-b border-border/50">
-                                <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('reports.details.report_state_label', 'Report State')}</span>
-                                <span className="text-[10px] font-black uppercase text-foreground">{getStatusBadge(report.status)}</span>
-                            </div>
-                            <div className="flex justify-between items-center py-2 border-b border-border/50">
-                                <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('reports.details.visibility_label', 'Visibility')}</span>
-                                <span className="text-[10px] font-black uppercase text-foreground">{t(`common.${report.visibility || 'public'}`, report.visibility || 'Public')}</span>
-                            </div>
-                            <div className="flex justify-between items-center py-2 border-b border-border/50">
-                                <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('reports.details.file_type_label', 'File Type')}</span>
-                                <span className="text-[10px] font-black uppercase text-foreground">{report.file_format?.toUpperCase() || 'DATA'}</span>
-                            </div>
-
-                            {/* Visibility Classification Selector */}
-                            {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && report.created_by_id === currentUser?.id)) && (
-                                <div className="pt-4 group">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                            <MdOutlineShield className="text-lg" />
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-0.5 group-hover:text-primary transition-colors">{t('alerts.declare.who_can_see', 'Visibility')}</p>
-                                            <select
-                                                value={report.visibility || 'public'}
-                                                onChange={(e) => handleVisibilityChange(e.target.value)}
-                                                className="w-full bg-transparent border-none p-0 text-[10px] font-bold focus:ring-0 cursor-pointer uppercase tracking-wider text-foreground select-none"
-                                            >
-                                                <option value="public">{t('alerts.declare.public', 'Everyone')}</option>
-                                                <option value="organization">{t('alerts.declare.organization', 'My Group')}</option>
-                                                <option value="private">{t('alerts.declare.private', 'Only Me')}</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* System Warning */}
-                    <div className="p-6 lg:p-8 bg-error/5 border border-error/10 rounded-[1.75rem] lg:rounded-[2.5rem] flex items-start gap-3 lg:gap-4">
-                        <MdWarning className="text-xl lg:text-2xl text-error mt-0.5" />
-                        <div>
-                            <h4 className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-error mb-2">{t('alerts_page.important', 'Important!')}</h4>
-                            <p className="text-[11px] lg:text-xs font-medium leading-relaxed m-0 text-error/80">
-                                {t('reports.details.warning_message', 'These reports contain sensitive information. Please make sure you have the right to share this data before doing so.')}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+  return (
+    <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8 animate-visible">
+      {/* Header / Actions Row */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate('/reports')}
+            className="w-9 h-9 bg-white shadow-md rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-95 border border-border/40 group/back hover:border-primary/20"
+          >
+            <MdChevronLeft className="text-xl group-hover/back:-translate-x-0.5 transition-transform" />
+          </button>
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-0">{t('reports.details.title', 'Intelligence Dossier')}</p>
+            <h1 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">
+              {t('reports.details.report_prefix', 'Report')} <span className="text-primary">{t('reports.details.report_suffix', 'Summary')}</span> <span className="text-muted-foreground/40 ml-1">#TS{report.id.toString().padStart(4, '0')}</span>
+            </h1>
+          </div>
         </div>
-    );
+
+        <div className="flex gap-2 w-full md:w-auto">
+          {report.status === 'completed' && (
+            <a
+              href={`${process.env.REACT_APP_API_URL || ''}/api/reports/download/${report.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 md:flex-none btn-premium py-2 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center justify-center group shadow-lg shadow-primary/10"
+            >
+              <MdFileDownload className="text-lg group-hover:translate-y-0.5 transition-transform" />
+              <span className="ml-2 hidden lg:inline">{t('reports.details.download_report', 'Download')}</span>
+            </a>
+          )}
+          {(currentUser?.role === 'admin' || report.created_by_id === currentUser?.id) && (
+            <button
+              onClick={() => navigate(`/reports/edit/${report.id}`)}
+              className="w-9 h-9 bg-white rounded-xl text-muted-foreground shadow-md border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-95"
+              title={t('common.edit', 'Full Edit')}
+            >
+              <MdEdit className="text-base" />
+            </button>
+          )}
+          <button
+            onClick={handleShare}
+            title={t('common.share', 'Share / Copy Link')}
+            className="w-9 h-9 bg-white rounded-xl text-muted-foreground shadow-md border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-95"
+          >
+            <MdShare className="text-base" />
+          </button>
+          <button
+            onClick={handlePrint}
+            className="w-9 h-9 bg-white rounded-xl text-muted-foreground shadow-md border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-95"
+            title={t('reports.print_report', 'Print Report')}
+          >
+            <MdPrint className="text-base" />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+        {/* Main Intelligence Body */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* Primary View */}
+          <div className="bg-white shadow-sm rounded-2xl overflow-hidden border border-border/30">
+            <div className="p-6 lg:p-8">
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-6 pb-6 border-b border-border/10">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center text-2xl shadow-inner text-primary">
+                    <MdOutlineAnalytics />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">{getTranslated(report.title, lang)}</h2>
+                    <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-primary italic mt-0.5 opacity-60">
+                      {t(`report_templates.${report.type}`, report.type)} {t('reports.details.type_suffix', 'type')}
+                    </div>
+                  </div>
+                </div>
+                <div className="w-full sm:w-auto">
+                  {getStatusBadge(report.status)}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <h3 className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/60">{t('reports.details.summary', 'Executive Summary')}</h3>
+                </div>
+                <div className="p-4 lg:p-6 bg-slate-50 border border-border/10 rounded-2xl italic">
+                  <p className="text-muted-foreground text-xs lg:text-sm font-medium leading-relaxed m-0 opacity-80">
+                    "{getTranslated(report.description, lang) || t('reports.details.summary_placeholder', { type: t(`report_templates.${report.type}`, report.type.replace('_', ' ')) })}"
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {report.created_by && (
+                  <div className="p-3 bg-slate-50/50 rounded-xl border border-border/10 flex items-center gap-3">
+                    <div className="w-7 h-7 rounded-lg bg-white border border-border/20 text-slate-400 flex items-center justify-center font-black text-[9px] shadow-sm">
+                      {report.created_by?.full_name?.charAt(0) || 'U'}
+                    </div>
+                    <p className="font-black text-[10px] text-muted-foreground/60 uppercase tracking-wider m-0">{report.created_by?.full_name || t('alerts_page.system', 'System')}</p>
+                  </div>
+                )}
+                <div className="p-3 bg-slate-50/50 rounded-xl border border-border/10 flex items-center gap-3">
+                  <MdAccessTime className="text-primary/40 text-lg" />
+                  <p className="font-black text-[10px] text-muted-foreground/60 uppercase tracking-wider m-0">{new Date(report.created_at).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Linked Alerts */}
+          <div className="bg-white shadow-sm rounded-2xl p-6 lg:p-8 border border-border/30">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-[10px] font-black text-foreground uppercase tracking-[0.2em] flex items-center gap-2">
+                <span className="w-1 h-4 bg-primary rounded-full"></span>
+                {t('reports.details.included_alerts', 'Telemetry Stream')}
+                <span className="text-primary/40">({report.alerts?.length || 0})</span>
+              </h3>
+            </div>
+
+            {report.alerts && report.alerts.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[400px] overflow-y-auto pr-1 no-scrollbar">
+                {report.alerts.map(alert => (
+                  <div key={alert.id} className="p-3 bg-slate-50/50 rounded-xl border border-border/10 hover:border-primary/20 transition-all group">
+                    <div className="flex justify-between items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-white border border-border/20 flex items-center justify-center text-lg text-primary shadow-sm group-hover:scale-105 transition-transform">
+                          {getReportTypeIcon(alert.type)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[8px] font-black uppercase tracking-widest text-primary/60 mb-0.5">#TS-{alert.id}</p>
+                          <h4 className="text-[11px] font-bold text-foreground truncate m-0">{getTranslated(alert.location_name) || getTranslated(alert.region) || t('common.unknown_location', 'Sector Alpha')}</h4>
+                          <p className="text-[8px] font-black uppercase tracking-tight text-muted-foreground/40 m-0">{new Date(alert.timestamp).toLocaleDateString()}</p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => navigate(`/alerts/${alert.id}`)}
+                        className="w-8 h-8 rounded-lg bg-white border border-border/20 flex items-center justify-center text-primary/40 hover:text-primary transition-all"
+                      >
+                        <MdChevronLeft className="rotate-180 text-lg" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-8 bg-slate-50/30 rounded-xl border border-dashed border-border/20 text-center">
+                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/30 m-0">{t('reports.details.no_alerts', 'No metadata linked.')}</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Sidebar Info */}
+        <div className="lg:col-span-4 space-y-6">
+          {/* Document Stats Card */}
+          <div className="bg-slate-950 rounded-2xl p-6 lg:p-7 text-white shadow-xl relative overflow-hidden group">
+            <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/10 transition-colors"></div>
+            <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-white/30 mb-5 flex items-center gap-2 leading-none">
+              {t('reports.details.summary_info', 'Technical Specs')}
+            </h4>
+            <div className="space-y-4 relative z-10">
+              <div className="flex justify-between items-center border-b border-white/5 pb-3">
+                <span className="text-[8px] font-black uppercase tracking-widest text-primary/60">{t('reports.details.file_format', 'Format')}</span>
+                <span className="text-xs font-black uppercase tracking-tight">{report.file_format?.toUpperCase() || 'DATA'}</span>
+              </div>
+              <div className="flex justify-between items-center border-b border-white/5 pb-3">
+                <span className="text-[8px] font-black uppercase tracking-widest text-primary/60">{t('reports.details.charts_included', 'VisGrid')}</span>
+                <span className="text-xs font-black uppercase tracking-tight">{report.parameters.include_charts ? t('common.yes', 'ON') : t('common.no', 'OFF')}</span>
+              </div>
+            </div>
+            {report.status === 'completed' && (
+              <button
+                onClick={() => window.open(`${process.env.REACT_APP_API_URL || ''}/api/reports/download/${report.id}`)}
+                className="w-full mt-6 py-3.5 bg-primary text-white rounded-xl text-[9px] font-black uppercase tracking-[0.2em] shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all relative z-10"
+              >
+                {t('reports.details.download_report', 'Deploy File')}
+              </button>
+            )}
+          </div>
+
+          {/* Metadata Detail */}
+          <div className="bg-white shadow-sm rounded-2xl p-6 border border-border/30">
+            <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-foreground/40 mb-4">{t('reports.details.statut', 'Control Status')}</h4>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center py-2 border-b border-border/10">
+                <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground/60">{t('reports.details.report_state_label', 'Phases')}</span>
+                <span className="text-[9px] font-black uppercase text-foreground">{report.status}</span>
+              </div>
+              <div className="flex justify-between items-center py-2 border-b border-border/10">
+                <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground/60">{t('reports.details.visibility_label', 'Clearance')}</span>
+                <span className="text-[9px] font-black uppercase text-foreground">{t(`common.${report.visibility || 'public'}`, report.visibility || 'Public')}</span>
+              </div>
+
+              {/* Visibility Classification Selector */}
+              {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && report.created_by_id === currentUser?.id)) && (
+                <div className="pt-2">
+                  <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-lg border border-border/10">
+                    <MdOutlineShield className="text-primary/40 text-lg" />
+                    <div className="flex-1">
+                      <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/40 mb-0.5">{t('alerts.declare.who_can_see', 'Dossier Access')}</p>
+                      <select
+                        value={report.visibility || 'public'}
+                        onChange={(e) => handleVisibilityChange(e.target.value)}
+                        className="w-full bg-transparent border-none p-0 text-[10px] font-black focus:ring-0 cursor-pointer uppercase tracking-tight text-foreground"
+                      >
+                        <option value="public">{t('alerts.declare.public', 'Everyone')}</option>
+                        <option value="organization">{t('alerts.declare.organization', 'Group Only')}</option>
+                        <option value="private">{t('alerts.declare.private', 'Restricted')}</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* System Warning */}
+          <div className="p-4 bg-red-50/50 border border-red-100 rounded-xl flex items-start gap-3">
+            <MdWarning className="text-base text-red-500 mt-0.5" />
+            <div>
+              <h4 className="text-[8px] font-black uppercase tracking-widest text-red-600 mb-0.5">{t('alerts_page.important', 'Sensitive')}</h4>
+              <p className="text-[9px] font-medium leading-relaxed m-0 text-red-500/70">
+                {t('reports.details.warning_message', 'Exercise caution when shared.')}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default ReportDetails;

@@ -99,7 +99,11 @@
     "start_date": "Start Date",
     "end_date": "End Date",
     "grid_view": "Grid View",
-    "list_view": "List View"
+    "list_view": "List View",
+    "submit": "Submit Intelligence",
+    "new": "New Entry",
+    "visibility": "Access Level",
+    "link_copied": "Link copied to clipboard!"
   },
   "weather": {
     "partly_cloudy": "Partly Cloudy",
@@ -754,12 +758,17 @@
       "view_more": "View More"
     },
     "actions": {
+      "tag": "Take Action Now",
       "title": "Quick Actions",
       "description": "Start quick response actions or create reports from here.",
       "new_report": "New Report",
       "view_alerts": "View Alerts",
       "report": "Report This Alert"
     },
+    "status_online": "System Live",
+    "welcome": "Hello",
+    "mission_brief": "Observing and protecting regional biodiversity through real-time intelligence and community action.",
+    "monitoring_region": "Monitoring Region",
     "local_intelligence": "Local Information",
     "recent_activity": "Recent Activity",
     "no_activity": "No recent activity.",

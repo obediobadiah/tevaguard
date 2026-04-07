@@ -33,7 +33,8 @@ import {
   MdOutlineDirectionsCar,
   MdPublic,
   MdAnchor,
-  MdPets
+  MdPets,
+  MdOutlineEco
 } from 'react-icons/md';
 import { alertAPI, protectedAreaAPI, mapAPI, geographyAPI } from '../../utils/api';
 import Pagination from '../../components/Pagination';
@@ -300,7 +301,7 @@ const Map = () => {
         tempImg.onerror = () => {
           // Fallback: try without crossOrigin (Google tiles block CORS)
           const img2 = new Image();
-          img2.onload = () => { try { ctx.drawImage(img2, x, y, w, h); } catch(e){} resolve(); };
+          img2.onload = () => { try { ctx.drawImage(img2, x, y, w, h); } catch (e) { } resolve(); };
           img2.onerror = () => resolve();
           img2.src = src;
         };
@@ -571,15 +572,25 @@ const Map = () => {
     const term = searchTerm.toLowerCase();
     const activeIssues = alertIntelligenceTypes.filter(t => t.active).map(t => t.id);
     const filtered = alerts.filter(alert => {
-      const regionMatch = (alert.region || alert.location_name || '').toLowerCase().includes(term);
-      const descriptionMatch = (alert.description || '').toLowerCase().includes(term);
+      // Translated content for matching
+      const alertRegionVal = getTranslated(alert.region, lang).toLowerCase();
+      const alertLocationVal = getTranslated(alert.location_name, lang).toLowerCase();
+      const alertDescVal = getTranslated(alert.description, lang).toLowerCase();
+
+      const regionMatch = alertRegionVal.includes(term) || alertLocationVal.includes(term);
+      const descriptionMatch = alertDescVal.includes(term);
+
       const typeMatch = (filterType === 'all' || alert.type === filterType) && activeIssues.includes(alert.type);
       const statusMatch = filterStatus === 'all' || alert.status === filterStatus;
       const severityMatch = filterSeverity === 'all' || alert.severity === filterSeverity;
       const areaMatch = filterArea === 'all' || (alert.region || alert.location_name || '').toLowerCase().includes(filterArea.toLowerCase());
+
+      // Robust Province Matching
+      const targetProvince = filterProvince.toLowerCase();
+
       const provinceMatch = filterProvince === 'all' ||
-        (alert.region && alert.region.toLowerCase().includes(filterProvince.toLowerCase())) ||
-        (!alert.region && (alert.location_name || '').toLowerCase().includes(filterProvince.toLowerCase()));
+        alertRegionVal.includes(targetProvince) ||
+        alertLocationVal.includes(targetProvince);
 
       // Handle array or single string for ecosystem types
       let ecoMatch = true;
@@ -619,7 +630,7 @@ const Map = () => {
       return (regionMatch || descriptionMatch) && typeMatch && statusMatch && severityMatch && areaMatch && provinceMatch && ecoMatch && matchesDateTime;
     });
     setFilteredAlerts(filtered);
-  }, [alerts, searchTerm, filterType, filterStatus, filterSeverity, filterArea, dateRangePreset, customStartDate, customEndDate, alertIntelligenceTypes]);
+  }, [alerts, searchTerm, filterType, filterStatus, filterSeverity, filterArea, filterProvince, dateRangePreset, customStartDate, customEndDate, alertIntelligenceTypes, lang]);
 
   // Reset pagination when filters change
   useEffect(() => {
@@ -1073,7 +1084,7 @@ const Map = () => {
                         <div className="flex items-start gap-3 lg:gap-4">
                           <div className={`w-10 h-10 lg:w-12 lg:h-12 rounded-2xl ${getAlertTypeColor(alert.type)} bg-opacity-10 flex items-center justify-center text-lg lg:text-xl flex-shrink-0 transition-transform group-hover:scale-110 shadow-sm`}>{getAlertTypeIcon(alert.type)}</div>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between mb-2"><h4 className="text-[11px] lg:text-xs font-black uppercase tracking-tight text-foreground truncate">{getTranslated(alert.region) || getTranslated(alert.location_name)}</h4><div className={`w-1.5 h-1.5 rounded-full ${getTypeAndSeverityColor(alert.type, alert.severity)}`}></div></div>
+                            <div className="flex items-center justify-between mb-2"><h4 className="text-[11px] lg:text-xs font-black uppercase tracking-tight text-foreground truncate">{getTranslated(alert.location_name) || getTranslated(alert.region)}</h4><div className={`w-1.5 h-1.5 rounded-full ${getTypeAndSeverityColor(alert.type, alert.severity)}`}></div></div>
                             <p className="text-[10px] lg:text-[11px] text-muted-foreground font-medium line-clamp-2 mb-3">"{getTranslated(alert.description)}"</p>
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 font-black">
                               <div className="flex items-center gap-1.5 text-[8px] lg:text-[9px] uppercase tracking-widest text-muted-foreground/60 leading-none">
@@ -1341,7 +1352,7 @@ const Map = () => {
                     <Popup className="premium-popup">
                       <div className="p-1">
                         <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{t(`alerts_page.types.${alert.type}`, alert.type)} {t('map_page.alert', 'alert')}</div>
-                        <div className="text-xs font-bold text-foreground mb-1">{getTranslated(alert.region) || getTranslated(alert.location_name)}</div>
+                        <div className="text-xs font-bold text-foreground mb-1">{getTranslated(alert.location_name) || getTranslated(alert.region)}</div>
                         {alert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">{t('map_page.urgency', 'Urgency')}: {t(`alerts_page.severity.${alert.severity}`, alert.severity)}</div>}
                         <div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{getTranslated(alert.description)}"</div>
                       </div>
@@ -1397,7 +1408,7 @@ const Map = () => {
                     </button>
                   </div>
                   <p className="text-[8px] lg:text-[10px] font-black uppercase tracking-[0.3em] text-white/70 mb-1">{selectedAlert ? t('map_page.alert_detected', '{{type}} alert detected').replace('{{type}}', t(`alerts_page.types.${selectedAlert.type}`, selectedAlert.type)) : t('map_page.protected_area_info', 'Protected Area Info')}</p>
-                  <h3 className="text-[8px] lg:text-[15px] font-black font-display text-white m-0 uppercase tracking-tight">{selectedAlert ? (getTranslated(selectedAlert.region) || getTranslated(selectedAlert.location_name)) : getTranslated(selectedArea.properties.name)}</h3>
+                  <h3 className="text-[8px] lg:text-[15px] font-black font-display text-white m-0 uppercase tracking-tight">{selectedAlert ? (getTranslated(selectedAlert.location_name) || getTranslated(selectedAlert.region)) : getTranslated(selectedArea.properties.name)}</h3>
                 </div>
               </div>
               <div className="p-4 lg:p-8 space-y-4 lg:space-y-6 max-h-[40vh] md:max-h-[50vh] overflow-y-auto custom-scrollbar">

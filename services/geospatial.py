@@ -73,11 +73,11 @@ def identify_province(lat, lon, iso_code: str = "COD"):
     """
     provinces = load_provinces_for_country(iso_code)
     if not provinces:
-        return "Unknown Sector"
+        return None
         
     point = Point(lon, lat)
     for province in provinces:
         if province["polygon"].contains(point):
             return province["name"]
     
-    return "Unknown Sector"
+    return None

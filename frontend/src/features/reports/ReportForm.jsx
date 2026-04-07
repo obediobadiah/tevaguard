@@ -1,598 +1,486 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  MdChevronLeft,
-  MdOutlineAnalytics,
-  MdCheckCircle,
-  MdInfo,
-  MdWarning,
-  MdSend,
-  MdFilterList,
-  MdAccessTime,
-  MdShowChart,
-  MdOutlineForest,
-  MdLocalFireDepartment,
-  MdWater,
-  MdPets,
-  MdAnchor,
-  MdConstruction,
-  MdSearch
+    MdChevronLeft,
+    MdOutlineAnalytics,
+    MdCheckCircle,
+    MdInfo,
+    MdWarning,
+    MdSend,
+    MdFilterList,
+    MdAccessTime,
+    MdShowChart,
+    MdOutlineForest,
+    MdLocalFireDepartment,
+    MdWater,
+    MdPets,
+    MdAnchor,
+    MdConstruction,
+    MdSearch,
+    MdDescription,
+    MdEvent,
+    MdPublic,
+    MdGroups,
+    MdLock,
+    MdFileDownload,
+    MdTimeline,
+    MdLayers,
+    MdOutlineSave
 } from 'react-icons/md';
 import { useAuth } from '../../contexts/AuthContext';
 import { reportAPI, protectedAreaAPI, alertAPI } from '../../utils/api';
 import { useTranslation } from 'react-i18next';
+import { useToast } from '../../contexts/ToastContext';
 
 const ReportForm = () => {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language || 'en';
+    const { t, i18n } = useTranslation();
+    const { showToast } = useToast();
+    const navigate = useNavigate();
+    const { currentUser, userCountry } = useAuth();
+    const { id } = useParams();
+    const isEdit = !!id;
 
-  const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
-    if (!val || val === 'null' || val === 'undefined') return '';
-    if (typeof val === 'string') {
-      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
-      try {
-        const parsed = JSON.parse(val);
-        if (!parsed) return '';
-        if (typeof parsed === 'object') {
-          const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
-          return (translated && translated.trim && translated.trim() !== '') ? translated : '';
-        }
-        return parsed;
-      } catch (e) {
-        return val.trim() !== '' ? val : '';
-      }
-    }
-    if (typeof val === 'object') {
-      const translated = val[langCode] || val['en'] || Object.values(val)[0];
-      return (translated && translated.trim && translated.trim() !== '') ? translated : '';
-    }
-    return val;
-  };
-  const navigate = useNavigate();
-  const { currentUser, userCountry } = useAuth();
-  const isAdmin = currentUser?.role === 'admin';
-  const { id } = useParams();
-  const [loading, setLoading] = useState(false);
-  const [fetching, setFetching] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [fetching, setFetching] = useState(false);
+    const [success, setSuccess] = useState(false);
+    const [error, setError] = useState(null);
 
+    const [templates, setTemplates] = useState([]);
+    const [areas, setAreas] = useState([]);
+    const [alerts, setAlerts] = useState([]);
+    const [filteredAlerts, setFilteredAlerts] = useState([]);
+    const [alertSearchTerm, setAlertSearchTerm] = useState('');
 
-  const [templates, setTemplates] = useState([]);
-  const [areas, setAreas] = useState([]);
+    const [formData, setFormData] = useState({
+        title: '',
+        description: '',
+        report_type: 'monthly_summary',
+        start_date: new Date(new Date().setMonth(new Date().getMonth() - 1)).toISOString().split('T')[0],
+        end_date: new Date().toISOString().split('T')[0],
+        area_id: '',
+        alert_types: [],
+        alert_ids: [],
+        format: 'pdf',
+        visibility: 'public',
+        include_charts: true
+    });
 
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    report_type: 'monthly_summary',
-    start_date: new Date(new Date().setMonth(new Date().getMonth() - 1)).toISOString().split('T')[0],
-    end_date: new Date().toISOString().split('T')[0],
-    area_id: '',
-    alert_types: [],
-    alert_ids: [],
-    format: 'pdf',
-    visibility: 'public',
-    include_charts: true
-  });
+    const [errors, setErrors] = useState({});
 
-  // Check for pre-selected alert in URL
-  const [preSelectedAlertProcessed, setPreSelectedAlertProcessed] = useState(false);
-  const locationSearch = new URLSearchParams(window.location.search);
-  const initialAlertId = locationSearch.get('alert_id');
-  const initialAlertType = locationSearch.get('alert_type');
-
-  const [alerts, setAlerts] = useState([]);
-  const [filteredAlerts, setFilteredAlerts] = useState([]);
-  const [alertSearchTerm, setAlertSearchTerm] = useState('');
-
-  const [errors, setErrors] = useState({});
-
-  useEffect(() => {
-    const fetchMetadata = async () => {
-      setFetching(true);
-      try {
-        const params = { limit: 500 };
-        if (userCountry?.id && !isAdmin) params.country_id = userCountry.id;
-
-        // Fetch templates and areas (parallel)
-        const [templatesRes, areasRes] = await Promise.all([
-          reportAPI.getReportTemplates().catch(e => { console.error('Templates fetch error', e); return { data: [] }; }),
-          protectedAreaAPI.getProtectedAreas().catch(e => { console.error('Areas fetch error', e); return { data: [] }; })
-        ]);
-
-        setTemplates(templatesRes.data || []);
-        setAreas(areasRes.data || []);
-
-        // Fetch existing report if in edit mode
-        let fetchedReport = null;
-        if (id) {
-          const reportRes = await reportAPI.getReport(id);
-          fetchedReport = reportRes.data;
-          const paramsObj = fetchedReport.parameters || {};
-
-          setFormData({
-            title: getTranslated(fetchedReport.title),
-            description: getTranslated(fetchedReport.description),
-            report_type: fetchedReport.report_type,
-            start_date: fetchedReport.start_date ? fetchedReport.start_date.split('T')[0] : '',
-            end_date: fetchedReport.end_date ? fetchedReport.end_date.split('T')[0] : '',
-            area_id: paramsObj.area_id || '',
-            alert_types: paramsObj.alert_types || [],
-            alert_ids: (fetchedReport.alerts || []).map(a => a.id),
-            format: fetchedReport.file_format || 'pdf',
-            visibility: fetchedReport.visibility || 'public',
-            include_charts: paramsObj.include_charts ?? true
-          });
-          setPreSelectedAlertProcessed(true); // Don't let URL params override fetched report
-        }
-
-        // Fetch general alerts and specific alert (parallel, but resilient)
-        const alertsTask = alertAPI.getAlerts(params).catch(e => { console.error('Alerts batch fetch error', e); return { data: [] }; });
-        const specificTask = (!id && initialAlertId) ? alertAPI.getAlert(initialAlertId).catch(e => { console.error('Specific alert fetch error', e); return null; }) : Promise.resolve(null);
-
-        const [alertsRes, specificRes] = await Promise.all([alertsTask, specificTask]);
-        let fetchedAlerts = alertsRes.data || [];
-
-        // Ensure report's existing alerts are in the fetched list (for display in edit mode)
-        if (fetchedReport && fetchedReport.alerts) {
-          fetchedReport.alerts.forEach(ra => {
-            if (!fetchedAlerts.find(a => a.id === ra.id)) {
-              fetchedAlerts = [ra, ...fetchedAlerts];
-            }
-          });
-        }
-
-        // Ensure initial alert is in the list even if not in the first 500
-        if (specificRes && specificRes.data) {
-          const specificAlert = specificRes.data;
-          if (!fetchedAlerts.find(a => a.id === specificAlert.id)) {
-            fetchedAlerts = [specificAlert, ...fetchedAlerts];
-          }
-        }
-
-        console.log(`Fetched ${fetchedAlerts.length} total alerts for reporting`);
-        setAlerts(fetchedAlerts);
-      } catch (err) {
-        console.error('Critical failure in fetchMetadata:', err);
-        setError(t('reports.form.error_load', 'Failed to load data'));
-      } finally {
-        setFetching(false);
-      }
+    const getTranslated = (val, langCode = i18n.language?.split('-')[0] || 'en') => {
+        if (!val) return '';
+        if (typeof val === 'object') return val[langCode] || val['en'] || Object.values(val)[0];
+        try {
+            const parsed = JSON.parse(val);
+            return parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+        } catch { return val; }
     };
-    fetchMetadata();
-  }, [initialAlertId, isAdmin, t, userCountry?.id]);
-  useEffect(() => {
-    if (alerts.length > 0 && initialAlertId && initialAlertType && !preSelectedAlertProcessed) {
-      const aid = parseInt(initialAlertId);
-      const normalizedType = initialAlertType.toLowerCase().trim();
-      const selectedAlert = alerts.find(a => a.id === aid);
 
-      console.log('Applying pre-selection for alert:', aid, 'type:', normalizedType);
+    const getAlertTypeIcon = (type) => {
+        switch (type) {
+            case 'fire': return <MdLocalFireDepartment />;
+            case 'deforestation': return <MdOutlineForest />;
+            case 'pollution': return <MdWater />;
+            case 'poaching': return <MdPets />;
+            case 'mining': return <MdConstruction />;
+            case 'fishing': return <MdAnchor />;
+            case 'inland_fishing_risk': return <MdAnchor />;
+            default: return <MdWarning />;
+        }
+    };
 
-      setFormData(prev => {
-        // Only set title if it's currently empty
-        const newTitle = prev.title || (selectedAlert
-          ? `${t('reports.form.report_for', 'Report for')} ${getTranslated(selectedAlert.location_name) || getTranslated(selectedAlert.region) || `#${aid}`}`
-          : '');
+    useEffect(() => {
+        const fetchMetadata = async () => {
+            setFetching(true);
+            try {
+                const [templatesRes, areasRes, alertsRes] = await Promise.all([
+                    reportAPI.getReportTemplates(),
+                    protectedAreaAPI.getProtectedAreas(),
+                    alertAPI.getAlerts({ limit: 1000 })
+                ]);
 
-        return {
-          ...prev,
-          title: newTitle,
-          alert_types: prev.alert_types.includes(normalizedType) ? prev.alert_types : [...prev.alert_types, normalizedType],
-          alert_ids: [aid]
+                setTemplates(templatesRes.data || []);
+                setAreas(areasRes.data || []);
+                setAlerts(alertsRes.data || []);
+
+                if (isEdit) {
+                    const reportRes = await reportAPI.getReport(id);
+                    const r = reportRes.data;
+                    setFormData({
+                        ...r,
+                        title: getTranslated(r.title),
+                        description: getTranslated(r.description),
+                        start_date: r.start_date?.split('T')[0] || '',
+                        end_date: r.end_date?.split('T')[0] || '',
+                        alert_ids: (r.alerts || []).map(a => a.id),
+                        alert_types: r.parameters?.alert_types || []
+                    });
+                }
+            } catch (err) {
+                console.error('Fetch error:', err);
+                showToast(t('common.error_loading'), 'error');
+            } finally {
+                setFetching(false);
+            }
         };
-      });
-      setPreSelectedAlertProcessed(true);
-    }
-  }, [alerts, initialAlertId, initialAlertType, preSelectedAlertProcessed, t]);
+        fetchMetadata();
+    }, [id, isEdit, t]);
 
-  // Auto-fill title from template if currently empty or matches a known template name
-  useEffect(() => {
-    if (templates.length > 0 && formData.report_type) {
-      const selectedTemplate = templates.find(temp => temp.id === formData.report_type);
-      if (selectedTemplate) {
-        const templateTitle = getTranslated(selectedTemplate.name);
-        setFormData(prev => {
-          // If title is empty, or matches another template's translated name, update it
-          const isDefault = !prev.title || templates.some(tmp => getTranslated(tmp.name) === prev.title);
-          if (isDefault) {
-            return { ...prev, title: templateTitle };
-          }
-          return prev;
-        });
-      }
-    }
-  }, [formData.report_type, templates]);
+    useEffect(() => {
+        const search = new URLSearchParams(window.location.search);
+        const aid = search.get('alert_id');
+        const atype = search.get('alert_type');
 
-  useEffect(() => {
-    let filtered = alerts;
+        if (aid && !isEdit && alerts.length > 0) {
+            const idInt = parseInt(aid);
+            if (!formData.alert_ids.includes(idInt)) {
+                setFormData(prev => ({
+                    ...prev,
+                    alert_ids: [...prev.alert_ids, idInt],
+                    alert_types: atype ? (prev.alert_types.includes(atype) ? prev.alert_types : [...prev.alert_types, atype]) : prev.alert_types
+                }));
+            }
+        }
+    }, [alerts]);
 
-    // Filter by type
-    if (formData.alert_types.length > 0) {
-      filtered = filtered.filter(a => formData.alert_types.includes(a.type));
-    } else {
-      // If no types selected but we have pre-selected alerts, don't show everything yet
-      // unless specifically asked. But usually user wants to see their category.
-      filtered = [];
-    }
+    useEffect(() => {
+        let filtered = alerts;
+        if (formData.alert_types.length > 0) {
+            filtered = filtered.filter(a => formData.alert_types.includes(a.type));
+        }
+        if (alertSearchTerm.trim()) {
+            const term = alertSearchTerm.toLowerCase();
+            filtered = filtered.filter(a =>
+                a.id.toString().includes(term) ||
+                getTranslated(a.location_name).toLowerCase().includes(term) ||
+                getTranslated(a.region).toLowerCase().includes(term)
+            );
+        }
+        setFilteredAlerts(filtered);
+    }, [formData.alert_types, alerts, alertSearchTerm, i18n.language]);
 
-    // Filter by search term (ID or Name)
-    if (alertSearchTerm.trim()) {
-      const term = alertSearchTerm.toLowerCase().trim();
-      filtered = filtered.filter(a =>
-        a.id.toString().includes(term) ||
-        (getTranslated(a.location_name) || '').toLowerCase().includes(term) ||
-        (getTranslated(a.region) || '').toLowerCase().includes(term)
-      );
-    }
+    const handleInputChange = (e) => {
+        const { name, value, type, checked } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: type === 'checkbox' ? checked : value
+        }));
+    };
 
-    setFilteredAlerts(filtered);
-  }, [formData.alert_types, alerts, alertSearchTerm]);
+    const validateForm = () => {
+        const newErrors = {};
+        if (!formData.title.trim()) newErrors.title = t('reports.form.title_required');
+        if (formData.alert_ids.length === 0) newErrors.alert_ids = t('reports.form.alerts_required');
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
 
-  const handleInputChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
-  };
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!validateForm()) return;
+        setLoading(true);
+        try {
+            const payload = {
+                ...formData,
+                country_id: userCountry?.id
+            };
+            if (isEdit) await reportAPI.updateReport(id, payload);
+            else await reportAPI.generateReport(payload);
+            setSuccess(true);
+            showToast(t('common.created_success'), 'success');
+            setTimeout(() => navigate('/reports'), 2500);
+        } catch (error) {
+            showToast(t('common.error_saving'), 'error');
+        } finally {
+            setLoading(false);
+        }
+    };
 
-  const handleAlertTypesChange = (type) => {
-    setFormData(prev => {
-      const current = prev.alert_types;
-      const updated = current.includes(type)
-        ? current.filter(t => t !== type)
-        : [...current, type];
-      return { ...prev, alert_types: updated }; // Removing alert_ids reset
-    });
-  };
-
-  const handleAlertIdsChange = (id) => {
-    setFormData(prev => {
-      const current = prev.alert_ids;
-      const updated = current.includes(id)
-        ? current.filter(i => i !== id)
-        : [...current, id];
-      return { ...prev, alert_ids: updated };
-    });
-  };
-
-  const validateForm = () => {
-    const newErrors = {};
-    if (!formData.title.trim()) newErrors.title = t('reports.form.title_required', 'Please enter a title for this report');
-    if (formData.alert_ids.length === 0) newErrors.alert_ids = t('reports.form.alerts_required', 'Please select at least one alert to include');
-    if (new Date(formData.start_date) > new Date(formData.end_date)) {
-      newErrors.date_range = t('reports.form.date_range_error', 'Start date must be before end date');
-    }
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!validateForm()) return;
-    setLoading(true);
-    try {
-      const payload = {
-        title: formData.title,
-        description: formData.description,
-        report_type: formData.report_type,
-        start_date: formData.start_date,
-        end_date: formData.end_date,
-        area_id: formData.area_id ? parseInt(formData.area_id) : null,
-        alert_types: formData.alert_types,
-        alert_ids: formData.alert_ids,
-        format: formData.format,
-        visibility: formData.visibility || 'public',
-        include_charts: formData.include_charts,
-        country_id: userCountry?.id || (isAdmin ? null : currentUser?.country_id)
-      };
-
-      if (id) {
-        await reportAPI.updateReport(id, payload);
-      } else {
-        await reportAPI.generateReport(payload);
-      }
-      setSuccess(true);
-      setTimeout(() => navigate('/reports'), 3000);
-    } catch (error) {
-      console.error("Submission failure:", error);
-      setErrors({ submit: t('reports.form.error_submit', 'Failed to create report. Please try again') });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (fetching) {
-    return (
-      <div className="flex flex-col justify-center items-center h-[60vh]">
-        <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin mb-4"></div>
-        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('common.loading', 'Loading...')}</p>
-      </div>
+    if (fetching) return (
+        <div className="flex flex-col justify-center items-center h-[70vh] space-y-6">
+            <div className="w-16 h-16 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></div>
+            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground animate-pulse">{t('common.loading', 'Synchronizing Reports...')}</p>
+        </div>
     );
-  }
 
-  if (success) {
-    return (
-      <div className="max-w-xl mx-auto py-20 px-4 text-center animate-visible">
-        <div className="w-24 h-24 bg-success/10 text-success rounded-full flex items-center justify-center mx-auto mb-8 shadow-2xl">
-          <MdCheckCircle className="text-5xl" />
+    if (success) return (
+        <div className="max-w-xl mx-auto py-40 text-center animate-in fade-in zoom-in-95 duration-700">
+            <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-10 shadow-2xl">
+                <MdCheckCircle className="text-5xl text-primary" />
+            </div>
+            <h2 className="text-4xl lg:text-5xl font-black font-display text-foreground uppercase tracking-tighter mb-6 leading-none">{t('reports.form.created', 'Mission Report Ready')}</h2>
+            <p className="text-muted-foreground font-medium mb-12 text-lg leading-relaxed">{t('reports.form.created_message', 'The intelligence dossier has been compiled successfully. Redirecting...')}</p>
+            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div className="h-full bg-primary animate-progress"></div>
+            </div>
         </div>
-        <h2 className="text-3xl font-black font-display text-foreground uppercase tracking-tight mb-4">{t('reports.form.created', 'Report Created')}</h2>
-        {t('reports.form.created_message', 'Your report is being prepared. You will be redirected shortly.')}
-        <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-          <div className="h-full bg-success animate-progress"></div>
-        </div>
-      </div>
     );
-  }
 
-  return (
-    <div className="max-w-4xl mx-auto px-4 lg:px-0 py-8 lg:py-12">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-12 lg:mb-16 animate-visible">
-        <div className="flex items-center gap-4 lg:gap-6">
-          <button
-            onClick={() => navigate('/reports')}
-            className="w-10 h-10 lg:w-12 lg:h-12 bg-white shadow-xl rounded-xl lg:rounded-2xl flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-90 border border-border/50"
-          >
-            <MdChevronLeft className="text-2xl lg:text-3xl" />
-          </button>
-          <div>
-            <h1 className="text-2xl lg:text-3xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">
-              {id ? t('common.edit', 'Edit') : t('reports.form.create_prefix', 'Create')}{' '}
-              <span className="text-primary italic">{t('reports.form.create_suffix', 'Report')}</span>
-            </h1>
-          </div>
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-6 lg:space-y-8 pb-12">
-        {/* Report Information */}
-        <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary via-secondary to-primary opacity-50"></div>
-
-          <div className="flex items-center gap-3 mb-8 lg:mb-10">
-            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('reports.form.report_info', 'Report Information')}</h3>
-          </div>
-
-          <div className="space-y-6">
-            <div className="space-y-3">
-              <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('reports.form.report_title', 'Report Title')}</label>
-              <input
-                type="text"
-                name="title"
-                value={formData.title}
-                onChange={handleInputChange}
-                className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold shadow-sm transition-all"
-                placeholder={t('reports.form.title_placeholder', 'Enter a title for this report...')}
-              />
-              {errors.title && <p className="mt-1 text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.title}</p>}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="space-y-3">
-                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('reports.form.report_type_template', 'Report Type / Template')}</label>
-                <select
-                  name="report_type"
-                  value={formData.report_type}
-                  onChange={handleInputChange}
-                  className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold appearance-none cursor-pointer"
+    return (
+        <div className="max-w-5xl mx-auto pb-16 px-4">
+            {/* ── TACTICAL HEADER ── */}
+            <div className="flex items-center gap-4 mb-8 animate-in fade-in slide-in-from-left-4 duration-500">
+                <button
+                    onClick={() => navigate('/reports')}
+                    className="w-9 h-9 bg-white shadow-md rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-95 border border-border/40 group/back hover:border-primary/20"
                 >
-                  {templates.map(t => (
-                    <option key={t.id} value={t.id}>{getTranslated(t.name) || t.name}</option>
-                  ))}
-                  {templates.length === 0 && (
-                    <>
-                      <option value="monthly_summary">{t('reports.form.monthly_updates', 'Monthly Updates')}</option>
-                      <option value="area_analysis">{t('reports.form.area_info', 'Area Info')}</option>
-                      <option value="alert_trends">{t('reports.form.trends', 'Trends')}</option>
-                      <option value="ecosystem_health">{t('reports.form.nature_health', 'Nature Health')}</option>
-                    </>
-                  )}
-                </select>
-              </div>
-              <div className="space-y-3">
-                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('reports.form.output_format', 'Output Format')}</label>
-                <select
-                  name="format"
-                  value={formData.format}
-                  onChange={handleInputChange}
-                  className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold appearance-none cursor-pointer"
-                >
-                  <option value="pdf">{t('reports.form.pdf', 'PDF Document')}</option>
-                  <option value="csv">{t('reports.form.csv', 'CSV Data')}</option>
-                  <option value="json">{t('reports.form.json', 'JSON Data')}</option>
-                </select>
-              </div>
-              <div className="space-y-3">
-                <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('alerts.declare.who_can_see', 'Visibility')}</label>
-                <select
-                  name="visibility"
-                  value={formData.visibility || 'public'}
-                  onChange={handleInputChange}
-                  className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold appearance-none cursor-pointer text-primary"
-                >
-                  <option value="public">{t('alerts.declare.public', 'Everyone')}</option>
-                  <option value="organization">{t('alerts.declare.organization', 'My Group')}</option>
-                  <option value="private">{t('alerts.declare.private', 'Only Me')}</option>
-                </select>
-              </div>
+                    <MdChevronLeft className="text-xl group-hover/back:-translate-x-0.5 transition-transform" />
+                </button>
+                <div className="space-y-0.5">
+                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-0">{isEdit ? t('common.edit') : t('common.new')}</p>
+                    <h1 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-tight">
+                        {t('reports.intel_title', 'Intelligence')} <span className="text-primary">{t('reports.title')}</span>
+                    </h1>
+                </div>
             </div>
-          </div>
-        </div>
 
-        {/* Time Period */}
-        <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
-          <div className="flex items-center gap-3 mb-8 lg:mb-10">
-            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('reports.form.time_period', 'Time Period')}</h3>
-          </div>
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 animate-in fade-in slide-in-from-bottom-6 duration-700">
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-3">
-              <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('reports.form.start_date', 'Start Date')}</label>
-              <input
-                type="date"
-                name="start_date"
-                value={formData.start_date}
-                onChange={handleInputChange}
-                className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold"
-              />
-            </div>
-            <div className="space-y-3">
-              <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60 ml-1">{t('reports.form.end_date', 'End Date')}</label>
-              <input
-                type="date"
-                name="end_date"
-                value={formData.end_date}
-                onChange={handleInputChange}
-                className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-3.5 lg:py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-bold"
-              />
-            </div>
-          </div>
-          {errors.date_range && <p className="mt-4 text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.date_range}</p>}
-        </div>
+                {/* ── ANALYTICS PARAMETERS ── */}
+                <div className="lg:col-span-8 space-y-6">
 
-        {/* Alert Categories */}
-        <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
-          <div className="flex items-center gap-3 mb-8 lg:mb-10">
-            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('reports.form.alert_categories', 'Alert Categories')}</h3>
-          </div>
+                    {/* Executive Summary Input */}
+                    <div className="bg-white border border-border/40 rounded-2xl p-6 lg:p-8 shadow-sm space-y-6 relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-6 opacity-[0.02] pointer-events-none">
+                            <MdDescription className="text-[8rem]" />
+                        </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-            {[
-              { id: 'fire', icon: <MdLocalFireDepartment />, label: t('alerts_page.types.fire', 'Fire') },
-              { id: 'deforestation', icon: <MdOutlineForest />, label: t('alerts_page.types.deforestation', 'Forest') },
-              { id: 'pollution', icon: <MdWater />, label: t('alerts_page.types.pollution', 'Pollution') },
-              { id: 'fishing', icon: <MdAnchor />, label: t('alerts_page.types.fishing', 'Fishing') },
-              { id: 'mining', icon: <MdConstruction />, label: t('alerts_page.types.mining', 'Mining') },
-              { id: 'inland_fishing_risk', icon: <MdAnchor />, label: t('alerts_page.types.inland_fishing_risk', 'Illegal Fishing') },
-            ].map(type => (
-              <button
-                key={type.id}
-                type="button"
-                onClick={() => handleAlertTypesChange(type.id)}
-                className={`p-4 rounded-xl border flex flex-col items-center gap-2 transition-all ${formData.alert_types.includes(type.id)
-                  ? 'bg-primary/10 border-primary text-primary shadow-lg shadow-primary/10'
-                  : 'bg-slate-50 border-border/50 text-muted-foreground'
-                  }`}
-              >
-                <div className="text-xl">{type.icon}</div>
-                <span className="text-[10px] font-black uppercase tracking-widest">{type.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+                        <div className="flex items-center gap-4 relative z-10 border-b border-border/10 pb-4">
+                            <div className="w-9 h-9 rounded-lg bg-primary text-white flex items-center justify-center text-lg shadow-md">
+                                <MdDescription />
+                            </div>
+                            <div className="space-y-0.5">
+                                <h3 className="text-[11px] font-black text-foreground uppercase tracking-wider m-0">{t('reports.form.report_info', 'Executive Metadata')}</h3>
+                                <p className="text-[8px] font-black text-muted-foreground/50 uppercase tracking-widest m-0">{t('reports.form.dossier_subtitle', 'Strategic dossier identification')}</p>
+                            </div>
+                        </div>
 
-        {/* Select Alerts */}
-        <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
-          <div className="flex items-center gap-3 mb-8 lg:mb-10">
-            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('reports.form.select_alerts', 'Select Alerts')}</h3>
-          </div>
+                        <div className="space-y-5 relative z-10">
+                            <div className="space-y-1.5 focus-within:translate-x-1 transition-transform">
+                                <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('reports.form.report_title')}</label>
+                                <input
+                                    type="text"
+                                    name="title"
+                                    value={formData.title}
+                                    onChange={handleInputChange}
+                                    className="w-full bg-primary-50 border border-border/20 rounded-xl py-2.5 px-4 focus:outline-none focus:ring-4 focus:ring-primary/5 text-xs font-bold transition-all"
+                                    placeholder={t('reports.form.title_placeholder')}
+                                />
+                                {errors.title && <p className="text-[8px] font-black uppercase text-red-500 ml-1 tracking-widest flex items-center gap-1.5"><MdWarning /> {errors.title}</p>}
+                            </div>
 
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 ml-1">
-              <label className="text-[10px] lg:text-[11px] font-black uppercase tracking-[0.2em] text-foreground/60">{t('reports.form.choose_alerts', 'Choose alerts to include')}</label>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div className="space-y-1.5">
+                                    <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('reports.form.report_type_template')}</label>
+                                    <div className="relative group">
+                                        <select
+                                            name="report_type"
+                                            value={formData.report_type}
+                                            onChange={handleInputChange}
+                                            className="w-full bg-slate-50 border border-border/20 rounded-xl py-2.5 px-4 focus:outline-none focus:ring-4 focus:ring-primary/5 text-[9px] font-black uppercase tracking-widest appearance-none cursor-pointer"
+                                        >
+                                            {templates.map(tmp => (
+                                                <option key={tmp.id} value={tmp.id}>{getTranslated(tmp.name)}</option>
+                                            ))}
+                                            <option value="monthly_summary">{t('reports_page.filters.monthly')}</option>
+                                            <option value="area_analysis">{t('reports_page.filters.area')}</option>
+                                            <option value="alert_trends">{t('reports_page.filters.trends')}</option>
+                                            <option value="ecosystem_health">{t('reports_page.filters.health')}</option>
+                                        </select>
+                                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none opacity-30">
+                                            <MdTimeline className="text-base text-primary" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('reports.form.output_format')}</label>
+                                    <div className="flex gap-1 bg-slate-50 p-1 rounded-xl border border-border/20">
+                                        {['pdf', 'csv', 'json'].map(fmt => (
+                                            <button
+                                                key={fmt}
+                                                type="button"
+                                                onClick={() => setFormData(p => ({ ...p, format: fmt }))}
+                                                className={`flex-1 py-2 border rounded-lg text-[8px] font-black uppercase tracking-widest transition-all ${formData.format === fmt ? 'bg-primary/10 border-primary text-primary shadow-sm' : 'text-muted-foreground hover:bg-white/50'}`}
 
-              <div className="relative group w-full sm:max-w-xs">
-                <MdSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-error transition-colors text-lg" />
-                <input
-                  type="text"
-                  placeholder={t('reports.form.search_alerts_placeholder', 'Search by ID or Name...')}
-                  value={alertSearchTerm}
-                  onChange={(e) => setAlertSearchTerm(e.target.value)}
-                  className="w-full bg-slate-50 border border-border/30 rounded-xl py-2.5 pl-12 pr-4 text-xs font-black uppercase tracking-tight focus:ring-4 focus:ring-error/10 transition-all outline-none"
-                />
-              </div>
-            </div>
-            {formData.alert_types.length === 0 ? (
-              <div className="p-10 bg-slate-50 rounded-3xl border border-dashed border-border/50 text-center">
-                <p className="text-xs font-bold text-muted-foreground opacity-50">{t('reports.form.select_category_first', 'Select a category above first.')}</p>
-              </div>
-            ) : filteredAlerts.length === 0 ? (
-              <div className="p-10 bg-slate-50 rounded-3xl border border-dashed border-border/50 text-center">
-                <p className="text-xs font-bold text-muted-foreground opacity-50 italic text-error">{t('reports.form.no_alerts_found', 'No alerts found for the selected category.')}</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[400px] overflow-y-auto pr-2 no-scrollbar">
-                {filteredAlerts.map(alert => (
-                  <button
-                    key={alert.id}
-                    type="button"
-                    onClick={() => handleAlertIdsChange(alert.id)}
-                    className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden group ${formData.alert_ids.includes(alert.id)
-                      ? 'bg-primary/5 border-primary shadow-md'
-                      : 'bg-white border-border/50 hover:border-primary/30'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-black font-display text-primary uppercase tracking-tighter">ID #{alert.id}</span>
-                      {formData.alert_ids.includes(alert.id) && <MdCheckCircle className="text-primary text-sm" />}
+                                            // w-full p-2.5 rounded-xl border text-left flex items-center gap-3 transition-all active:scale-[0.98] ${formData.format === fmt ? 'bg-primary/5 border-primary shadow-sm' : 'bg-slate-50 border-transparent hover:bg-slate-100'}
+                                            >
+                                                {fmt}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('reports.form.notes')}</label>
+                                <textarea
+                                    name="description"
+                                    value={formData.description}
+                                    onChange={handleInputChange}
+                                    rows="4"
+                                    className="w-full bg-slate-50 border border-border/20 rounded-xl p-4 focus:outline-none focus:ring-4 focus:ring-primary/5 text-xs font-medium transition-all placeholder:text-muted-foreground/30 resize-none leading-relaxed"
+                                    placeholder={t('reports.form.notes_placeholder')}
+                                ></textarea>
+                            </div>
+                        </div>
                     </div>
-                    <p className="text-[11px] font-bold text-foreground line-clamp-1 mb-1">{getTranslated(alert.location_name) || getTranslated(alert.region) || t('common.unknown_location', 'Unknown Location')}</p>
-                    <p className="text-[9px] text-muted-foreground line-clamp-2 opacity-70 group-hover:opacity-100">{getTranslated(alert.description)}</p>
-                    <div className="mt-2 text-[8px] font-black uppercase tracking-widest text-muted-foreground/40">{new Date(alert.timestamp).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US')}</div>
-                  </button>
-                ))}
-              </div>
-            )}
-            {errors.alert_ids && <p className="mt-2 text-[10px] font-black uppercase text-error ml-4 tracking-widest">{errors.alert_ids}</p>}
-          </div>
-        </div>
 
-        {/* Notes */}
-        <div className="bg-white shadow-2xl shadow-black/[0.03] rounded-[2rem] lg:rounded-[2.5rem] p-6 lg:p-10 border border-border/30">
-          <div className="flex items-center gap-3 mb-8 lg:mb-10">
-            <div className="w-1.5 h-6 lg:h-8 bg-primary rounded-full"></div>
-            <h3 className="text-xs lg:text-sm font-black text-foreground uppercase tracking-widest">{t('reports.form.notes', 'Notes')}</h3>
-          </div>
-          <textarea
-            name="description"
-            rows="4"
-            value={formData.description}
-            onChange={handleInputChange}
-            className="w-full bg-slate-50 border border-border/50 rounded-xl lg:rounded-2xl py-4 px-6 focus:outline-none focus:ring-4 focus:ring-primary/10 text-xs lg:text-sm font-medium shadow-sm transition-all"
-            placeholder={t('reports.form.notes_placeholder', 'Provide any extra details or instructions for this report...')}
-          ></textarea>
-        </div>
+                    {/* Telemetry Selection Grid */}
+                    <div className="bg-white border border-border/40 rounded-2xl p-6 lg:p-8 shadow-sm space-y-6">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/10 pb-4">
+                            <h3 className="text-[11px] font-black text-foreground uppercase tracking-wider m-0">{t('reports.form.select_alerts')}</h3>
+                            <div className="relative w-full sm:max-w-[200px]">
+                                <MdSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-primary opacity-30" />
+                                <input
+                                    type="text"
+                                    placeholder={t('common.search')}
+                                    value={alertSearchTerm}
+                                    onChange={e => setAlertSearchTerm(e.target.value)}
+                                    className="w-full bg-slate-50 border border-border/20 rounded-lg py-2 pl-9 pr-3 text-[9px] font-black uppercase tracking-widest focus:ring-4 focus:ring-primary/5 transition-all"
+                                />
+                            </div>
+                        </div>
 
-        {/* Submit Actions */}
-        <div className="flex flex-col sm:flex-row gap-4 pt-6">
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex-1 btn-premium py-4 lg:py-5 px-8 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-primary/20 flex items-center justify-center gap-3 group disabled:opacity-50"
-          >
-            {loading ? (
-              <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
-            ) : (
-              <>
-                <MdSend className="text-xl group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-                {t('reports.form.create_report_btn', 'Create Report')}
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/reports')}
-            className="px-10 py-4 lg:py-5 bg-white border border-border/50 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground transition-all"
-          >
-            {t('common.cancel', 'Cancel')}
-          </button>
-        </div>
+                        <div className="space-y-5">
+                            {/* Tactical Category Presets */}
+                            <div className="flex flex-wrap gap-1.5">
+                                {[
+                                    { id: 'fire', icon: <MdLocalFireDepartment />, label: t('alerts.fire') },
+                                    { id: 'deforestation', icon: <MdOutlineForest />, label: t('alerts.deforestation') },
+                                    { id: 'pollution', icon: <MdWater />, label: t('alerts.pollution') },
+                                    { id: 'mining', icon: <MdConstruction />, label: t('alerts.mining') },
+                                    { id: 'inland_fishing_risk', icon: <MdAnchor />, label: t('alerts.inland_fishing') },
+                                ].map(cat => (
+                                    <button
+                                        key={cat.id}
+                                        type="button"
+                                        onClick={() => setFormData(p => ({
+                                            ...p,
+                                            alert_types: p.alert_types.includes(cat.id) ? p.alert_types.filter(t => t !== cat.id) : [...p.alert_types, cat.id]
+                                        }))}
+                                        className={`px-3 py-2 rounded-lg border flex items-center gap-2 transition-all active:scale-95 ${formData.alert_types.includes(cat.id) ? 'bg-primary border-primary text-white shadow-md' : 'bg-white border-border/40 text-muted-foreground hover:border-primary/20'}`}
+                                    >
+                                        <span className="text-sm">{cat.icon}</span>
+                                        <span className="text-[8px] font-black uppercase tracking-widest leading-none">{cat.label}</span>
+                                    </button>
+                                ))}
+                            </div>
 
-        {errors.submit && (
-          <div className="p-4 bg-error/5 border border-error/10 rounded-xl flex items-center gap-3 text-error animate-visible">
-            <MdWarning className="text-xl" />
-            <p className="text-[10px] font-black uppercase tracking-widest">{errors.submit}</p>
-          </div>
-        )}
-      </form>
-    </div>
-  );
+                            {/* Mission Data Stream */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[350px] overflow-y-auto pr-1 no-scrollbar">
+                                {filteredAlerts.length === 0 ? (
+                                    <div className="col-span-full py-12 text-center bg-slate-50/50 rounded-xl border border-dashed border-border/20">
+                                        <MdSearch className="text-3xl text-muted-foreground/10 mx-auto mb-3" />
+                                        <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/30">{t('alerts.no_alerts_found')}</p>
+                                    </div>
+                                ) : filteredAlerts.map(alert => (
+                                    <button
+                                        key={alert.id}
+                                        type="button"
+                                        onClick={() => setFormData(p => ({
+                                            ...p,
+                                            alert_ids: p.alert_ids.includes(alert.id) ? p.alert_ids.filter(i => i !== alert.id) : [...p.alert_ids, alert.id]
+                                        }))}
+                                        className={`p-3 rounded-xl border text-left flex gap-3 transition-all active:scale-[0.98] ${formData.alert_ids.includes(alert.id) ? 'bg-primary/5 border-primary shadow-sm' : 'bg-white border-border/20 hover:bg-slate-50'}`}
+                                    >
+                                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-lg shrink-0 transition-all ${formData.alert_ids.includes(alert.id) ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-muted-foreground/30'}`}>
+                                            {getAlertTypeIcon(alert.type)}
+                                        </div>
+                                        <div className="space-y-0.5 min-w-0 flex-1">
+                                            <p className="text-[8px] font-black tracking-widest text-primary m-0 uppercase opacity-60">#TS-{alert.id}</p>
+                                            <p className="text-[10px] font-bold text-foreground truncate m-0">{getTranslated(alert.location_name) || getTranslated(alert.region)}</p>
+                                            <p className="text-[8px] text-muted-foreground font-black uppercase tracking-tight m-0 opacity-40">{new Date(alert.timestamp).toLocaleDateString()}</p>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                            {errors.alert_ids && <p className="text-[8px] font-black uppercase text-red-500 ml-1 tracking-widest flex items-center gap-1.5"><MdWarning /> {errors.alert_ids}</p>}
+                        </div>
+                    </div>
+                </div>
+
+                {/* ── OPERATION PROTOCOLS (SIDEBAR) ── */}
+                <div className="lg:col-span-4 space-y-6">
+
+                    {/* Temporal Scope */}
+                    <div className="bg-white border border-border/40 rounded-2xl p-6 shadow-sm space-y-5 relative overflow-hidden group/time">
+                        <div className="absolute top-0 right-0 p-4 opacity-[0.02] group-hover/time:translate-x-1 transition-transform pointer-events-none">
+                            <MdEvent className="text-[6rem]" />
+                        </div>
+                        <div className="flex items-center gap-2.5 relative z-10 border-b border-border/10 pb-3">
+                            <MdEvent className="text-primary text-base" />
+                            <label className="text-[10px] font-black uppercase tracking-widest text-foreground m-0">{t('reports.form.time_period')}</label>
+                        </div>
+
+                        <div className="space-y-4 relative z-10">
+                            <div className="space-y-1.5">
+                                <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground/50 ml-0.5">{t('reports.form.start_date')}</label>
+                                <input type="date" name="start_date" value={formData.start_date} onChange={handleInputChange} className="w-full bg-slate-50 border border-border/20 rounded-lg py-2 px-3 text-[9px] font-black focus:ring-4 focus:ring-primary/5" />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground/50 ml-0.5">{t('reports.form.end_date')}</label>
+                                <input type="date" name="end_date" value={formData.end_date} onChange={handleInputChange} className="w-full bg-slate-50 border border-border/20 rounded-lg py-2 px-3 text-[9px] font-black focus:ring-4 focus:ring-primary/5" />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Visibility Clearance */}
+                    <div className="bg-white border border-border/40 rounded-2xl p-6 shadow-sm space-y-5">
+                        <div className="flex items-center gap-2.5 border-b border-border/10 pb-3">
+                            <MdPublic className="text-slate-500 text-base" />
+                            <label className="text-[10px] font-black uppercase tracking-widest text-foreground m-0">{t('common.visibility')}</label>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2">
+                            {[
+                                { id: 'public', icon: <MdPublic />, label: t('alerts.declare.public') },
+                                { id: 'organization', icon: <MdGroups />, label: t('alerts.declare.organization') },
+                                { id: 'private', icon: <MdLock />, label: t('alerts.declare.private') },
+                            ].map(option => (
+                                <button
+                                    key={option.id}
+                                    type="button"
+                                    onClick={() => setFormData(p => ({ ...p, visibility: option.id }))}
+                                    className={`w-full p-2.5 rounded-xl border text-left flex items-center gap-3 transition-all active:scale-[0.98] ${formData.visibility === option.id ? 'bg-primary/5 border-primary shadow-sm' : 'bg-slate-50 border-transparent hover:bg-slate-100'}`}
+                                >
+                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-lg transition-all ${formData.visibility === option.id ? 'bg-primary text-white shadow-md' : 'bg-white text-muted-foreground border border-border/10'}`}>
+                                        {option.icon}
+                                    </div>
+                                    <div className="space-y-0.5">
+                                        <p className={`text-[9px] font-black uppercase tracking-wider m-0 ${formData.visibility === option.id ? 'text-primary' : 'text-foreground'}`}>{option.label}</p>
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* EXECUTION TERMINAL */}
+                    <div className="space-y-3 pt-2">
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="w-full btn-premium py-4 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] flex items-center justify-center gap-2.5 active:scale-95 transition-all shadow-lg shadow-primary/10"
+                        >
+                            {loading ? (
+                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                            ) : (
+                                <>
+                                    {t('reports.form.create_report_btn')}
+                                    <MdOutlineSave className="text-lg" />
+                                </>
+                            )}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => navigate('/reports')}
+                            className="w-full py-3.5 bg-white text-muted-foreground rounded-xl text-[9px] font-black uppercase tracking-widest border border-border/40 hover:bg-slate-50 transition-all active:scale-95"
+                        >
+                            {t('common.cancel')}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    );
 };
 
 export default ReportForm;

@@ -175,11 +175,15 @@ async def get_dashboard_summary(
             # Normal users see nature-focused stats only
             stats = {
                 "activeAlerts": active_alerts_count,
+                "investigators": 0,
                 "reportsSubmitted": reports_count,
+                "organizations": 0,
                 "totalActivities": total_activities,
                 "trends": {
                     "activeAlerts": 8.5,
+                    "investigators": 0.0,
                     "reportsSubmitted": 15.3,
+                    "organizations": 0.0,
                     "totalActivities": 10.0
                 },
             }

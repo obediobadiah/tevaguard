@@ -49,20 +49,20 @@ const TOPIC_IMAGE_POOLS = {
     'https://images.unsplash.com/photo-1586348943529-beaae6c28db9?auto=format&fit=crop&w=800&q=80', // savannah
   ],
   threats: [
-    'https://images.unsplash.com/photo-1602491453631-e2a5ad90a131?auto=format&fit=crop&w=800&q=80', // wildfire
-    'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?auto=format&fit=crop&w=800&q=80', // deforestation
-    'https://images.unsplash.com/photo-1604928141064-207cea6f571f?auto=format&fit=crop&w=800&q=80', // plastic pollution beach
-    'https://images.unsplash.com/photo-1581275233686-8f4a0e5bc7d5?auto=format&fit=crop&w=800&q=80', // open-pit mining
-    'https://images.unsplash.com/photo-1534067783941-51c9c23ecefd?auto=format&fit=crop&w=800&q=80', // drought cracked earth
-    'https://images.unsplash.com/photo-1618090584176-7132b9911130?auto=format&fit=crop&w=800&q=80', // air pollution factory
+    'https://images.unsplash.com/photo-1542601906990-b4d3fb773b09?auto=format&fit=crop&w=800&q=80', // Fire
+    'https://images.unsplash.com/photo-1602491453631-e2a5ad90a131?auto=format&fit=crop&w=800&q=80', // Smoke
+    'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?auto=format&fit=crop&w=800&q=80', // Deforestation stumps
+    'https://images.unsplash.com/photo-1621451537084-482c73073a0f?auto=format&fit=crop&w=800&q=80', // Plastic waste
+    'https://images.unsplash.com/photo-1590282260584-245813333333?auto=format&fit=crop&w=800&q=80', // Oil/Pollution
+    'https://images.unsplash.com/photo-1534067783941-51c9c23ecefd?auto=format&fit=crop&w=800&q=80', // Cracked soil
   ],
   conservation: [
-    'https://images.unsplash.com/photo-1542601906990-b4d3fb773b09?auto=format&fit=crop&w=800&q=80', // tree planting
-    'https://images.unsplash.com/photo-1559827260-dc66d52bef19?auto=format&fit=crop&w=800&q=80', // marine conservation
-    'https://images.unsplash.com/photo-1566836610477-3b53b0f4e3c5?auto=format&fit=crop&w=800&q=80', // wildlife ranger
-    'https://images.unsplash.com/photo-1518173946687-a4c8892bbd9f?auto=format&fit=crop&w=800&q=80', // forest restoration
-    'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=800&q=80', // solar energy
-    'https://images.unsplash.com/photo-1609599006353-e629aaabaf81?auto=format&fit=crop&w=800&q=80', // reforestation seedlings
+    'https://images.unsplash.com/photo-1500382017468-9049fee74a62?auto=format&fit=crop&w=800&q=80', // Protected field
+    'https://images.unsplash.com/photo-1527489377706-5bf97e608852?auto=format&fit=crop&w=800&q=80', // Jungle path
+    'https://images.unsplash.com/photo-1566836610477-3b53b0f4e3c5?auto=format&fit=crop&w=800&q=80', // Ranger
+    'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=800&q=80', // Sunbeams in forest
+    'https://images.unsplash.com/photo-1542601906990-b4d3fb773b09?auto=format&fit=crop&w=800&q=80', // Reforestation
+    'https://images.unsplash.com/photo-1559827260-dc66d52bef19?auto=format&fit=crop&w=800&q=80', // Marine conservation
   ],
   getInvolved: [
     'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=800&q=80', // volunteers
