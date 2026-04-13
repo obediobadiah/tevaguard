@@ -25,6 +25,7 @@ import UserManagement from './pages/admin/UserManagement.jsx';
 import UserDetail from './pages/admin/UserDetail.jsx';
 import CountryManagement from './pages/admin/CountryManagement.jsx';
 import Activities from './pages/Activities.jsx';
+import AIAssistant from './features/assistant/AIAssistant.jsx';
 
 // Layouts
 import DashboardLayout from './layouts/DashboardLayout.jsx';
@@ -241,6 +242,17 @@ function AppRoutes() {
           <ProtectedRoute>
             <DashboardLayout>
               <Activities />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/assistant"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <AIAssistant />
             </DashboardLayout>
           </ProtectedRoute>
         }

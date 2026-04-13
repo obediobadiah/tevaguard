@@ -47,6 +47,7 @@ from routers.report.report import router as report_router
 from routers.dashboard.dashboard import router as dashboard_router
 from routers.geography import router as geography_router
 from routers.education.education import router as education_router
+from routers.assistant.assistant import router as assistant_router
 
 # Import scheduler
 # from utils.scheduler import init_scheduler, stop_scheduler, get_scheduled_jobs
@@ -127,6 +128,7 @@ app.include_router(report_router)
 app.include_router(dashboard_router)
 app.include_router(geography_router)
 app.include_router(education_router)
+app.include_router(assistant_router)
 
 # Health check endpoint
 @app.get("/api/health")

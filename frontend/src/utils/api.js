@@ -119,4 +119,10 @@ export const educationAPI = {
   deleteStory: (id) => api.delete(`/api/education/stories/${id}`),
 };
 
+// AI Assistant APIs
+export const assistantAPI = {
+  query: (payload) => api.post('/api/assistant/query', payload),
+  getSuggestions: () => api.get('/api/assistant/suggestions'),
+};
+
 export default api;

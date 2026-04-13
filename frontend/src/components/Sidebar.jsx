@@ -11,7 +11,8 @@ import {
   MdHelpOutline,
   MdOutlineShield,
   MdPublic,
-  MdOutlineSchool
+  MdOutlineSchool,
+  MdAutoAwesome
 } from 'react-icons/md';
 
 import { useTranslation } from 'react-i18next';
@@ -27,6 +28,7 @@ const Sidebar = ({ currentPath }) => {
     { path: '/map', icon: <MdMap />, label: t('common.zones'), roles: ['admin', 'investigator', 'observer'] },
     { path: '/alerts', icon: <MdWarning />, label: t('common.alerts'), roles: ['admin', 'investigator', 'observer'] },
     { path: '/reports', icon: <MdReport />, label: t('common.reports'), roles: ['admin', 'investigator', 'observer'] },
+    { path: '/assistant', icon: <MdAutoAwesome />, label: t('assistant.nav_label', 'AI Assistant'), roles: ['admin', 'investigator', 'observer'] },
   ];
 
   const mainNav = fullNav.filter(item => item.roles.includes(role));
