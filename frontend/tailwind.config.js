@@ -48,7 +48,7 @@ module.exports = {
       },
       fontFamily: {
         sans: ['Inter', 'sans-serif'],
-        display: ['Outfit', 'sans-serif'],
+        display: ['Poppins', 'sans-serif'],
       },
       backdropBlur: {
         'glass': 'var(--glass-blur)',

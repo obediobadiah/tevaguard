@@ -251,7 +251,7 @@ const Reports = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/50 mr-4 group-hover:text-primary transition-colors flex items-center gap-2">
               <MdAccessTime className="text-lg" />
-              {t('common.time_range', 'Temporal Reach')}
+              {t('common.date_filter', 'Temporal Reach')}
             </div>
             <div className="flex flex-wrap gap-2 p-1.5 bg-slate-50 rounded-2xl border border-border/30">
               {[
@@ -276,12 +276,12 @@ const Reports = () => {
           {dateRangePreset === 'custom' && (
             <div className="flex items-center gap-3 p-2 bg-white rounded-2xl border border-primary/20 shadow-xl shadow-primary/5 animate-in fade-in zoom-in-95 duration-200">
               <div className="flex flex-col px-3">
-                <span className="text-[8px] font-black text-primary uppercase tracking-widest ml-1 mb-1 opacity-50">{t('common.start')}</span>
+                <span className="text-[8px] font-black text-primary uppercase tracking-widest ml-1 mb-1 opacity-50">{t('common.start_date')}</span>
                 <input type="date" value={customStartDate} onChange={e => setCustomStartDate(e.target.value)} className="bg-transparent border-none p-0 text-[11px] font-black uppercase focus:ring-0 cursor-pointer text-foreground" />
               </div>
               <div className="w-px h-8 bg-border/40" />
               <div className="flex flex-col px-3">
-                <span className="text-[8px] font-black text-primary uppercase tracking-widest ml-1 mb-1 opacity-50">{t('common.end')}</span>
+                <span className="text-[8px] font-black text-primary uppercase tracking-widest ml-1 mb-1 opacity-50">{t('common.end_date')}</span>
                 <input type="date" value={customEndDate} onChange={e => setCustomEndDate(e.target.value)} className="bg-transparent border-none p-0 text-[11px] font-black uppercase focus:ring-0 cursor-pointer text-foreground" />
               </div>
             </div>
