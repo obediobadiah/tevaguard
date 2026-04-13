@@ -128,7 +128,7 @@ const Dashboard = () => {
       {/* ── 1. MISSION CONTROL HEADER ────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-1.5 text-left">
-          <div className="flex items-center gap-3">
+          {/* <div className="flex items-center gap-3">
             <div className="px-2.5 py-0.5 bg-primary/10 border border-primary/20 rounded-lg flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
               <span className="text-[9px] font-black uppercase tracking-[0.2em] text-primary">{t('dashboard.status_online', 'System Live')}</span>
@@ -136,7 +136,7 @@ const Dashboard = () => {
             <span className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest leading-none">
               {new Date().toLocaleDateString(i18n.language, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             </span>
-          </div>
+          </div> */}
           <h1 className="text-3xl lg:text-4xl font-black font-display text-foreground tracking-tighter m-0 leading-tight uppercase">
             {t('dashboard.welcome', 'Hello')}, <span className="text-primary">{currentUser?.full_name?.split(' ')[0] || 'User'}</span>
           </h1>
