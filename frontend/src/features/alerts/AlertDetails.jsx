@@ -1,23 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-    MdChevronLeft,
-    MdLocationOn,
-    MdAccessTime,
-    MdInfo,
-    MdEdit,
-    MdDelete,
-    MdLocalFireDepartment,
-    MdOutlineForest,
-    MdWater,
-    MdPets,
-    MdNotificationsActive,
-    MdOutlineAnalytics,
-    MdWarning,
-    MdCheckCircle,
-    MdRefresh,
-    MdShare,
-    MdOutlineShield
+  MdChevronLeft,
+  MdLocationOn,
+  MdAccessTime,
+  MdInfo,
+  MdEdit,
+  MdDelete,
+  MdLocalFireDepartment,
+  MdOutlineForest,
+  MdWater,
+  MdPets,
+  MdNotificationsActive,
+  MdOutlineAnalytics,
+  MdWarning,
+  MdCheckCircle,
+  MdRefresh,
+  MdShare,
+  MdOutlineShield,
+  MdMap
 } from 'react-icons/md';
 import { alertAPI } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -25,146 +26,146 @@ import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from 'react-i18next';
 
 const AlertDetails = () => {
-    const { t, i18n } = useTranslation();
-    const lang = i18n.language || 'en';
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language || 'en';
 
-    const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
-        if (!val || val === 'null' || val === 'undefined') return '';
-        if (typeof val === 'string') {
-            if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
-            try {
-                const parsed = JSON.parse(val);
-                if (!parsed) return '';
-                if (typeof parsed === 'object') {
-                    const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
-                    return (translated && translated.trim && translated.trim() !== '') ? translated : '';
-                }
-                return parsed;
-            } catch (e) {
-                return val.trim() !== '' ? val : '';
-            }
+  const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+    if (!val || val === 'null' || val === 'undefined') return '';
+    if (typeof val === 'string') {
+      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
+      try {
+        const parsed = JSON.parse(val);
+        if (!parsed) return '';
+        if (typeof parsed === 'object') {
+          const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+          return (translated && translated.trim && translated.trim() !== '') ? translated : '';
         }
-        if (typeof val === 'object') {
-            const translated = val[langCode] || val['en'] || Object.values(val)[0];
-            return (translated && translated.trim && translated.trim() !== '') ? translated : '';
-        }
-        return val;
-    };
-    const { id } = useParams();
-    const navigate = useNavigate();
-    const { currentUser } = useAuth();
-    const { showToast } = useToast();
-    const [alert, setAlert] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-    const handleShare = () => {
-        const url = window.location.href;
-        navigator.clipboard.writeText(url).then(() => {
-            showToast('success', t('common.link_copied', 'Link copied to clipboard!'));
-        }).catch(() => {
-            const el = document.createElement('textarea');
-            el.value = url;
-            document.body.appendChild(el);
-            el.select();
-            document.execCommand('copy');
-            document.body.removeChild(el);
-            showToast('success', t('common.link_copied', 'Link copied to clipboard!'));
-        });
-    };
-
-    useEffect(() => {
-        const fetchAlert = async () => {
-            try {
-                setLoading(true);
-                const response = await alertAPI.getAlert(id);
-                setAlert(response.data);
-                setLoading(false);
-            } catch (error) {
-                console.error("Failed to fetch alert details", error);
-                setLoading(false);
-            }
-        };
-
-        if (id) {
-            fetchAlert();
-        }
-    }, [id]);
-
-    if (loading) {
-        return (
-            <div className="flex flex-col justify-center items-center h-[70vh] relative">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-primary/5 rounded-full blur-[100px] animate-pulse"></div>
-                <div className="relative z-10 flex flex-col items-center">
-                    <div className="w-24 h-24 relative mb-10">
-                        <div className="absolute inset-0 border-[3px] border-primary/20 rounded-full animate-ping"></div>
-                        <div className="absolute inset-0 border-t-[3px] border-primary border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                            <MdNotificationsActive className="text-3xl text-primary animate-pulse-soft" />
-                        </div>
-                    </div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground mt-4 pl-1">{t('common.loading', 'Loading...')}</p>
-                </div>
-            </div>
-        );
+        return parsed;
+      } catch (e) {
+        return val.trim() !== '' ? val : '';
+      }
     }
+    if (typeof val === 'object') {
+      const translated = val[langCode] || val['en'] || Object.values(val)[0];
+      return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+    }
+    return val;
+  };
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { currentUser } = useAuth();
+  const { showToast } = useToast();
+  const [alert, setAlert] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-    const getAlertTypeIcon = (type) => {
-        switch (type) {
-            case 'fire': return <MdLocalFireDepartment className="text-error" />;
-            case 'deforestation': return <MdOutlineForest className="text-warning" />;
-            case 'pollution': return <MdWater className="text-info" />;
-            case 'poaching': return <MdPets className="text-secondary" />;
-            default: return <MdWarning className="text-warning" />;
-        }
+  const handleShare = () => {
+    const url = window.location.href;
+    navigator.clipboard.writeText(url).then(() => {
+      showToast('success', t('common.link_copied', 'Link copied to clipboard!'));
+    }).catch(() => {
+      const el = document.createElement('textarea');
+      el.value = url;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast('success', t('common.link_copied', 'Link copied to clipboard!'));
+    });
+  };
+
+  useEffect(() => {
+    const fetchAlert = async () => {
+      try {
+        setLoading(true);
+        const response = await alertAPI.getAlert(id);
+        setAlert(response.data);
+        setLoading(false);
+      } catch (error) {
+        console.error("Failed to fetch alert details", error);
+        setLoading(false);
+      }
     };
 
-    const getStatusBadge = (status) => {
-        switch (status) {
-            case 'active':
-                return <span className="px-4 py-1.5 bg-error/10 text-error text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-error/10"><MdNotificationsActive className="text-lg" /> {t('dashboard_sub.alert_status.active', 'High Priority')}</span>;
-            case 'investigating':
-                return <span className="px-4 py-1.5 bg-warning/10 text-warning text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-warning/10"><MdInfo className="text-lg" /> {t('dashboard_sub.alert_status.investigating', 'Checking')}</span>;
-            case 'verified':
-                return <span className="px-4 py-1.5 bg-info/10 text-info text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-info/10"><MdCheckCircle className="text-lg" /> {t('dashboard_sub.alert_status.confirmed', 'Verified')}</span>;
-            case 'resolved':
-                return <span className="px-4 py-1.5 bg-success/10 text-success text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-success/10"><MdCheckCircle className="text-lg" /> {t('dashboard_sub.alert_status.resolved', 'Resolved')}</span>;
-            default:
-                return <span className="px-4 py-1.5 bg-muted text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] rounded-full">{status}</span>;
-        }
-    };
+    if (id) {
+      fetchAlert();
+    }
+  }, [id]);
 
-    const handleStatusChange = async (newStatus) => {
-        try {
-            await alertAPI.updateAlertStatus(id, { status: newStatus });
-            setAlert(prev => ({ ...prev, status: newStatus }));
-        } catch (error) {
-            console.error("Failed to update status", error);
-            showToast("Failed to update status. Please try again.", "error");
-        }
-    };
+  if (loading) {
+    return (
+      <div className="flex flex-col justify-center items-center h-[70vh] relative">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-primary/5 rounded-full blur-[100px] animate-pulse"></div>
+        <div className="relative z-10 flex flex-col items-center">
+          <div className="w-24 h-24 relative mb-10">
+            <div className="absolute inset-0 border-[3px] border-primary/20 rounded-full animate-ping"></div>
+            <div className="absolute inset-0 border-t-[3px] border-primary border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <MdNotificationsActive className="text-3xl text-primary animate-pulse-soft" />
+            </div>
+          </div>
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground mt-4 pl-1">{t('common.loading', 'Loading...')}</p>
+        </div>
+      </div>
+    );
+  }
 
-    const getSeverityColor = (severity, type) => {
-        const typeColorMap = {
-            fire: { high: 'bg-red-600', medium: 'bg-red-400', low: 'bg-red-200' },
-            deforestation: { high: 'bg-emerald-700', medium: 'bg-emerald-500', low: 'bg-emerald-300' },
-            pollution: { high: 'bg-cyan-700', medium: 'bg-cyan-500', low: 'bg-cyan-300' },
-            fishing: { high: 'bg-blue-700', medium: 'bg-blue-500', low: 'bg-blue-300' },
-            inland_fishing_risk: { high: 'bg-sky-700', medium: 'bg-sky-500', low: 'bg-sky-300' },
-            mining: { high: 'bg-amber-700', medium: 'bg-amber-500', low: 'bg-amber-300' },
-        };
-        const colorSet = typeColorMap[type] || { high: 'bg-slate-600', medium: 'bg-slate-400', low: 'bg-slate-300' };
-        return colorSet[severity] || 'bg-muted';
-    };
+  const getAlertTypeIcon = (type) => {
+    switch (type) {
+      case 'fire': return <MdLocalFireDepartment className="text-error" />;
+      case 'deforestation': return <MdOutlineForest className="text-warning" />;
+      case 'pollution': return <MdWater className="text-info" />;
+      case 'poaching': return <MdPets className="text-secondary" />;
+      default: return <MdWarning className="text-warning" />;
+    }
+  };
 
-    const handleVisibilityChange = async (newVisibility) => {
-        try {
-            await alertAPI.updateAlert(id, { visibility: newVisibility });
-            setAlert(prev => ({ ...prev, visibility: newVisibility }));
-        } catch (error) {
-            console.error("Failed to update visibility", error);
-            showToast("Failed to update privacy settings.", "error");
-        }
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case 'active':
+        return <span className="px-4 py-1.5 bg-error/10 text-error text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-error/10"><MdNotificationsActive className="text-lg" /> {t('dashboard_sub.alert_status.active', 'High Priority')}</span>;
+      case 'investigating':
+        return <span className="px-4 py-1.5 bg-warning/10 text-warning text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-warning/10"><MdInfo className="text-lg" /> {t('dashboard_sub.alert_status.investigating', 'Checking')}</span>;
+      case 'verified':
+        return <span className="px-4 py-1.5 bg-info/10 text-info text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-info/10"><MdCheckCircle className="text-lg" /> {t('dashboard_sub.alert_status.confirmed', 'Verified')}</span>;
+      case 'resolved':
+        return <span className="px-4 py-1.5 bg-success/10 text-success text-[10px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-2 border border-success/10"><MdCheckCircle className="text-lg" /> {t('dashboard_sub.alert_status.resolved', 'Resolved')}</span>;
+      default:
+        return <span className="px-4 py-1.5 bg-muted text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] rounded-full">{status}</span>;
+    }
+  };
+
+  const handleStatusChange = async (newStatus) => {
+    try {
+      await alertAPI.updateAlertStatus(id, { status: newStatus });
+      setAlert(prev => ({ ...prev, status: newStatus }));
+    } catch (error) {
+      console.error("Failed to update status", error);
+      showToast("Failed to update status. Please try again.", "error");
+    }
+  };
+
+  const getSeverityColor = (severity, type) => {
+    const typeColorMap = {
+      fire: { high: 'bg-red-600', medium: 'bg-red-400', low: 'bg-red-200' },
+      deforestation: { high: 'bg-emerald-700', medium: 'bg-emerald-500', low: 'bg-emerald-300' },
+      pollution: { high: 'bg-cyan-700', medium: 'bg-cyan-500', low: 'bg-cyan-300' },
+      fishing: { high: 'bg-blue-700', medium: 'bg-blue-500', low: 'bg-blue-300' },
+      inland_fishing_risk: { high: 'bg-sky-700', medium: 'bg-sky-500', low: 'bg-sky-300' },
+      mining: { high: 'bg-amber-700', medium: 'bg-amber-500', low: 'bg-amber-300' },
     };
+    const colorSet = typeColorMap[type] || { high: 'bg-slate-600', medium: 'bg-slate-400', low: 'bg-slate-300' };
+    return colorSet[severity] || 'bg-muted';
+  };
+
+  const handleVisibilityChange = async (newVisibility) => {
+    try {
+      await alertAPI.updateAlert(id, { visibility: newVisibility });
+      setAlert(prev => ({ ...prev, visibility: newVisibility }));
+    } catch (error) {
+      console.error("Failed to update visibility", error);
+      showToast("Failed to update privacy settings.", "error");
+    }
+  };
 
   return (
     <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8 animate-visible">
@@ -180,7 +181,7 @@ const AlertDetails = () => {
           <div className="space-y-0.5">
             <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-0">{t('alerts_page.title', 'Overview')}</p>
             <h1 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">
-              {t('alerts_page.alert', 'Alert')} <span className="text-primary">{t(`alerts_page.types.${alert.type}`, alert.type)}</span> <span className="text-muted-foreground/40 ml-1">#TS{alert.id.toString().padStart(4, '0')}</span>
+              {t('alerts_page.alert', 'Alert')} <span className="text-primary">{t(`alerts_page.types.${alert.type}`, alert.type)}</span> <span className="text-muted-foreground/40 ml-1">#TA{alert.id.toString().padStart(4, '0')}</span>
             </h1>
           </div>
         </div>
@@ -311,20 +312,27 @@ const AlertDetails = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="p-3 bg-slate-50/50 rounded-xl border border-border/10">
-                    <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1">LAT</p>
+                    <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1">{t('common.latitude')}</p>
                     <p className="text-[10px] font-mono font-black m-0">{(alert.latitude || alert.location?.lat || 0).toFixed(4)}</p>
                   </div>
                   <div className="p-3 bg-slate-50/50 rounded-xl border border-border/10">
-                    <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1">LNG</p>
+                    <p className="text-[7px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1">{t('common.longitude')}</p>
                     <p className="text-[10px] font-mono font-black m-0">{(alert.longitude || alert.location?.lng || 0).toFixed(4)}</p>
                   </div>
                 </div>
               </div>
-              <div className="md:col-span-7 bg-slate-50/50 min-h-[140px] rounded-2xl border border-border/10 flex flex-col items-center justify-center text-muted-foreground/20 gap-2 text-center relative overflow-hidden group">
-                <div className="absolute inset-0 bg-nature-gradient opacity-[0.03] group-hover:opacity-[0.07] transition-opacity"></div>
-                <MdLocationOn className="text-3xl text-primary/20 group-hover:scale-110 transition-transform" />
-                <p className="text-[8px] font-black uppercase tracking-[0.2em] text-foreground/30 relative z-10">{t('map_page.map_style', 'Satellite Uplink Active')}</p>
-              </div>
+              <button
+                onClick={() => navigate(`/map?alert_id=${alert.id}`)}
+                className="md:col-span-7 w-full bg-slate-50 hover:bg-slate-100 cursor-pointer min-h-[140px] rounded-2xl border border-border/10 flex flex-col items-center justify-center text-primary/60 gap-3 text-center relative overflow-hidden group transition-all"
+              >
+                <div className="absolute inset-0 bg-nature-gradient opacity-[0.03] group-hover:opacity-[0.08] transition-opacity"></div>
+                <div className="flex flex-col items-center justify-center relative z-10 gap-2">
+                  <div className="w-12 h-12 rounded-full bg-white shadow-sm border border-border/20 flex items-center justify-center group-hover:scale-110 group-hover:shadow-md group-hover:border-primary/20 transition-all">
+                    <MdMap className="text-2xl text-primary/80 group-hover:text-primary" />
+                  </div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/60 group-hover:text-primary transition-colors">{t('dashboard.actions.view_map', 'View on Map')}</p>
+                </div>
+              </button>
             </div>
           </div>
         </div>

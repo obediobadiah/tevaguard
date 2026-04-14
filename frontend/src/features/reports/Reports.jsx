@@ -88,32 +88,63 @@ const Reports = () => {
   useEffect(() => { fetchReports(); }, [userCountry?.id, filterCountryId, t, i18n.language]);
 
   const filteredReports = reports.filter(report => {
-    const title = getTranslated(report.title).toLowerCase();
-    const type = (report.type || '').toLowerCase();
-    const matchesSearch = searchTerm === '' || title.includes(searchTerm.toLowerCase()) || type.includes(searchTerm.toLowerCase());
-    const matchesType = filterType === 'all' || report.type === filterType;
-    const matchesStatus = filterStatus === 'all' || report.status === filterStatus;
-    const matchesVisibility = !isObserver || report.visibility !== 'private';
+    // 1. Resolve translated fields safely
+    const title = (getTranslated(report.title) || '').toLowerCase();
+    const type = (report.report_type || report.type || '').toLowerCase();
+    const vis = (report.visibility || '').toLowerCase();
+    const stat = (report.status || '').toLowerCase();
+
+    // 2. Check search term
+    const matchesSearch = searchTerm === '' || 
+      title.includes(searchTerm.toLowerCase()) || 
+      type.includes(searchTerm.toLowerCase());
+
+    // 3. Category filters
+    const matchesType = filterType === 'all' || type === filterType.toLowerCase();
+    const matchesStatus = filterStatus === 'all' || stat === filterStatus.toLowerCase();
+    
+    // 4. Visibility logic
+    // Admins see all. Others see based on basic visibility or specific mine/org/public filter
+    const matchesVisibility = !isObserver || vis !== 'private';
+    
     let matchesVisibilityFilter = true;
-    if (filterVisibility === 'mine') matchesVisibilityFilter = report.created_by_id == currentUser?.id;
-    else if (filterVisibility === 'public') matchesVisibilityFilter = report.visibility === 'public';
-    else if (filterVisibility === 'organization') matchesVisibilityFilter = report.visibility === 'organization';
-    const matchesUserFilter = !filterUserId || report.created_by_id == filterUserId;
+    if (filterVisibility === 'mine') {
+      matchesVisibilityFilter = String(report.created_by_id) === String(currentUser?.id);
+    } else if (filterVisibility === 'public') {
+      matchesVisibilityFilter = vis === 'public';
+    } else if (filterVisibility === 'organization') {
+      matchesVisibilityFilter = vis === 'organization';
+    }
+
+    // 5. User & Date filters
+    const matchesUserFilter = !filterUserId || String(report.created_by_id) === String(filterUserId);
+    
     let matchesDateTime = true;
     if (dateRangePreset !== 'all') {
       const reportDateObj = new Date(report.created_at);
       const now = new Date();
-      if (dateRangePreset === 'today') matchesDateTime = reportDateObj.toDateString() === now.toDateString();
-      else if (dateRangePreset === '24h') matchesDateTime = (now - reportDateObj) <= 24 * 60 * 60 * 1000;
-      else if (dateRangePreset === '7d') matchesDateTime = (now - reportDateObj) <= 7 * 24 * 60 * 60 * 1000;
-      else if (dateRangePreset === 'month') matchesDateTime = reportDateObj.getMonth() === now.getMonth() && reportDateObj.getFullYear() === now.getFullYear();
-      else if (dateRangePreset === 'year') matchesDateTime = reportDateObj.getFullYear() === now.getFullYear();
-      else if (dateRangePreset === 'custom') {
+      if (dateRangePreset === 'today') {
+        matchesDateTime = reportDateObj.toDateString() === now.toDateString();
+      } else if (dateRangePreset === '24h') {
+        matchesDateTime = (now - reportDateObj) <= 24 * 60 * 60 * 1000;
+      } else if (dateRangePreset === '7d') {
+        matchesDateTime = (now - reportDateObj) <= 7 * 24 * 60 * 60 * 1000;
+      } else if (dateRangePreset === 'month') {
+        matchesDateTime = reportDateObj.getMonth() === now.getMonth() && reportDateObj.getFullYear() === now.getFullYear();
+      } else if (dateRangePreset === 'year') {
+        matchesDateTime = reportDateObj.getFullYear() === now.getFullYear();
+      } else if (dateRangePreset === 'custom') {
         if (customStartDate) matchesDateTime = matchesDateTime && reportDateObj >= new Date(customStartDate);
-        if (customEndDate) { const endDay = new Date(customEndDate); endDay.setHours(23, 59, 59, 999); matchesDateTime = matchesDateTime && reportDateObj <= endDay; }
+        if (customEndDate) {
+          const endDay = new Date(customEndDate);
+          endDay.setHours(23, 59, 59, 999);
+          matchesDateTime = matchesDateTime && reportDateObj <= endDay;
+        }
       }
     }
-    return matchesSearch && matchesType && matchesStatus && matchesVisibility && matchesVisibilityFilter && matchesUserFilter && matchesDateTime;
+
+    return matchesSearch && matchesType && matchesStatus && matchesVisibility && 
+           matchesVisibilityFilter && matchesUserFilter && matchesDateTime;
   });
 
   useEffect(() => { setCurrentPage(1); }, [searchTerm, filterType, filterStatus, filterVisibility, filterUserId, dateRangePreset, customStartDate, customEndDate]);

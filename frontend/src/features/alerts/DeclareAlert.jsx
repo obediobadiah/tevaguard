@@ -24,15 +24,33 @@ import {
     MdExplore,
     MdOutlineVerifiedUser,
     MdCloudUpload,
-    MdOutlineShield
+    MdOutlineShield,
+    MdMap,
+    MdEditLocationAlt
 } from 'react-icons/md';
+import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { alertAPI } from '../../utils/api';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
+
+// Fix for default marker icon in Leaflet + Repack
+import icon from 'leaflet/dist/images/marker-icon.png';
+import iconShadow from 'leaflet/dist/images/marker-shadow.png';
+let DefaultIcon = L.icon({
+    iconUrl: icon,
+    shadowUrl: iconShadow,
+    iconSize: [25, 41],
+    iconAnchor: [12, 41]
+});
+L.Marker.prototype.options.icon = DefaultIcon;
 
 const DeclareAlert = () => {
     const { t, i18n } = useTranslation();
     const { showToast } = useToast();
+    const { currentUser } = useAuth();
     const navigate = useNavigate();
     const { id } = useParams();
     const isEdit = !!id;
@@ -40,6 +58,7 @@ const DeclareAlert = () => {
     const [loading, setLoading] = useState(false);
     const [pageLoading, setPageLoading] = useState(isEdit);
     const [success, setSuccess] = useState(false);
+    const [locationMode, setLocationMode] = useState('map'); // 'map', 'manual'
 
     const [formData, setFormData] = useState({
         type: 'fire',
@@ -54,6 +73,7 @@ const DeclareAlert = () => {
 
     const [errors, setErrors] = useState({});
 
+    // --- HELPER FUNCTIONS ---
     const getTranslated = (val, langCode = i18n.language?.split('-')[0] || 'en') => {
         if (!val) return '';
         if (typeof val === 'object') return val[langCode] || val['en'] || Object.values(val)[0];
@@ -63,6 +83,29 @@ const DeclareAlert = () => {
         } catch { return val; }
     };
 
+    const updateCoords = (lat, lng) => {
+        setFormData(prev => ({
+            ...prev,
+            location: {
+                ...prev.location,
+                lat: parseFloat(lat.toFixed(6)),
+                lng: parseFloat(lng.toFixed(6))
+            }
+        }));
+    };
+
+    const MapClickHandler = () => {
+        useMapEvents({
+            click(e) {
+                if (locationMode === 'map') {
+                    updateCoords(e.latlng.lat, e.latlng.lng);
+                }
+            },
+        });
+        return null;
+    };
+
+    // --- EFFECTS ---
     useEffect(() => {
         if (isEdit) {
             const fetchAlert = async () => {
@@ -90,6 +133,21 @@ const DeclareAlert = () => {
         }
     }, [id, isEdit, t]);
 
+    // Territory Snapping: Center map on user's home country if new alert
+    useEffect(() => {
+        if (!isEdit && currentUser?.country_lat && currentUser?.country_lng) {
+            setFormData(prev => ({
+                ...prev,
+                location: {
+                    ...prev.location,
+                    lat: currentUser.country_lat,
+                    lng: currentUser.country_lng
+                }
+            }));
+        }
+    }, [currentUser, isEdit]);
+
+    // --- HANDLERS ---
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         if (name.startsWith('location.')) {
@@ -145,7 +203,8 @@ const DeclareAlert = () => {
             setTimeout(() => navigate('/alerts'), 2500);
         } catch (error) {
             console.error("Submit error:", error);
-            showToast(t('common.error_saving'), 'error');
+            const detail = error.response?.data?.detail;
+            showToast(detail || t('common.error_saving'), 'error');
         } finally {
             setLoading(false);
         }
@@ -280,7 +339,8 @@ const DeclareAlert = () => {
                             </div>
                         </div>
 
-                        <div className="space-y-5">
+                        <div className="space-y-6">
+                            {/* Area Name Input */}
                             <div className="space-y-1.5">
                                 <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('alerts_page.area_name')}</label>
                                 <div className="relative">
@@ -297,28 +357,79 @@ const DeclareAlert = () => {
                                 {errors['location.name'] && <p className="text-[8px] font-black uppercase text-red-500 ml-1 tracking-widest flex items-center gap-1.5 animate-pulse"><MdWarning /> {errors['location.name']}</p>}
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                <div className="space-y-1.5">
-                                    <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">LATITUDE</label>
-                                    <input
-                                        type="number"
-                                        step="0.000001"
-                                        name="location.lat"
-                                        value={formData.location.lat}
-                                        onChange={handleInputChange}
-                                        className="w-full bg-slate-50 border border-border/20 rounded-lg py-2 px-3 text-[11px] font-mono font-black"
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">LONGITUDE</label>
-                                    <input
-                                        type="number"
-                                        step="0.000001"
-                                        name="location.lng"
-                                        value={formData.location.lng}
-                                        onChange={handleInputChange}
-                                        className="w-full bg-slate-50 border border-border/20 rounded-lg py-2 px-3 text-[11px] font-mono font-black"
-                                    />
+                            {/* Location Mode Selector */}
+                            <div className="grid grid-cols-2 gap-3 p-1 bg-slate-100 rounded-2xl border border-slate-200">
+                                {[
+                                    { id: 'map', icon: <MdMap />, label: t('alerts.declare.mode_map', 'Map Picker') },
+                                    { id: 'manual', icon: <MdEditLocationAlt />, label: t('alerts.declare.mode_manual', 'Manual Grid') }
+                                ].map(mode => (
+                                    <button
+                                        key={mode.id}
+                                        type="button"
+                                        onClick={() => setLocationMode(mode.id)}
+                                        className={`flex flex-col items-center justify-center gap-1 py-3 rounded-xl transition-all ${locationMode === mode.id ? 'bg-white shadow-md text-primary' : 'text-muted-foreground hover:bg-white/50'}`}
+                                    >
+                                        <span className="text-lg">{mode.icon}</span>
+                                        <span className="text-[7px] font-black uppercase tracking-widest">{mode.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Dynamic Content based on Mode */}
+                            <div className="space-y-4">
+                                {(locationMode === 'map') && (
+                                    <div className="space-y-2">
+                                        <div className="h-64 rounded-2xl overflow-hidden border border-border/20 shadow-inner relative z-0">
+                                            <MapContainer
+                                                center={[formData.location.lat, formData.location.lng]}
+                                                zoom={13}
+                                                style={{ height: '100%', width: '100%' }}
+                                                className="tactical-map"
+                                            >
+                                                <TileLayer
+                                                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                                                />
+                                                <MapClickHandler />
+                                                <Marker position={[formData.location.lat, formData.location.lng]} />
+                                            </MapContainer>
+                                            <div className="absolute bottom-4 right-4 z-[1000] bg-white/90 backdrop-blur-md border border-border/20 px-3 py-1.5 rounded-lg shadow-sm">
+                                                <p className="text-[8px] font-black uppercase tracking-widest text-primary m-0 animate-pulse">
+                                                    {t('alerts.interactive_recon_active', 'Interactive Recon Active')}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <p className="text-[8px] font-medium text-muted-foreground text-center italic">
+                                            {t('alerts.map_instruction', 'Click anywhere on the map to drop the incident marker')}
+                                        </p>
+                                    </div>
+                                )}
+
+                                {/* Always show manual coords (Read-only if in Map/GPS mode, Editable if in Manual) */}
+                                <div className="grid grid-cols-2 gap-5 pt-2">
+                                    <div className="space-y-1.5">
+                                        <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('common.latitude')}</label>
+                                        <input
+                                            type="number"
+                                            step="0.000001"
+                                            name="location.lat"
+                                            value={formData.location.lat}
+                                            onChange={handleInputChange}
+                                            disabled={locationMode !== 'manual'}
+                                            className={`w-full bg-slate-50 border border-border/20 rounded-lg py-2 px-3 text-[11px] font-mono font-black ${locationMode !== 'manual' ? 'opacity-50 cursor-not-allowed' : 'focus:ring-2 focus:ring-primary/20'}`}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('common.longitude')}</label>
+                                        <input
+                                            type="number"
+                                            step="0.000001"
+                                            name="location.lng"
+                                            value={formData.location.lng}
+                                            onChange={handleInputChange}
+                                            disabled={locationMode !== 'manual'}
+                                            className={`w-full bg-slate-50 border border-border/20 rounded-lg py-2 px-3 text-[11px] font-mono font-black ${locationMode !== 'manual' ? 'opacity-50 cursor-not-allowed' : 'focus:ring-2 focus:ring-primary/20'}`}
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>

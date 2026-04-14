@@ -568,7 +568,7 @@
     "category_required": "Please select a category.",
     "story_updated": "Story updated successfully!",
     "story_created": "Story created successfully!",
-    "auto_translate_footer": "All content auto-translated via deep-translator"
+    "auto_translate_footer": "All content auto-translated"
   },
   "profile_page": {
     "title": "My Profile",
@@ -581,7 +581,7 @@
     "base_country": "Base Country",
     "current_base": "Current Base Country",
     "changes_left": "Changes Left",
-    "limit_reached": "Limit reached (3/3). Locked.",
+    "limit_reached": "Limit reached. You can only swap between previously selected countries.",
     "modifications_remaining": "modifications remaining",
     "search_country": "Search country...",
     "set_base": "Set as Base Country",

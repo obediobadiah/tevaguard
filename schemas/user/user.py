@@ -43,7 +43,10 @@ class User(UserBase):
     alert_count: Optional[int] = 0
     report_count: Optional[int] = 0
     country_mod_count: Optional[int] = 0
+    country_history_ids: Optional[str] = None
     country_name: Optional[str] = None  # Resolved from relationship
+    country_lat: Optional[float] = None # For frontend initialization
+    country_lng: Optional[float] = None # For frontend initialization
 
     @validator("topics_interested", pre=True)
     def split_topics(cls, v):

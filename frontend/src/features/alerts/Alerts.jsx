@@ -118,35 +118,65 @@ const Alerts = () => {
   }, [userCountry?.id, filterCountryId, t]);
 
   const filteredAlerts = alerts.filter(alert => {
-    const desc = getTranslated(alert.description).toLowerCase();
-    const locName = getTranslated(alert.location_name).toLowerCase();
+    const desc = (getTranslated(alert.description) || '').toLowerCase();
+    const locName = (getTranslated(alert.location_name) || '').toLowerCase();
     const region = (alert.region || '').toLowerCase();
-    const matchesSearch = searchTerm === '' || desc.includes(searchTerm.toLowerCase()) || locName.includes(searchTerm.toLowerCase()) || region.includes(searchTerm.toLowerCase());
+    const vis = (alert.visibility || '').toLowerCase();
+    const stat = (alert.status || '').toLowerCase();
+    const sevValue = (alert.severity || '').toLowerCase();
+
+    const matchesSearch = searchTerm === '' || 
+      desc.includes(searchTerm.toLowerCase()) || 
+      locName.includes(searchTerm.toLowerCase()) || 
+      region.includes(searchTerm.toLowerCase());
+    
     const matchesType = filterType === 'all' || alert.type === filterType;
-    const matchesStatus = filterStatus === 'all' || alert.status === filterStatus;
-    const matchesSeverity = filterSeverity === 'all' || alert.severity === filterSeverity;
-    const matchesArea = filterArea === 'all' || (alert.region || alert.location_name || '').toLowerCase().includes(filterArea.toLowerCase());
+    const matchesStatus = filterStatus === 'all' || stat === filterStatus.toLowerCase();
+    const matchesSeverity = filterSeverity === 'all' || sevValue === filterSeverity.toLowerCase();
+    
+    const matchesArea = filterArea === 'all' || 
+      (alert.region || alert.location_name || '').toLowerCase().includes(filterArea.toLowerCase());
+    
     let matchesDateTime = true;
     if (dateRangePreset !== 'all') {
       const alertDateObj = new Date(alert.timestamp || alert.created_at);
       const now = new Date();
-      if (dateRangePreset === 'today') matchesDateTime = alertDateObj.toDateString() === now.toDateString();
-      else if (dateRangePreset === '24h') matchesDateTime = (now - alertDateObj) <= 24 * 60 * 60 * 1000;
-      else if (dateRangePreset === '7d') matchesDateTime = (now - alertDateObj) <= 7 * 24 * 60 * 60 * 1000;
-      else if (dateRangePreset === 'month') matchesDateTime = alertDateObj.getMonth() === now.getMonth() && alertDateObj.getFullYear() === now.getFullYear();
-      else if (dateRangePreset === 'year') matchesDateTime = alertDateObj.getFullYear() === now.getFullYear();
-      else if (dateRangePreset === 'custom') {
+      if (dateRangePreset === 'today') {
+        matchesDateTime = alertDateObj.toDateString() === now.toDateString();
+      } else if (dateRangePreset === '24h') {
+        matchesDateTime = (now - alertDateObj) <= 24 * 60 * 60 * 1000;
+      } else if (dateRangePreset === '7d') {
+        matchesDateTime = (now - alertDateObj) <= 7 * 24 * 60 * 60 * 1000;
+      } else if (dateRangePreset === 'month') {
+        matchesDateTime = alertDateObj.getMonth() === now.getMonth() && alertDateObj.getFullYear() === now.getFullYear();
+      } else if (dateRangePreset === 'year') {
+        matchesDateTime = alertDateObj.getFullYear() === now.getFullYear();
+      } else if (dateRangePreset === 'custom') {
         if (customStartDate) matchesDateTime = matchesDateTime && alertDateObj >= new Date(customStartDate);
-        if (customEndDate) { const endDay = new Date(customEndDate); endDay.setHours(23, 59, 59, 999); matchesDateTime = matchesDateTime && alertDateObj <= endDay; }
+        if (customEndDate) {
+          const endDay = new Date(customEndDate);
+          endDay.setHours(23, 59, 59, 999);
+          matchesDateTime = matchesDateTime && alertDateObj <= endDay;
+        }
       }
     }
-    const matchesVisibility = !isObserver || alert.visibility !== 'private';
+
+    const matchesVisibility = !isObserver || vis !== 'private';
+    
     let matchesVisibilityFilter = true;
-    if (filterVisibility === 'mine') matchesVisibilityFilter = alert.owner_id == currentUser?.id;
-    else if (filterVisibility === 'public') matchesVisibilityFilter = alert.visibility === 'public';
-    else if (filterVisibility === 'organization') matchesVisibilityFilter = alert.visibility === 'organization';
-    const matchesUserFilter = !filterUserId || alert.owner_id == filterUserId;
-    return matchesSearch && matchesType && matchesStatus && matchesSeverity && matchesArea && matchesDateTime && matchesVisibility && matchesVisibilityFilter && matchesUserFilter;
+    if (filterVisibility === 'mine') {
+      matchesVisibilityFilter = String(alert.owner_id) === String(currentUser?.id);
+    } else if (filterVisibility === 'public') {
+      matchesVisibilityFilter = vis === 'public';
+    } else if (filterVisibility === 'organization') {
+      matchesVisibilityFilter = vis === 'organization';
+    }
+
+    const matchesUserFilter = !filterUserId || String(alert.owner_id) === String(filterUserId);
+    
+    return matchesSearch && matchesType && matchesStatus && matchesSeverity && 
+           matchesArea && matchesDateTime && matchesVisibility && 
+           matchesVisibilityFilter && matchesUserFilter;
   });
 
   useEffect(() => { setCurrentPage(1); }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, dateRangePreset, customStartDate, customEndDate, filterVisibility, filterUserId]);

@@ -22,10 +22,16 @@ async def update_my_country(
     current_user: UserModel = Depends(get_current_active_user),
 ):
     """Let a user change their base country (affects which alerts/reports they see by default)."""
-    if current_user.role != "admin" and current_user.country_mod_count >= 3:
+    history = []
+    if current_user.country_history_ids:
+        history = [int(x) for x in current_user.country_history_ids.split(",") if x]
+
+    is_historical = country_id in history
+
+    if current_user.role != "admin" and not is_historical and current_user.country_mod_count >= 3:
         raise HTTPException(
             status_code=403,
-            detail=f"Country modification limit reached (3/3). Please contact an administrator."
+            detail=f"Country modification limit reached (3/3). You can only switch back to previously selected countries."
         )
 
     from models.geography import Country
@@ -35,9 +41,12 @@ async def update_my_country(
     
     # Only increment if it's actually a different country
     if current_user.country_id != country_id:
-        if current_user.role != "admin":
+        if current_user.role != "admin" and not is_historical:
             current_user.country_mod_count += 1
         current_user.country_id = country_id
+        if not is_historical:
+            history.append(country_id)
+            current_user.country_history_ids = ",".join(str(x) for x in history)
         db.commit()
     
     db.refresh(current_user)
@@ -47,8 +56,12 @@ async def update_my_country(
 @router.get("/me", response_model=User)
 async def get_my_profile(current_user: UserModel = Depends(get_current_active_user)):
     """Return the profile of the currently logged-in user, including their country name."""
-    if current_user.country and not hasattr(current_user, '_country_name_set'):
-        setattr(current_user, 'country_name', current_user.country.name)
+    if current_user.country:
+        if not hasattr(current_user, '_country_name_set'):
+            setattr(current_user, 'country_name', current_user.country.name)
+        # Add spatial center for frontend map initialization
+        current_user.country_lat = current_user.country.latitude
+        current_user.country_lng = current_user.country.longitude
     return current_user
 
 
@@ -83,14 +96,24 @@ async def update_my_profile(
         new_country_id = update_data["country_id"]
         # Only process if different
         if current_user.country_id != new_country_id:
-            if current_user.role != "admin":
+            history = []
+            if current_user.country_history_ids:
+                history = [int(x) for x in current_user.country_history_ids.split(",") if x]
+            
+            is_historical = new_country_id in history
+
+            if current_user.role != "admin" and not is_historical:
                 if current_user.country_mod_count >= 3:
                     raise HTTPException(
                         status_code=403,
-                        detail="Country modification limit reached (3/3). Please contact an administrator."
+                        detail="Country modification limit reached (3/3). You can only switch back to previously selected countries."
                     )
                 current_user.country_mod_count += 1
+            
             current_user.country_id = new_country_id
+            if not is_historical:
+                history.append(new_country_id)
+                current_user.country_history_ids = ",".join(str(x) for x in history)
 
     # Password calibration requires verification of current credentials
     # If the user provides a current password OR is trying to change their password, we perform security verification

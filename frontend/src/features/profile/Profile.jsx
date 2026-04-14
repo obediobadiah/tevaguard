@@ -152,6 +152,8 @@ const Profile = () => {
   };
 
   const initials = currentUser.full_name?.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) || 'TU';
+  const modLimitReached = currentUser.role !== 'admin' && currentUser.country_mod_count >= 3;
+  const historyIds = currentUser.country_history_ids ? currentUser.country_history_ids.split(',').map(Number) : [];
 
   return (
     <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -421,8 +423,8 @@ const Profile = () => {
                   <MdPublic className="text-lg text-primary" /> {t('profile_page.base_country')}
                 </h3>
                 {currentUser.role !== 'admin' && (
-                  <span className={`text-[9px] font-black uppercase px-3 py-1 rounded-full ${currentUser.country_mod_count >= 3 ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'}`}>
-                    {3 - (currentUser.country_mod_count || 0)} {t('profile_page.changes_left')}
+                  <span className={`text-[9px] font-black uppercase px-3 py-1 rounded-full ${modLimitReached ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'}`}>
+                    {modLimitReached ? t('profile_page.history_mode', 'History Mode') : `${3 - (currentUser.country_mod_count || 0)} ${t('profile_page.changes_left')}`}
                   </span>
                 )}
               </div>
@@ -436,43 +438,42 @@ const Profile = () => {
                 </div>
 
                 {currentUser.role !== 'admin' && (
-                  <div className={`p-4 rounded-xl text-[10px] font-bold uppercase tracking-widest leading-relaxed border flex items-center gap-3 ${currentUser.country_mod_count >= 3
-                      ? 'bg-error/5 border-error/20 text-error'
-                      : 'bg-warning/5 border-warning/20 text-warning-dark'
+                  <div className={`p-4 rounded-xl text-[10px] font-bold uppercase tracking-widest leading-relaxed border flex items-center gap-3 ${modLimitReached
+                    ? 'bg-warning/5 border-warning/20 text-warning-dark'
+                    : 'bg-primary/5 border-primary/20 text-primary'
                     }`}>
                     <MdLock className="text-lg" />
-                    {currentUser.country_mod_count >= 3
-                      ? t('profile_page.limit_reached')
+                    {modLimitReached
+                      ? t('profile_page.limit_reached', 'Limit reached. You can only swap between previously selected countries.')
                       : `${t('common.you_have')} ${3 - (currentUser.country_mod_count || 0)} ${t('profile_page.modifications_remaining')}.`}
                   </div>
                 )}
 
-                <div className={`space-y-3 ${currentUser.role !== 'admin' && currentUser.country_mod_count >= 3 ? 'opacity-30 pointer-events-none grayscale' : ''}`}>
+                <div className={`space-y-3`}>
                   <input
                     type="text"
                     placeholder={t('profile_page.search_country')}
                     value={countrySearch}
                     onChange={e => setCountrySearch(e.target.value)}
                     className="w-full bg-slate-50 border-none rounded-xl py-3 px-4 focus:ring-4 focus:ring-primary/10 text-sm font-bold transition-all"
-                    disabled={currentUser.role !== 'admin' && currentUser.country_mod_count >= 3}
                   />
                   <select
                     value={selectedCountryId}
                     onChange={e => setSelectedCountryId(e.target.value)}
                     className="w-full bg-slate-50 border-none rounded-xl py-3 px-4 focus:ring-4 focus:ring-primary/10 text-sm font-bold appearance-none cursor-pointer transition-all"
                     size={5}
-                    disabled={currentUser.role !== 'admin' && currentUser.country_mod_count >= 3}
                   >
                     <option value="">— {t('profile_page.search_country')} —</option>
                     {countries
                       .filter(c => c.name.toLowerCase().includes(countrySearch.toLowerCase()))
+                      .filter(c => !modLimitReached || historyIds.includes(c.id))
                       .map(c => (
                         <option key={c.id} value={c.id}>{getTranslated(c.name)}</option>
                       ))}
                   </select>
                   <button
                     onClick={handleCountrySwitch}
-                    disabled={!selectedCountryId || isSwitchingCountry || (currentUser.role !== 'admin' && currentUser.country_mod_count >= 3)}
+                    disabled={!selectedCountryId || isSwitchingCountry}
                     className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary text-white text-[11px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:opacity-90 transition-all active:scale-95 disabled:opacity-40"
                   >
                     {isSwitchingCountry ? t('profile_page.switching') : <><MdCheckCircle className="text-lg" /> {t('profile_page.set_base')}</>}

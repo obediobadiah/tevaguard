@@ -182,6 +182,7 @@ const ReportForm = () => {
         try {
             const payload = {
                 ...formData,
+                area_id: formData.area_id ? parseInt(formData.area_id) : null,
                 country_id: userCountry?.id
             };
             if (isEdit) await reportAPI.updateReport(id, payload);
