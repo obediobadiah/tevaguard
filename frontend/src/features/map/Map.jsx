@@ -41,7 +41,7 @@ import Pagination from '../../components/Pagination';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 // Fix for default marker icons in Leaflet with React
 delete L.Icon.Default.prototype._getIconUrl;
@@ -116,6 +116,7 @@ function MapInvalidator() {
 const Map = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const lang = i18n.language || 'en';
 
   const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
@@ -567,6 +568,21 @@ const Map = () => {
     };
     fetchData();
   }, [userCountry?.id]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const targetAlertId = params.get('alert_id');
+    if (targetAlertId && alerts.length > 0) {
+      const found = alerts.find(a => String(a.id) === targetAlertId);
+      if (found) {
+        setSelectedAlert(found);
+        setSelectedArea(null);
+        if (mapRef.current) {
+          mapRef.current.setView([found.latitude || found.location?.lat, found.longitude || found.location?.lng], 14);
+        }
+      }
+    }
+  }, [location.search, alerts]);
 
   useEffect(() => {
     const term = searchTerm.toLowerCase();

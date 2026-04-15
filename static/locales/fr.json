@@ -564,7 +564,7 @@
     "category_required": "Veuillez sélectionner une catégorie.",
     "story_updated": "Histoire mise à jour avec succès !",
     "story_created": "Histoire créée avec succès !",
-    "auto_translate_footer": "Tout le contenu est traduit automatiquement via deep-translator"
+    "auto_translate_footer": "Tout le contenu est traduit automatiquement"
   },
   "profile_page": {
     "title": "Mon Profil",

@@ -23,18 +23,18 @@ import { useAuth } from '../../contexts/AuthContext';
 
 const CATEGORY_ICONS = {
   biodiversity: <MdOutlineForest />,
-  ecosystems:   <MdOutlinePublic />,
-  threats:      <MdWarningAmber />,
+  ecosystems: <MdOutlinePublic />,
+  threats: <MdWarningAmber />,
   conservation: <MdSecurity />,
-  getInvolved:  <MdPeopleOutline />,
+  getInvolved: <MdPeopleOutline />,
 };
 
 const CATEGORY_COLORS = {
   biodiversity: 'text-emerald-600 bg-emerald-50 border-emerald-100',
-  ecosystems:   'text-blue-600 bg-blue-50 border-blue-100',
-  threats:      'text-amber-600 bg-amber-50 border-amber-100',
+  ecosystems: 'text-blue-600 bg-blue-50 border-blue-100',
+  threats: 'text-amber-600 bg-amber-50 border-amber-100',
   conservation: 'text-violet-600 bg-violet-50 border-violet-100',
-  getInvolved:  'text-rose-600 bg-rose-50 border-rose-100',
+  getInvolved: 'text-rose-600 bg-rose-50 border-rose-100',
 };
 
 const EducationManagement = () => {
@@ -125,10 +125,10 @@ const EducationManagement = () => {
 
   const categoryLabel = {
     biodiversity: t('education.cat_nature', 'Nature'),
-    ecosystems:   t('education.cat_ecosystems', 'Ecosystems'),
-    threats:      t('education.cat_threats', 'Threats'),
+    ecosystems: t('education.cat_ecosystems', 'Ecosystems'),
+    threats: t('education.cat_threats', 'Threats'),
     conservation: t('education.cat_protection', 'Protection'),
-    getInvolved:  t('education.cat_join', 'Get Involved'),
+    getInvolved: t('education.cat_join', 'Get Involved'),
   };
 
   return (
@@ -362,7 +362,7 @@ const EducationManagement = () => {
       )}
 
       <p className="text-center text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 mt-8">
-        {filtered.length} {t('education.stories_shown', 'stories shown')} · {t('education.auto_translate_footer', 'All content auto-translated via deep-translator')}
+        {filtered.length} {t('education.stories_shown', 'stories shown')} · {t('education.auto_translate_footer', 'All content auto-translated')}
       </p>
     </div>
   );

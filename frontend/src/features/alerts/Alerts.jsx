@@ -118,35 +118,65 @@ const Alerts = () => {
   }, [userCountry?.id, filterCountryId, t]);
 
   const filteredAlerts = alerts.filter(alert => {
-    const desc = getTranslated(alert.description).toLowerCase();
-    const locName = getTranslated(alert.location_name).toLowerCase();
+    const desc = (getTranslated(alert.description) || '').toLowerCase();
+    const locName = (getTranslated(alert.location_name) || '').toLowerCase();
     const region = (alert.region || '').toLowerCase();
-    const matchesSearch = searchTerm === '' || desc.includes(searchTerm.toLowerCase()) || locName.includes(searchTerm.toLowerCase()) || region.includes(searchTerm.toLowerCase());
+    const vis = (alert.visibility || '').toLowerCase();
+    const stat = (alert.status || '').toLowerCase();
+    const sevValue = (alert.severity || '').toLowerCase();
+
+    const matchesSearch = searchTerm === '' || 
+      desc.includes(searchTerm.toLowerCase()) || 
+      locName.includes(searchTerm.toLowerCase()) || 
+      region.includes(searchTerm.toLowerCase());
+    
     const matchesType = filterType === 'all' || alert.type === filterType;
-    const matchesStatus = filterStatus === 'all' || alert.status === filterStatus;
-    const matchesSeverity = filterSeverity === 'all' || alert.severity === filterSeverity;
-    const matchesArea = filterArea === 'all' || (alert.region || alert.location_name || '').toLowerCase().includes(filterArea.toLowerCase());
+    const matchesStatus = filterStatus === 'all' || stat === filterStatus.toLowerCase();
+    const matchesSeverity = filterSeverity === 'all' || sevValue === filterSeverity.toLowerCase();
+    
+    const matchesArea = filterArea === 'all' || 
+      (alert.region || alert.location_name || '').toLowerCase().includes(filterArea.toLowerCase());
+    
     let matchesDateTime = true;
     if (dateRangePreset !== 'all') {
       const alertDateObj = new Date(alert.timestamp || alert.created_at);
       const now = new Date();
-      if (dateRangePreset === 'today') matchesDateTime = alertDateObj.toDateString() === now.toDateString();
-      else if (dateRangePreset === '24h') matchesDateTime = (now - alertDateObj) <= 24 * 60 * 60 * 1000;
-      else if (dateRangePreset === '7d') matchesDateTime = (now - alertDateObj) <= 7 * 24 * 60 * 60 * 1000;
-      else if (dateRangePreset === 'month') matchesDateTime = alertDateObj.getMonth() === now.getMonth() && alertDateObj.getFullYear() === now.getFullYear();
-      else if (dateRangePreset === 'year') matchesDateTime = alertDateObj.getFullYear() === now.getFullYear();
-      else if (dateRangePreset === 'custom') {
+      if (dateRangePreset === 'today') {
+        matchesDateTime = alertDateObj.toDateString() === now.toDateString();
+      } else if (dateRangePreset === '24h') {
+        matchesDateTime = (now - alertDateObj) <= 24 * 60 * 60 * 1000;
+      } else if (dateRangePreset === '7d') {
+        matchesDateTime = (now - alertDateObj) <= 7 * 24 * 60 * 60 * 1000;
+      } else if (dateRangePreset === 'month') {
+        matchesDateTime = alertDateObj.getMonth() === now.getMonth() && alertDateObj.getFullYear() === now.getFullYear();
+      } else if (dateRangePreset === 'year') {
+        matchesDateTime = alertDateObj.getFullYear() === now.getFullYear();
+      } else if (dateRangePreset === 'custom') {
         if (customStartDate) matchesDateTime = matchesDateTime && alertDateObj >= new Date(customStartDate);
-        if (customEndDate) { const endDay = new Date(customEndDate); endDay.setHours(23, 59, 59, 999); matchesDateTime = matchesDateTime && alertDateObj <= endDay; }
+        if (customEndDate) {
+          const endDay = new Date(customEndDate);
+          endDay.setHours(23, 59, 59, 999);
+          matchesDateTime = matchesDateTime && alertDateObj <= endDay;
+        }
       }
     }
-    const matchesVisibility = !isObserver || alert.visibility !== 'private';
+
+    const matchesVisibility = !isObserver || vis !== 'private';
+    
     let matchesVisibilityFilter = true;
-    if (filterVisibility === 'mine') matchesVisibilityFilter = alert.owner_id == currentUser?.id;
-    else if (filterVisibility === 'public') matchesVisibilityFilter = alert.visibility === 'public';
-    else if (filterVisibility === 'organization') matchesVisibilityFilter = alert.visibility === 'organization';
-    const matchesUserFilter = !filterUserId || alert.owner_id == filterUserId;
-    return matchesSearch && matchesType && matchesStatus && matchesSeverity && matchesArea && matchesDateTime && matchesVisibility && matchesVisibilityFilter && matchesUserFilter;
+    if (filterVisibility === 'mine') {
+      matchesVisibilityFilter = String(alert.owner_id) === String(currentUser?.id);
+    } else if (filterVisibility === 'public') {
+      matchesVisibilityFilter = vis === 'public';
+    } else if (filterVisibility === 'organization') {
+      matchesVisibilityFilter = vis === 'organization';
+    }
+
+    const matchesUserFilter = !filterUserId || String(alert.owner_id) === String(filterUserId);
+    
+    return matchesSearch && matchesType && matchesStatus && matchesSeverity && 
+           matchesArea && matchesDateTime && matchesVisibility && 
+           matchesVisibilityFilter && matchesUserFilter;
   });
 
   useEffect(() => { setCurrentPage(1); }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, dateRangePreset, customStartDate, customEndDate, filterVisibility, filterUserId]);
@@ -344,7 +374,7 @@ const Alerts = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/50 mr-4 group-hover:text-primary transition-colors flex items-center gap-2">
               <MdAccessTime className="text-lg" />
-              {t('common.time_range', 'Temporal Reach')}
+              {t('common.date_filter', 'Temporal Reach')}
             </div>
             <div className="flex flex-wrap gap-2 p-1.5 bg-slate-50 rounded-2xl border border-border/30">
               {[
@@ -369,12 +399,12 @@ const Alerts = () => {
           {dateRangePreset === 'custom' && (
             <div className="flex items-center gap-3 p-2 bg-white rounded-2xl border border-primary/20 shadow-xl shadow-primary/5 animate-in fade-in zoom-in-95 duration-300">
               <div className="flex flex-col px-3">
-                <span className="text-[8px] font-black text-primary uppercase tracking-widest ml-1 mb-1 opacity-50">{t('common.start')}</span>
+                <span className="text-[8px] font-black text-primary uppercase tracking-widest ml-1 mb-1 opacity-50">{t('common.start_date')}</span>
                 <input type="date" value={customStartDate} onChange={e => setCustomStartDate(e.target.value)} className="bg-transparent border-none p-0 text-[11px] font-black uppercase focus:ring-0 cursor-pointer text-foreground" />
               </div>
               <div className="w-px h-8 bg-border/40" />
               <div className="flex flex-col px-3">
-                <span className="text-[8px] font-black text-primary uppercase tracking-widest ml-1 mb-1 opacity-50">{t('common.end')}</span>
+                <span className="text-[8px] font-black text-primary uppercase tracking-widest ml-1 mb-1 opacity-50">{t('common.end_date')}</span>
                 <input type="date" value={customEndDate} onChange={e => setCustomEndDate(e.target.value)} className="bg-transparent border-none p-0 text-[11px] font-black uppercase focus:ring-0 cursor-pointer text-foreground" />
               </div>
             </div>

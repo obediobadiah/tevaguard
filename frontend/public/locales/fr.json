@@ -60,7 +60,7 @@
     "grid": "Grille",
     "list": "Liste",
     "view": "Voir",
-    "location_unknown": "Localisation Inconnue",
+    "dossier_subtitle": "Identification stratégique du dossier",
     "location": "Localisation",
     "unknown": "Inconnu",
     "public": "Public",
@@ -114,7 +114,10 @@
     "updated_success": "Mise à jour réussie",
     "created_success": "Création réussie",
     "redirecting": "Redirection en cours...",
-    "error_saving": "Erreur opérationnelle : échec de l'enregistrement"
+    "error_saving": "Erreur opérationnelle : échec de l'enregistrement",
+    "filters": "Filtres",
+    "active_session": "VERROUILLÉ",
+    "visibility_settings": "Autorisation"
   },
   "weather": {
     "partly_cloudy": "Partiellement Nuageux",
@@ -181,6 +184,7 @@
     "mining": "Minage",
     "inland_fishing": "Pêche Intérieure",
     "coastal_fishing": "Pêche Côtière",
+    "poaching": "Braconnage",
     "fire": "Incendie",
     "alert_suffix": "Alerte",
     "priority": "Priorité",
@@ -211,10 +215,15 @@
       "source_label": "Source",
       "source_placeholder": "ex: Témoin oculaire, Nouvelles locales...",
       "location_help": "Votre localisation nous aide à voir exactement où se trouve le problème.",
-      "intel_subtitle": "Paramètres des données cibles"
+      "intel_subtitle": "Paramètres des données cibles",
+      "geo_subtitle": "Synchronisation des coordonnées cibles",
+      "mode_map": "Sélecteur de carte",
+      "mode_manual": "Grille manuelle"
     },
     "new_incident": "Déclaration d'un Nouvel Incident",
-    "edit_mode": "Mise à Jour de l'Enquête"
+    "edit_mode": "Mise à Jour de l'Enquête",
+    "interactive_recon_active": "Reconnaissance Interactive Active",
+    "map_instruction": "Cliquez n'importe où sur la carte pour placer le marqueur d'incident"
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -624,7 +633,7 @@
     "category_required": "Veuillez sélectionner une catégorie.",
     "story_updated": "Histoire mise à jour avec succès !",
     "story_created": "Histoire créée avec succès !",
-    "auto_translate_footer": "Tout le contenu est traduit automatiquement via deep-translator"
+    "auto_translate_footer": "Tout le contenu est traduit automatiquement"
   },
   "profile_page": {
     "title": "Mon Profil",
@@ -637,7 +646,7 @@
     "base_country": "Pays de Base",
     "current_base": "Pays de Base Actuel",
     "changes_left": "Modifications Restantes",
-    "limit_reached": "Limite atteinte (3/3). Verrouillé.",
+    "limit_reached": "Limite atteinte (3/3). Verrouillé. Vous pouvez choisir seulement parmis les pays que vous avez choisis récemment.",
     "modifications_remaining": "modifications restantes",
     "search_country": "Rechercher un pays...",
     "set_base": "Définir comme Pays de Base",
@@ -719,7 +728,7 @@
       "secure": "Sécurisé",
       "visibility_updated": "Rapport défini comme ",
       "visibility_update_failed": "Échec de la mise à jour des paramètres de confidentialité",
-      "title_updated": "Titre du rapport mis à jour",
+      "title_updated": "Mise à jour du titre du rapport",
       "warning_message": "Ces rapports contiennent des informations sensibles. Veuillez vous assurer que vous avez le droit de partager ces données avant de le faire.",
       "back_to_reports": "Retour aux Rapports",
       "error_load": "Échec du chargement du rapport depuis l'archive",
@@ -775,7 +784,7 @@
     }
   },
   "reports_page": {
-    "title": "Rapports Nature",
+    "title": "Rapports de Nature",
     "create_new": "Nouveau Rapport",
     "search_placeholder": "Rechercher des rapports...",
     "showing_for": "Affichage des rapports pour",
@@ -784,6 +793,9 @@
     "no_reports_desc": "Aucun rapport ne correspond à vos filtres actuels. Essayez d'ajuster votre recherche ou créez le premier rapport.",
     "reload": "Réessayer",
     "error_loading": "Échec du chargement des rapports.",
+    "archived_mission": "Archive de renseignement",
+    "matching_reports": "rapports de renseignement",
+    "intelligence_type": "Type de rapport",
     "status": {
       "finished": "Terminé",
       "completed": "Terminé",

@@ -1,29 +1,29 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-    MdChevronLeft,
-    MdLocationOn,
-    MdAccessTime,
-    MdPerson,
-    MdVerified,
-    MdInfo,
-    MdEdit,
-    MdDelete,
-    MdLocalFireDepartment,
-    MdOutlineForest,
-    MdWater,
-    MdPets,
-    MdPhotoCamera,
-    MdShare,
-    MdNotificationsActive,
-    MdOutlineAnalytics,
-    MdWarning,
-    MdCheckCircle,
-    MdHourglassEmpty,
-    MdCancel,
-    MdPrint,
-    MdFileDownload,
-    MdOutlineShield
+  MdChevronLeft,
+  MdLocationOn,
+  MdAccessTime,
+  MdPerson,
+  MdVerified,
+  MdInfo,
+  MdEdit,
+  MdDelete,
+  MdLocalFireDepartment,
+  MdOutlineForest,
+  MdWater,
+  MdPets,
+  MdPhotoCamera,
+  MdShare,
+  MdNotificationsActive,
+  MdOutlineAnalytics,
+  MdWarning,
+  MdCheckCircle,
+  MdHourglassEmpty,
+  MdCancel,
+  MdPrint,
+  MdFileDownload,
+  MdOutlineShield
 } from 'react-icons/md';
 
 import { reportAPI } from '../../utils/api';
@@ -32,59 +32,68 @@ import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from 'react-i18next';
 
 const ReportDetails = () => {
-    const { t, i18n } = useTranslation();
-    const lang = i18n.language || 'en';
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language || 'en';
 
-    const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
-        if (!val || val === 'null' || val === 'undefined') return '';
-        if (typeof val === 'string') {
-            if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
-            try {
-                const parsed = JSON.parse(val);
-                if (!parsed) return '';
-                if (typeof parsed === 'object') {
-                    const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
-                    return (translated && translated.trim && translated.trim() !== '') ? translated : '';
-                }
-                return parsed;
-            } catch (e) {
-                return val.trim() !== '' ? val : '';
-            }
+  const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+    if (!val || val === 'null' || val === 'undefined') return '';
+    if (typeof val === 'string') {
+      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
+      try {
+        const parsed = JSON.parse(val);
+        if (!parsed) return '';
+        if (typeof parsed === 'object') {
+          const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+          return (translated && translated.trim && translated.trim() !== '') ? translated : '';
         }
-        if (typeof val === 'object') {
-            const translated = val[langCode] || val['en'] || Object.values(val)[0];
-            return (translated && translated.trim && translated.trim() !== '') ? translated : '';
-        }
-        return val;
-    };
-    const { id } = useParams();
-    const navigate = useNavigate();
-    const { currentUser } = useAuth();
-    const { showToast } = useToast();
-    const [report, setReport] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+        return parsed;
+      } catch (e) {
+        return val.trim() !== '' ? val : '';
+      }
+    }
+    if (typeof val === 'object') {
+      const translated = val[langCode] || val['en'] || Object.values(val)[0];
+      return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+    }
+    return val;
+  };
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { currentUser, userCountry } = useAuth();
+  const { showToast } = useToast();
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-    // Inline Edit State
-    const [isEditing, setIsEditing] = useState(false);
-    const [editTitle, setEditTitle] = useState('');
-    const [updating, setUpdating] = useState(false);
+  // Compute allowed alerts based on user scope
+  const allowedAlerts = useMemo(() => {
+    if (!report?.alerts) return [];
+    if (currentUser?.role === 'admin') return report.alerts;
+    if (!userCountry?.id) return [];
+    return report.alerts.filter(a => String(a.country_id) === String(userCountry.id));
+  }, [report?.alerts, currentUser, userCountry]);
 
-    // Ref for the printable section
-    const printRef = useRef(null);
+  // Inline Edit State
+  const [isEditing, setIsEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [updating, setUpdating] = useState(false);
 
-    const handlePrint = () => {
-        if (!report) return;
-        const printContents = printRef.current?.innerHTML;
-        const win = window.open('', '_blank', 'width=960,height=720');
-        const reportTitle = getTranslated(report.title, lang) || 'Report';
-        const generatedDate = new Date().toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
-        const authorName = report.created_by?.full_name || 'System';
-        const createdAt = new Date(report.created_at).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
-        const logoUrl = `${window.location.origin}/images/tevaguard-logo.svg`;
+  // Ref for the printable section
+  const printRef = useRef(null);
 
-        // Build alert rows HTML
-        const alertRows = (report.alerts || []).map(alert => `
+  const handlePrint = () => {
+    if (!report) return;
+    const printContents = printRef.current?.innerHTML;
+    const win = window.open('', '_blank', 'width=960,height=720');
+    const reportTitle = getTranslated(report.title, lang) || 'Report';
+    const generatedDate = new Date().toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
+    const authorName = report.created_by?.full_name || 'System';
+    const createdAt = new Date(report.created_at).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
+    const logoUrl = `${window.location.origin}/images/tevaguard-logo.svg`;
+    const englishCountryName = getTranslated(userCountry?.name, 'en') || 'Kenya';
+
+    // Build alert rows HTML
+    const alertRows = allowedAlerts.map(alert => `
             <tr>
                 <td style="font-family:monospace;color:#6b7280;">#${alert.id}</td>
                 <td><span class="badge badge-${alert.type || 'default'}">${alert.type || '?'}</span></td>
@@ -95,11 +104,13 @@ const ReportDetails = () => {
             </tr>
         `).join('');
 
-        win.document.write(`<!DOCTYPE html>
+    win.document.write(`<!DOCTYPE html>
 <html lang="${lang}">
 <head>
     <meta charset="UTF-8" />
     <title>TevaGuard — ${reportTitle}</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -273,8 +284,12 @@ const ReportDetails = () => {
         <div class="summary-box"><p>${getTranslated(report.description, lang)}</p></div>
         ` : ''}
 
-        <div class="section-title">${lang === 'fr' ? 'Alertes incluses' : 'Included Alerts'} (${(report.alerts || []).length})</div>
-        ${(report.alerts || []).length > 0 ? `
+        <div class="section-title" style="margin-top: 32px;">${lang === 'fr' ? 'Carte des incidents' : 'Incident Map'}</div>
+        <div id="print-map" style="width: 100%; height: 400px; background: #e2e8f0; border-radius: 12px; margin-bottom: 32px; border: 1px solid #cbd5e1; z-index: 1;"></div>
+
+        <div class="section-title">${lang === 'fr' ? 'Alertes incluses' : 'Included Alerts'} (${allowedAlerts.length})</div>
+        ${allowedAlerts.length > 0 ? `
+
         <table>
             <thead>
                 <tr>
@@ -297,168 +312,238 @@ const ReportDetails = () => {
         <span>${lang === 'fr' ? 'Généré le' : 'Generated'}: ${generatedDate}</span>
         <span class="footer-confidential">${lang === 'fr' ? 'Confidentiel' : 'Confidential'}</span>
     </div>
+
+    <script>
+        setTimeout(async function() {
+            var alerts = ${JSON.stringify(allowedAlerts)};
+            var mapEl = document.getElementById('print-map');
+            if (!mapEl) {
+                window.print();
+                return;
+            }
+
+            var map = L.map('print-map', { zoomControl: false });
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+
+            var bounds = [];
+            var added = 0;
+
+            try {
+                const cName = "${englishCountryName}";
+                const response = await fetch('https://nominatim.openstreetmap.org/search?country=' + encodeURIComponent(cName) + '&polygon_geojson=1&format=json');
+                const data = await response.json();
+                
+                if (data && data.length > 0) {
+                    const geojson = data[0].geojson;
+                    const layer = L.geoJSON(geojson, {
+                        style: {
+                            color: '#15803d',
+                            weight: 2,
+                            opacity: 0.8,
+                            fillOpacity: 0.05,
+                            fillColor: '#15803d'
+                        }
+                    }).addTo(map);
+                    
+                    const layBounds = layer.getBounds();
+                    bounds.push([layBounds.getSouthWest().lat, layBounds.getSouthWest().lng]);
+                    bounds.push([layBounds.getNorthEast().lat, layBounds.getNorthEast().lng]);
+                    added++;
+                }
+            } catch (e) {
+                console.error("Failed to load country polygon", e);
+            }
+            
+            alerts.forEach(function(a) {
+                if (a.latitude && a.longitude) {
+                    var color = a.severity === 'high' || a.severity === 'critical' ? '#dc2626' : (a.severity === 'medium' ? '#d97706' : '#2563eb');
+                    L.circleMarker([a.latitude, a.longitude], {
+                        radius: 7,
+                        fillColor: color,
+                        color: '#ffffff',
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 0.9
+                    }).addTo(map);
+                    bounds.push([a.latitude, a.longitude]);
+                    added++;
+                }
+            });
+
+            if (added > 0) {
+                map.fitBounds(bounds, { padding: [30, 30] });
+            } else {
+                map.setView([0, 0], 2);
+            }
+            
+            setTimeout(function() {
+                window.print();
+            }, 1000);
+        }, 100);
+    </script>
 </body>
 </html>`);
-        win.document.close();
-        win.focus();
-        setTimeout(() => { win.print(); }, 600);
-    };
+    win.document.close();
+    win.focus();
+  };
 
-    const handleShare = () => {
-        const url = window.location.href;
-        navigator.clipboard.writeText(url).then(() => {
-            showToast('success', t('common.link_copied', 'Link copied to clipboard!'));
-        }).catch(() => {
-            const el = document.createElement('textarea');
-            el.value = url;
-            document.body.appendChild(el);
-            el.select();
-            document.execCommand('copy');
-            document.body.removeChild(el);
-            showToast('success', t('common.link_copied', 'Link copied to clipboard!'));
+  const handleShare = () => {
+    const url = window.location.href;
+    navigator.clipboard.writeText(url).then(() => {
+      showToast('success', t('common.link_copied', 'Link copied to clipboard!'));
+    }).catch(() => {
+      const el = document.createElement('textarea');
+      el.value = url;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast('success', t('common.link_copied', 'Link copied to clipboard!'));
+    });
+  };
+
+  useEffect(() => {
+    const fetchReport = async () => {
+      setLoading(true);
+      try {
+        const response = await reportAPI.getReport(id);
+        const reportData = response.data;
+
+        // Map to UI-friendly structure
+        setReport({
+          id: reportData.id,
+          type: reportData.report_type,
+          title: reportData.title,
+          description: reportData.description,
+          status: reportData.status,
+          created_at: reportData.created_at,
+          file_format: reportData.file_format,
+          parameters: reportData.parameters || {},
+          file_path: reportData.file_path,
+          visibility: reportData.visibility || 'public',
+          owner_id: reportData.created_by_id, // For ownership check
+          created_by: reportData.created_by,
+          alerts: reportData.alerts || []
         });
+        setEditTitle(getTranslated(reportData.title, lang));
+        setError(null);
+      } catch (err) {
+        console.error('Error fetching report details:', err);
+        setError(t('reports.details.error_load', 'Failed to load report from the archive'));
+      } finally {
+        setLoading(false);
+      }
     };
 
-    useEffect(() => {
-        const fetchReport = async () => {
-            setLoading(true);
-            try {
-                const response = await reportAPI.getReport(id);
-                const reportData = response.data;
+    if (id) {
+      fetchReport();
+    }
+  }, [id]);
 
-                // Map to UI-friendly structure
-                setReport({
-                    id: reportData.id,
-                    type: reportData.report_type,
-                    title: reportData.title,
-                    description: reportData.description,
-                    status: reportData.status,
-                    created_at: reportData.created_at,
-                    file_format: reportData.file_format,
-                    parameters: reportData.parameters || {},
-                    file_path: reportData.file_path,
-                    visibility: reportData.visibility || 'public',
-                    owner_id: reportData.created_by_id, // For ownership check
-                    created_by: reportData.created_by,
-                    alerts: reportData.alerts || []
-                });
-                setEditTitle(getTranslated(reportData.title, lang));
-                setError(null);
-            } catch (err) {
-                console.error('Error fetching report details:', err);
-                setError(t('reports.details.error_load', 'Failed to load report from the archive'));
-            } finally {
-                setLoading(false);
-            }
-        };
+  if (error) {
+    return (
+      <div className="flex flex-col justify-center items-center h-[70vh]">
+        <MdWarning className="text-5xl text-error mb-4" />
+        <h3 className="text-xl font-black uppercase text-foreground">{t('common.error', 'Error')}</h3>
+        <p className="text-muted-foreground mt-2">{error}</p>
+        <button
+          onClick={() => navigate('/reports')}
+          className="mt-8 btn-premium py-3 px-8 rounded-xl text-[10px] font-black uppercase tracking-widest"
+        >
+          {t('reports.details.back_to_reports', 'Back to Reports')}
+        </button>
+      </div>
+    );
+  }
 
-        if (id) {
-            fetchReport();
-        }
-    }, [id]);
-
-    if (error) {
-        return (
-            <div className="flex flex-col justify-center items-center h-[70vh]">
-                <MdWarning className="text-5xl text-error mb-4" />
-                <h3 className="text-xl font-black uppercase text-foreground">{t('common.error', 'Error')}</h3>
-                <p className="text-muted-foreground mt-2">{error}</p>
-                <button
-                    onClick={() => navigate('/reports')}
-                    className="mt-8 btn-premium py-3 px-8 rounded-xl text-[10px] font-black uppercase tracking-widest"
-                >
-                    {t('reports.details.back_to_reports', 'Back to Reports')}
-                </button>
+  if (loading) {
+    return (
+      <div className="flex flex-col justify-center items-center h-[70vh] relative">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-primary/5 rounded-full blur-[100px] animate-pulse"></div>
+        <div className="relative z-10 flex flex-col items-center">
+          <div className="w-24 h-24 relative mb-10">
+            <div className="absolute inset-0 border-[3px] border-primary/20 rounded-full animate-ping"></div>
+            <div className="absolute inset-0 border-t-[3px] border-primary border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <MdOutlineAnalytics className="text-3xl text-primary animate-pulse-soft" />
             </div>
+          </div>
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground mt-4 pl-1">{t('common.loading', 'Loading...')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const getReportTypeIcon = (type) => {
+    switch (type) {
+      case 'fire': return <MdLocalFireDepartment className="text-error" />;
+      case 'deforestation': return <MdOutlineForest className="text-warning" />;
+      case 'pollution': return <MdWater className="text-info" />;
+      case 'poaching': return <MdPets className="text-secondary" />;
+      default: return <MdInfo />;
+    }
+  };
+
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case 'completed':
+      case 'verified':
+        return (
+          <div className="px-4 py-2 bg-success/5 text-success rounded-full border border-success/10 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
+            <MdCheckCircle className="text-lg" /> {t('reports_page.status.finished', 'Completed')}
+          </div>
+        );
+      case 'processing':
+      case 'pending':
+        return (
+          <div className="px-4 py-2 bg-warning/5 text-warning rounded-full border border-warning/10 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
+            <MdHourglassEmpty className="text-lg" /> {t('reports_page.status.preparing', 'Processing')}
+          </div>
+        );
+      case 'failed':
+      case 'rejected':
+        return (
+          <div className="px-4 py-2 bg-error/5 text-error rounded-full border border-error/10 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
+            <MdCancel className="text-lg" /> {t('reports_page.status.failed', 'Failed')}
+          </div>
+        );
+      default:
+        return (
+          <div className="px-4 py-2 bg-muted/5 text-muted-foreground rounded-full border border-muted/10 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
+            <MdInfo className="text-lg" /> {t(`reports_page.status.${status}`, status)}
+          </div>
         );
     }
+  };
 
-    if (loading) {
-        return (
-            <div className="flex flex-col justify-center items-center h-[70vh] relative">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-primary/5 rounded-full blur-[100px] animate-pulse"></div>
-                <div className="relative z-10 flex flex-col items-center">
-                    <div className="w-24 h-24 relative mb-10">
-                        <div className="absolute inset-0 border-[3px] border-primary/20 rounded-full animate-ping"></div>
-                        <div className="absolute inset-0 border-t-[3px] border-primary border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                            <MdOutlineAnalytics className="text-3xl text-primary animate-pulse-soft" />
-                        </div>
-                    </div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground mt-4 pl-1">{t('common.loading', 'Loading...')}</p>
-                </div>
-            </div>
-        );
+  const handleVisibilityChange = async (newVisibility) => {
+    try {
+      await reportAPI.updateReport(id, { visibility: newVisibility });
+      setReport(prev => ({ ...prev, visibility: newVisibility }));
+      showToast(t('reports.details.visibility_updated', 'Report set as ') + newVisibility, "success");
+    } catch (error) {
+      console.error("Failed to update visibility", error);
+      showToast(t('reports.details.visibility_update_failed', 'Failed to update privacy settings'), "error");
     }
+  };
 
-    const getReportTypeIcon = (type) => {
-        switch (type) {
-            case 'fire': return <MdLocalFireDepartment className="text-error" />;
-            case 'deforestation': return <MdOutlineForest className="text-warning" />;
-            case 'pollution': return <MdWater className="text-info" />;
-            case 'poaching': return <MdPets className="text-secondary" />;
-            default: return <MdInfo />;
-        }
-    };
-
-    const getStatusBadge = (status) => {
-        switch (status) {
-            case 'completed':
-            case 'verified':
-                return (
-                    <div className="px-4 py-2 bg-success/5 text-success rounded-full border border-success/10 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
-                        <MdCheckCircle className="text-lg" /> {t('reports_page.status.finished', 'Completed')}
-                    </div>
-                );
-            case 'processing':
-            case 'pending':
-                return (
-                    <div className="px-4 py-2 bg-warning/5 text-warning rounded-full border border-warning/10 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
-                        <MdHourglassEmpty className="text-lg" /> {t('reports_page.status.preparing', 'Processing')}
-                    </div>
-                );
-            case 'failed':
-            case 'rejected':
-                return (
-                    <div className="px-4 py-2 bg-error/5 text-error rounded-full border border-error/10 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
-                        <MdCancel className="text-lg" /> {t('reports_page.status.failed', 'Failed')}
-                    </div>
-                );
-            default:
-                return (
-                    <div className="px-4 py-2 bg-muted/5 text-muted-foreground rounded-full border border-muted/10 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
-                        <MdInfo className="text-lg" /> {t(`reports_page.status.${status}`, status)}
-                    </div>
-                );
-        }
-    };
-
-    const handleVisibilityChange = async (newVisibility) => {
-        try {
-            await reportAPI.updateReport(id, { visibility: newVisibility });
-            setReport(prev => ({ ...prev, visibility: newVisibility }));
-            showToast(t('reports.details.visibility_updated', 'Report set as ') + newVisibility, "success");
-        } catch (error) {
-            console.error("Failed to update visibility", error);
-            showToast(t('reports.details.visibility_update_failed', 'Failed to update privacy settings'), "error");
-        }
-    };
-
-    const handleUpdateTitle = async () => {
-        if (!editTitle.trim()) return;
-        setUpdating(true);
-        try {
-            await reportAPI.updateReport(id, { title: editTitle });
-            setReport(prev => ({ ...prev, title: editTitle }));
-            setIsEditing(false);
-            showToast(t('reports.details.title_updated', 'Report title updated'), "success");
-        } catch (error) {
-            console.error("Failed to update title", error);
-            showToast(t('reports.form.error_submit', 'Failed to update report'), "error");
-        } finally {
-            setUpdating(false);
-        }
-    };
+  const handleUpdateTitle = async () => {
+    if (!editTitle.trim()) return;
+    setUpdating(true);
+    try {
+      await reportAPI.updateReport(id, { title: editTitle });
+      setReport(prev => ({ ...prev, title: editTitle }));
+      setIsEditing(false);
+      showToast(t('reports.details.title_updated', 'Report title updated'), "success");
+    } catch (error) {
+      console.error("Failed to update title", error);
+      showToast(t('reports.form.error_submit', 'Failed to update report'), "error");
+    } finally {
+      setUpdating(false);
+    }
+  };
 
   return (
     <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8 animate-visible">
@@ -474,7 +559,7 @@ const ReportDetails = () => {
           <div>
             <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-0">{t('reports.details.title', 'Intelligence Dossier')}</p>
             <h1 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight leading-none">
-              {t('reports.details.report_prefix', 'Report')} <span className="text-primary">{t('reports.details.report_suffix', 'Summary')}</span> <span className="text-muted-foreground/40 ml-1">#TS{report.id.toString().padStart(4, '0')}</span>
+              {t('reports.details.report_prefix', 'Report')} <span className="text-primary">{t('reports.details.report_suffix', 'Summary')}</span> <span className="text-muted-foreground/40 ml-1">#TR{report.id.toString().padStart(4, '0')}</span>
             </h1>
           </div>
         </div>
@@ -491,7 +576,7 @@ const ReportDetails = () => {
               <span className="ml-2 hidden lg:inline">{t('reports.details.download_report', 'Download')}</span>
             </a>
           )}
-          {(currentUser?.role === 'admin' || report.created_by_id === currentUser?.id) && (
+          {(currentUser?.role === 'admin' || report.created_by?.id === currentUser?.id) && (
             <button
               onClick={() => navigate(`/reports/edit/${report.id}`)}
               className="w-9 h-9 bg-white rounded-xl text-muted-foreground shadow-md border border-border/30 flex items-center justify-center hover:text-primary transition-all active:scale-95"
@@ -574,13 +659,13 @@ const ReportDetails = () => {
               <h3 className="text-[10px] font-black text-foreground uppercase tracking-[0.2em] flex items-center gap-2">
                 <span className="w-1 h-4 bg-primary rounded-full"></span>
                 {t('reports.details.included_alerts', 'Telemetry Stream')}
-                <span className="text-primary/40">({report.alerts?.length || 0})</span>
+                <span className="text-primary/40">({allowedAlerts.length})</span>
               </h3>
             </div>
 
-            {report.alerts && report.alerts.length > 0 ? (
+            {allowedAlerts.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[400px] overflow-y-auto pr-1 no-scrollbar">
-                {report.alerts.map(alert => (
+                {allowedAlerts.map(alert => (
                   <div key={alert.id} className="p-3 bg-slate-50/50 rounded-xl border border-border/10 hover:border-primary/20 transition-all group">
                     <div className="flex justify-between items-center gap-3">
                       <div className="flex items-center gap-3 min-w-0">
@@ -653,7 +738,7 @@ const ReportDetails = () => {
               </div>
 
               {/* Visibility Classification Selector */}
-              {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && report.created_by_id === currentUser?.id)) && (
+              {(currentUser?.role === 'admin' || (currentUser?.role === 'investigator' && report.created_by?.id === currentUser?.id)) && (
                 <div className="pt-2">
                   <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-lg border border-border/10">
                     <MdOutlineShield className="text-primary/40 text-lg" />

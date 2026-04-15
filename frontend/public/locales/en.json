@@ -61,6 +61,7 @@
     "grid": "Grid",
     "list": "List",
     "view": "View",
+    "dossier_subtitle": "Strategic dossier identification",
     "location_unknown": "Location Unknown",
     "location": "Location",
     "unknown": "Unknown",
@@ -114,7 +115,10 @@
     "updated_success": "Success: Record Updated",
     "created_success": "Success: Record Created",
     "redirecting": "Synchronizing data...",
-    "error_saving": "Operational error: Failed to save"
+    "error_saving": "Operational error: Failed to save",
+    "filters": "Filters",
+    "active_session": "LOCKED",
+    "visibility_settings": "Clearance"
   },
   "weather": {
     "partly_cloudy": "Partly Cloudy",
@@ -181,6 +185,7 @@
     "mining": "Mining",
     "inland_fishing": "Inland Fishing",
     "coastal_fishing": "Coastal Fishing",
+    "poaching": "Poaching",
     "fire": "Fire",
     "alert_suffix": "Alert",
     "priority": "Priority",
@@ -211,10 +216,15 @@
       "source_label": "Source",
       "source_placeholder": "e.g. Eyewitness, Local news...",
       "location_help": "Your location helps us see exactly where the problem is.",
-      "intel_subtitle": "Paramètres des données cibles"
+      "intel_subtitle": "Target data parameters",
+      "geo_subtitle": "Target coordinate sync",
+      "mode_map": "Map Picker",
+      "mode_manual": "Manual Grid"
     },
     "new_incident": "New Incident Declaration",
-    "edit_mode": "Inquiry Update"
+    "edit_mode": "Inquiry Update",
+    "interactive_recon_active": "Interactive Recon Active",
+    "map_instruction": "Click anywhere on map to drop incident marker"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -621,7 +631,7 @@
     "category_required": "Please select a category.",
     "story_updated": "Story updated successfully!",
     "story_created": "Story created successfully!",
-    "auto_translate_footer": "All content auto-translated via deep-translator"
+    "auto_translate_footer": "All content auto-translated"
   },
   "profile_page": {
     "title": "My Profile",
@@ -634,7 +644,7 @@
     "base_country": "Base Country",
     "current_base": "Current Base Country",
     "changes_left": "Changes Left",
-    "limit_reached": "Limit reached (3/3). Locked.",
+    "limit_reached": "Limit reached (3/3). Limit reached. You can only swap between previously selected countries.",
     "modifications_remaining": "modifications remaining",
     "search_country": "Search country...",
     "set_base": "Set as Base Country",
@@ -734,10 +744,10 @@
       "report_title": "Report Title",
       "title_placeholder": "Enter a title for this report...",
       "report_type_template": "Report Type / Template",
-      "monthly_updates": "Monthly Updates",
-      "area_info": "Area Info",
-      "trends": "Trends",
-      "nature_health": "Nature Health",
+      "monthly_updates": "Monthly Summary",
+      "area_info": "Area Analysis",
+      "trends": "Alert Trends",
+      "nature_health": "Ecosystem Health",
       "output_format": "Output Format",
       "pdf": "PDF Document",
       "csv": "CSV Data",
@@ -762,6 +772,7 @@
       "print_report": "Print Report",
       "print_title": "Report",
       "print_error": "Could not find report content to print",
+      "dossier_subtitle": "Strategic dossier identification",
       "location": "Location",
       "reported_by": "Reported by",
       "date": "Date",
@@ -781,6 +792,9 @@
     "no_reports_desc": "No reports match your current filters. Try adjusting your search or create the first report.",
     "reload": "Retry",
     "error_loading": "Failed to load reports.",
+    "archived_mission": "Intelligence Archive",
+    "matching_reports": "intelligence reports",
+    "intelligence_type": "Report Type",
     "status": {
       "finished": "Completed",
       "completed": "Completed",

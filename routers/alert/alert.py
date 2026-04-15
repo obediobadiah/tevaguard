@@ -227,6 +227,55 @@ async def create_alert(
     # Create DB model
     db_alert = AlertModel(**alert_data, owner_id=current_user.id)
 
+    # --- Intelligent Theater Scoping & Enforcement ---
+    try:
+        from models.geography import Country
+        from geoalchemy2 import functions as geo_func
+        from geoalchemy2.types import Geography
+        from sqlalchemy import cast
+        
+        # 1. Detect which theater the coordinates fall into
+        # We must cast Geometry to Geography for ST_DWithin to use meters correctly in 4326
+        alert_point = f"POINT({db_alert.longitude} {db_alert.latitude})"
+        detected_country = db.query(Country).filter(
+            Country.is_active == True,
+            geo_func.ST_DWithin(
+                cast(Country.geom, Geography),
+                geo_func.ST_GeographyFromText(alert_point),
+                Country.radius_km * 1000 
+            )
+        ).first()
+
+        # 2. Enforcement Logic
+        is_admin = current_user.role == "admin"
+        
+        if not is_admin:
+            if not detected_country or detected_country.id != current_user.country_id:
+                user_country_name = "your home theater"
+                if current_user.country_id:
+                    user_c = db.query(Country).filter(Country.id == current_user.country_id).first()
+                    if user_c:
+                        name_dict = user_c.name if isinstance(user_c.name, dict) else json.loads(user_c.name)
+                        user_country_name = name_dict.get('en', 'your country')
+
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"The coordinates entered ({db_alert.latitude}, {db_alert.longitude}) do not fall within {user_country_name}. You are only authorized to declare alerts in your assigned territory."
+                )
+            
+            db_alert.country_id = current_user.country_id
+        else:
+            db_alert.country_id = detected_country.id if detected_country else None
+
+    except HTTPException as he:
+        # Re-raise HTTP exceptions (like the 400 validation error)
+        raise he
+    except Exception as e:
+        # Catch unexpected spatial/database errors for debugging
+        import traceback
+        print(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Theater scoping error: {str(e)}")
+
     db.add(db_alert)
     db.commit()
     db.refresh(db_alert)
@@ -343,13 +392,13 @@ async def delete_alert(
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user),
 ):
-    # Only admins can delete alerts
-    if current_user.role != "admin":
-        raise HTTPException(status_code=403, detail="Not authorized to delete alerts")
-
     db_alert = db.query(AlertModel).filter(AlertModel.id == alert_id).first()
     if db_alert is None:
         raise HTTPException(status_code=404, detail="Alert not found")
+
+    # Only admins or the owner of the alert can delete
+    if current_user.role != "admin" and db_alert.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to delete this alert")
 
     db.delete(db_alert)
     db.commit()

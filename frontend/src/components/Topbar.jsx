@@ -53,6 +53,35 @@ const Topbar = ({ onLogout }) => {
     return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
   };
 
+
+  const translateDescription = (description) => {
+    if (!description) return '';
+    const lang = i18n.language || 'en';
+
+    // If it's already a JSON string, parse and return the appropriate language
+    if (typeof description === 'string' && description.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(description);
+        if (typeof parsed === 'object') {
+          return parsed[lang] || parsed['en'] || Object.values(parsed)[0] || description;
+        }
+      } catch (e) {
+        // If parsing fails, return original
+        return description;
+      }
+    }
+
+    // If it's an object, return the appropriate language
+    if (typeof description === 'object') {
+      return description[lang] || description['en'] || Object.values(description)[0] || '';
+    }
+
+    // For plain strings, return as-is
+    return description;
+  };
+
+
+
   useEffect(() => {
     const fetchActivities = async () => {
       try {
@@ -189,7 +218,7 @@ const Topbar = ({ onLogout }) => {
                   <div key={act.id} className="p-3 mb-1 border-b border-border/30 last:border-0 hover:bg-slate-50 rounded-xl transition-colors text-left flex flex-col gap-1.5">
                     <div className="flex items-center gap-2">
                       <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${act.type === 'alert' ? 'bg-error' : 'bg-primary'}`}></div>
-                      <p className="text-[10px] font-black text-foreground uppercase truncate m-0">{act.description}</p>
+                      <p className="text-[10px] font-black text-foreground uppercase truncate m-0">{translateDescription(act.description)}</p>
                     </div>
                     <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest m-0 flex items-center gap-1.5 pl-3.5 opacity-80"><MdAccessTime /> {new Date(act.timestamp).toLocaleString()}</p>
                   </div>

@@ -213,16 +213,6 @@ async def generate_report(
     db.refresh(new_report)
 
     # Link selected alerts to the report
-    if report_request.alert_ids:
-        # Fetch the selected alerts
-        selected_alerts = db.query(AlertModel).filter(
-            AlertModel.id.in_(report_request.alert_ids)
-        ).all()
-        
-        # We trust the alert IDs provided by the frontend as it already applies scoping
-        new_report.alerts.extend(selected_alerts)
-        db.commit()
-
     return {
         "status": "processing",
         "report_id": new_report.id,
@@ -257,31 +247,27 @@ async def list_reports(
     # ────────────────────────────────────────────────────────────────────
 
     # 1. RBAC Visibility Layer
-    if current_user.role == "observer":
-        query = query.filter(ReportModel.visibility == "public")
-    elif current_user.role != "admin":
-        from sqlalchemy import or_
-
-        org_clause = (
-            and_(
-                ReportModel.visibility == "organization",
-                ReportModel.created_by_id.in_(
-                    db.query(UserModel.id).filter(
-                        UserModel.organization.isnot(None),
-                        UserModel.organization != "",
-                        func.lower(UserModel.organization)
-                        == func.lower(current_user.organization),
-                    )
-                ),
-            )
-            if current_user.organization
-            else False
+    is_admin = current_user.role == "admin"
+    
+    if current_user.organization:
+        org_member_ids = db.query(UserModel.id).filter(
+            UserModel.organization.isnot(None),
+            UserModel.organization != "",
+            func.lower(UserModel.organization)
+            == func.lower(current_user.organization),
         )
+    else:
+        org_member_ids = db.query(UserModel.id).filter(False)  # empty set
 
+    if not is_admin:
+        from sqlalchemy import or_, and_
         query = query.filter(
             or_(
                 ReportModel.visibility == "public",
-                org_clause,
+                and_(
+                    ReportModel.visibility == "organization",
+                    ReportModel.created_by_id.in_(org_member_ids),
+                ),
                 ReportModel.created_by_id == current_user.id,
             )
         )

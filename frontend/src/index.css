@@ -114,7 +114,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Poppins', sans-serif;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -282,7 +282,7 @@ h6 {
 
 /* Typography Utilities */
 .font-display {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Poppins', sans-serif;
 }
 
 /* Animation Utilities */
