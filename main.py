@@ -95,7 +95,9 @@ app = FastAPI(
 origins = [
     "http://localhost",
     "http://localhost:3000",
+    "http://localhost:3001",
     "http://127.0.0.1:3000",
+    "http://127.0.0.1:3001",
     "http://0.0.0.0:3000",
     "http://localhost:8000",
     "http://localhost:8080",
@@ -103,7 +105,6 @@ origins = [
     "http://0.0.0.0:8080",
     "https://tevaguard.org"
 ]
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
