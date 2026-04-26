@@ -119,16 +119,4 @@ export const educationAPI = {
   deleteStory: (id) => api.delete(`/api/education/stories/${id}`),
 };
 
-<<<<<<< Updated upstream
-=======
-// AI Assistant APIs
-export const assistantAPI = {
-  query: (payload) => api.post('/api/assistant/query', payload),
-  getSuggestions: () => api.get('/api/assistant/suggestions'),
-  getHistory: () => api.get('/api/assistant/history'),
-  getConversation: (id) => api.get(`/api/assistant/history/${id}`),
-  deleteConversation: (id) => api.delete(`/api/assistant/history/${id}`),
-};
-
->>>>>>> Stashed changes
 export default api;
