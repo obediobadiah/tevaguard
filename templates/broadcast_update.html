@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,12 +13,14 @@
       padding: 0;
       -webkit-font-smoothing: antialiased;
     }
+
     .wrapper {
       width: 100%;
       table-layout: fixed;
       background-color: #f8fafc;
       padding-bottom: 40px;
     }
+
     .container {
       max-width: 600px;
       margin: 40px auto;
@@ -27,27 +30,31 @@
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
       border: 1px solid #e2e8f0;
     }
+
     .header {
       background-color: #0f172a;
       padding: 40px 20px;
       text-align: center;
     }
+
     .logo-container {
       width: 70px;
       height: 70px;
       background-color: #ffffff;
       border-radius: 20px;
       margin: 0 auto 15px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: inline-block;
+      vertical-align: middle;
       padding: 10px;
       box-shadow: 0 10px 15px -3px rgba(82, 133, 64, 0.2);
     }
+
     .logo-img {
       width: 45px;
       height: 45px;
+      margin-top: 12px;
     }
+
     .brand-name {
       margin: 0;
       font-size: 22px;
@@ -56,10 +63,12 @@
       text-transform: uppercase;
       color: #ffffff;
     }
+
     .brand-accent {
       color: #528540;
       font-style: italic;
     }
+
     .status-badge {
       display: inline-block;
       padding: 6px 16px;
@@ -72,10 +81,12 @@
       letter-spacing: 0.1em;
       margin-top: 10px;
     }
+
     .content {
       padding: 40px;
       color: #1e293b;
     }
+
     .content h2 {
       margin-top: 0;
       font-size: 22px;
@@ -83,16 +94,19 @@
       letter-spacing: -0.025em;
       color: #0f172a;
     }
+
     .content p {
       font-size: 15px;
       line-height: 1.6;
       color: #475569;
       white-space: pre-wrap;
     }
+
     .btn-container {
       text-align: center;
       margin-top: 40px;
     }
+
     .btn {
       display: inline-block;
       padding: 16px 32px;
@@ -106,6 +120,7 @@
       letter-spacing: 0.05em;
       box-shadow: 0 10px 15px -3px rgba(82, 133, 64, 0.3);
     }
+
     .footer {
       padding: 30px;
       text-align: center;
@@ -115,6 +130,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="wrapper">
     <div class="container">
@@ -125,22 +141,25 @@
         <h1 class="brand-name">TEVA<span class="brand-accent">GUARD</span></h1>
         <div class="status-badge">System Update</div>
       </div>
-      
+
       <div class="content">
         <h2>{{subject}}</h2>
         <p>Hello {{to_name}},</p>
         <p>{{message}}</p>
-        
+
         <div class="btn-container">
           <a href="{{frontend_url}}" class="btn">View Dashboard</a>
         </div>
       </div>
-      
+
       <div class="footer">
         <div style="margin-bottom: 15px; font-weight: bold; font-size: 12px;">
-          <a href="https://x.com/tevaguard?s=21" style="color: #4b5563; text-decoration: none; margin: 0 10px;">Twitter</a> | 
-          <a href="https://www.linkedin.com/company/tevaguard/" style="color: #4b5563; text-decoration: none; margin: 0 10px;">LinkedIn</a> | 
-          <a href="https://web.facebook.com/profile.php?id=61573353960815" style="color: #4b5563; text-decoration: none; margin: 0 10px;">Facebook</a>
+          <a href="https://x.com/tevaguard?s=21"
+            style="color: #4b5563; text-decoration: none; margin: 0 10px;">Twitter</a> |
+          <a href="https://www.linkedin.com/company/tevaguard/"
+            style="color: #4b5563; text-decoration: none; margin: 0 10px;">LinkedIn</a> |
+          <a href="https://web.facebook.com/profile.php?id=61573353960815"
+            style="color: #4b5563; text-decoration: none; margin: 0 10px;">Facebook</a>
         </div>
         &copy; 2026 TevaGuard. Protecting our nature.<br>
         This is an automated platform broadcast.
@@ -148,4 +167,5 @@
     </div>
   </div>
 </body>
+
 </html>
