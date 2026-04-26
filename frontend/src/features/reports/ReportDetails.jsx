@@ -93,7 +93,7 @@ const ReportDetails = () => {
     const authorName = report.created_by?.full_name || 'System';
     const createdAt = new Date(report.created_at).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
     const logoUrl = `${window.location.origin}/images/tevaguard-logo.svg`;
-    const englishCountryName = getTranslated(userCountry?.name, 'en') || 'Kenya';
+    const englishCountryName = getTranslated(userCountry?.name, 'en');
 
     // Build alert rows HTML
     const alertRows = allowedAlerts.map(alert => `
