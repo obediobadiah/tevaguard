@@ -1,39 +1,57 @@
 import os
-import redis
-from contextlib import contextmanager
+import time
 import logging
+from redis import Redis
 
 logger = logging.getLogger(__name__)
 
-# Use the same Redis URL as the rest of the app
+# Configure Redis for locking
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+redis_client = None
 
 try:
-    redis_client = redis.from_url(REDIS_URL)
+    redis_client = Redis.from_url(REDIS_URL, decode_responses=True)
+    redis_client.ping()
 except Exception as e:
-    logger.error(f"Failed to connect to Redis for locking: {e}")
+    logger.warning(f"Locks: Redis unavailable for distributed locking ({e}). Falling back to unsecured execution.")
     redis_client = None
 
-@contextmanager
-def task_lock(lock_name, expire=3600):
+def acquire_lock(lock_name, expire_seconds=3600):
     """
-    Simple Redis-based distributed lock.
-    Returns True if lock was acquired, False otherwise.
+    Acquire a distributed lock via Redis to prevent concurrent task execution.
+    Returns True if lock acquired, False otherwise.
     """
-    if redis_client is None:
-        # If Redis is unavailable, we allow the task to run (fail-safe)
-        yield True
-        return
+    if not redis_client:
+        return True # Fallback for local dev without Redis
+        
+    lock_key = f"lock:{lock_name}"
+    # SET with NX (Set if Not eXists) and EX (EXpire)
+    if redis_client.set(lock_key, "locked", ex=expire_seconds, nx=True):
+        return True
+    return False
 
-    # Try to set the lock key if it doesn't exist
-    # nx=True: Only set if it doesn't exist
-    # ex=expire: Set expiration so it doesn't stay locked forever if process crashes
-    lock_id = f"lock:{lock_name}"
-    acquired = redis_client.set(lock_id, "locked", nx=True, ex=expire)
-    
-    try:
-        yield acquired
-    finally:
-        # Only release if we were the ones who acquired it
-        if acquired:
-            redis_client.delete(lock_id)
+def release_lock(lock_name):
+    """Release a distributed lock."""
+    if not redis_client:
+        return
+    lock_key = f"lock:{lock_name}"
+    redis_client.delete(lock_key)
+
+class TaskLock:
+    """Context manager for distributed locking."""
+    def __init__(self, name, expire=3600):
+        self.name = name
+        self.expire = expire
+        self.acquired = False
+
+    def __enter__(self):
+        self.acquired = acquire_lock(self.name, self.expire)
+        return self.acquired
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if self.acquired:
+            release_lock(self.name)
+
+def task_lock(name, expire=3600):
+    """Helper for context manager usage."""
+    return TaskLock(name, expire)

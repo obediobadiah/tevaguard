@@ -49,8 +49,7 @@ from routers.dashboard.dashboard import router as dashboard_router
 from routers.geography import router as geography_router
 from routers.education.education import router as education_router
 
-# Import scheduler
-from utils.scheduler import init_scheduler, stop_scheduler, get_scheduled_jobs
+# Import routers
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -78,14 +77,11 @@ async def lifespan(app: FastAPI):
             logger.warning("Redis unavailable (%s) - falling back to in-memory cache", e)
             FastAPICache.init(InMemoryBackend(), prefix="tevaguard-cache")
 
-    # Start Internal Scheduler (Fallback/Local mode)
-    init_scheduler()
     
     yield
     
     # Shutdown
     logger.info("TEVAGUARD API Shutting down...")
-    stop_scheduler()
 
 # Initialize FastAPI app with lifespan
 app = FastAPI(
@@ -155,41 +151,6 @@ async def api_root():
         "documentation": "/docs"
     }
 
-# ==============================================================================
-# SCHEDULER MONITORING ENDPOINTS
-# ==============================================================================
-
-@app.get("/api/scheduler/jobs")
-async def get_jobs():
-    """Get list of currently scheduled background tasks."""
-    jobs = get_scheduled_jobs()
-    return {
-        "status": "active",
-        "total_jobs": len(jobs),
-        "jobs": jobs,
-        "monitoring": {
-            "deforestation": "GFW Alerts (every 6h)",
-            "fires": "NASA FIRMS (every 4h)",
-            "inland_fishing": "Sentinel-1/2 (every 8h)",
-            "mining": "Sentinel-2 (every 12h)",
-        }
-    }
-
-@app.get("/api/scheduler/status")
-async def scheduler_status():
-    """Get scheduler health status."""
-    try:
-        jobs = get_scheduled_jobs()
-        return {
-            "status": "healthy",
-            "active_jobs": len(jobs),
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-        }
-    except Exception as e:
-        return {
-            "status": "error",
-            "message": str(e),
-        }
 
 # Serve the React app and other static files
 @app.get("/{full_path:path}")
