@@ -124,7 +124,8 @@ def broadcast_alert_notification(db, alert_source: Any):
             "location": loc,
             "description": desc,
             "timestamp": ts,
-            "view_link": f"{config['frontend_url']}/alerts"
+            "view_link": f"{config['frontend_url']}/alerts",
+            "frontend_url": config["frontend_url"]
         }
         
         html_content = render_local_template("alert_broadcast.html", params)

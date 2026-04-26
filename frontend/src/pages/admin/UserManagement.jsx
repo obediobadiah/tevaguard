@@ -11,7 +11,8 @@ import {
   MdRefresh,
   MdShield,
   MdSearch,
-  MdWarning
+  MdWarning,
+  MdNotificationsActive
 } from 'react-icons/md';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from 'react-i18next';
@@ -146,14 +147,24 @@ const UserManagement = () => {
           </div>
         </div>
 
-        <button
-          onClick={() => fetchUsers(true)}
-          disabled={refreshing}
-          className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-white border border-border/50 shadow-sm hover:shadow-md transition-all active:scale-95 group disabled:opacity-50"
-        >
-          <MdRefresh className={`text-lg transition-transform duration-700 ${refreshing ? 'animate-spin text-primary' : 'group-hover:rotate-180'}`} />
-          <span className="text-[10px] font-black uppercase tracking-widest">{t('common.refresh', 'Refresh')}</span>
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={() => navigate('/admin/broadcast')}
+            className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-slate-900 text-white shadow-lg hover:bg-slate-800 transition-all active:scale-95 group"
+          >
+            <MdNotificationsActive className="text-lg group-hover:animate-bounce" />
+            <span className="text-[10px] font-black uppercase tracking-widest">{t('admin.users.broadcast_btn', 'Broadcast News')}</span>
+          </button>
+          
+          <button
+            onClick={() => fetchUsers(true)}
+            disabled={refreshing}
+            className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-white border border-border/50 shadow-sm hover:shadow-md transition-all active:scale-95 group disabled:opacity-50"
+          >
+            <MdRefresh className={`text-lg transition-transform duration-700 ${refreshing ? 'animate-spin text-primary' : 'group-hover:rotate-180'}`} />
+            <span className="text-[10px] font-black uppercase tracking-widest">{t('common.refresh', 'Refresh')}</span>
+          </button>
+        </div>
       </div>
 
       {/* Statistics Quick-View */}
@@ -246,6 +257,7 @@ const UserManagement = () => {
               <tr className="bg-muted/50 border-b border-border/30">
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">{t('admin.users.table_name', 'Name')}</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">{t('admin.users.table_organization', 'Organization')}</th>
+                <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">{t('admin.users.table_email', 'Email')}</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">{t('admin.users.table_country', 'Country')}</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">{t('admin.users.table_role', 'Role')}</th>
                 <th className="px-6 py-5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">{t('admin.users.table_status', 'Status')}</th>
@@ -278,6 +290,9 @@ const UserManagement = () => {
                         "{user.reason || t('admin.users.no_context', "No context provided")}"
                       </div>
                     </div>
+                  </td>
+                  <td className="px-6 py-6 font-medium">
+                    <div className="text-[11px] font-bold text-muted-foreground truncate max-w-[150px] lowercase">{user.email}</div>
                   </td>
                   <td className="px-6 py-6 transition-all">
                     <div className="flex items-center gap-1.5">
@@ -353,7 +368,7 @@ const UserManagement = () => {
               ))}
               {filteredUsers.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="px-6 py-20 text-center">
+                  <td colSpan="8" className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center gap-4 text-muted-foreground/30">
                       <MdShield className="text-6xl" />
                       <p className="text-xs font-black uppercase tracking-[0.4em]">{t('admin.users.no_users', 'No users found')}</p>

@@ -83,8 +83,11 @@ const ReportDetails = () => {
 
   const handlePrint = () => {
     if (!report) return;
-    const printContents = printRef.current?.innerHTML;
-    const win = window.open('', '_blank', 'width=960,height=720');
+    const win = window.open('', '_blank', 'width=800,height=900');
+    if (!win) {
+      showToast("Popup blocked! Please allow popups to print reports.", "error");
+      return;
+    }
     const reportTitle = getTranslated(report.title, lang) || 'Report';
     const generatedDate = new Date().toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
     const authorName = report.created_by?.full_name || 'System';
@@ -108,13 +111,16 @@ const ReportDetails = () => {
     <html lang="${lang}">
     <head>
         <meta charset="UTF-8" />
-        <title>TevaGuard — ${reportTitle}</title>
+        <title>TevaGuard - ${reportTitle}</title>
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
         <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin=""></script>
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
             * { box-sizing: border-box; margin: 0; padding: 0; }
-            body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #0f172a; background: #fff; font-size: 13px; }
+            body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #0f172a; background: #e2e8f0; font-size: 13px; }
+
+            .print-container { max-width: 800px; margin: 0 auto; background: #fff; box-shadow: 0 10px 25px rgba(0,0,0,0.1); min-height: 100vh; position: relative; padding-bottom: 80px; }
 
             /* ── Header ──────────────────────────────────────── */
             .print-header {
@@ -200,7 +206,7 @@ const ReportDetails = () => {
                 font-weight: 600;
                 letter-spacing: 0.1em;
                 text-transform: uppercase;
-                position: fixed;
+                position: absolute;
                 bottom: 0;
                 left: 0;
                 width: 100%;
@@ -212,15 +218,21 @@ const ReportDetails = () => {
             }
 
             @media print {
-                body { font-size: 11px; }
+                body { background: white; margin: 0; padding: 0; }
+                .print-container { box-shadow: none; max-width: 100%; padding-bottom: 0; margin: 0; }
                 * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
                 .print-header { background: linear-gradient(135deg, #0b4d2e, #15803d) !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
                 .meta-strip { background: #f8fafc !important; }
-                .section-title { color: #15803d !important; border-bottom-color: #dcfce7 !important; }
-                .summary-box { background: #f8fafc !important; }
+                .section-title { color: #15803d !important; border-bottom-color: #dcfce7 !important; page-break-after: avoid; break-after: avoid; }
+                .summary-box { background: #f8fafc !important; page-break-inside: avoid; break-inside: avoid; }
+                h2 { page-break-after: avoid; break-after: avoid; }
+                #print-map { page-break-inside: avoid; break-inside: avoid; display: block; -webkit-print-color-adjust: exact; }
+                table { page-break-inside: auto; break-inside: auto; width: 100%; }
+                thead { display: table-header-group; }
                 thead tr { background: #0b4d2e !important; color: white !important; }
+                tr { page-break-inside: avoid; page-break-after: auto; break-inside: avoid; break-after: auto; }
                 tbody tr:nth-child(even) { background: #f8fafc !important; }
-                .print-footer { background: #0b4d2e !important; color: rgba(255,255,255,0.9) !important; position: fixed !important; bottom: 0 !important; }
+                .print-footer { background: #0b4d2e !important; color: rgba(255,255,255,0.9) !important; position: static !important; margin-top: 20px; page-break-inside: avoid; }
                 .badge, .status-badge { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
                 .badge-fire { background: #fef2f2 !important; color: #dc2626 !important; }
                 .badge-deforestation { background: #ecfdf5 !important; color: #047857 !important; }
@@ -232,11 +244,12 @@ const ReportDetails = () => {
                 .status-resolved { background: #f0fdf4 !important; color: #16a34a !important; }
                 .status-investigating { background: #fffbeb !important; color: #d97706 !important; }
                 .status-confirmed, .status-verified { background: #eff6ff !important; color: #2563eb !important; }
-                @page { margin: 0; size: A4; }
+                @page { margin: 1cm; size: A4; }
             }
         </style>
     </head>
     <body>
+      <div class="print-container">
         <!-- Header -->
         <div class="print-header">
             <div class="header-left">
@@ -312,75 +325,110 @@ const ReportDetails = () => {
             <span>${lang === 'fr' ? 'Généré le' : 'Generated'}: ${generatedDate}</span>
             <span class="footer-confidential">${lang === 'fr' ? 'Confidentiel' : 'Confidential'}</span>
         </div>
+      </div>
 
         <script>
             setTimeout(async function() {
-                var alerts = ${JSON.stringify(allowedAlerts)};
-                var mapEl = document.getElementById('print-map');
-                if (!mapEl) {
-                    window.print();
-                    return;
-                }
-
-                var map = L.map('print-map', { zoomControl: false });
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap'
-                }).addTo(map);
-
-                var bounds = [];
-                var added = 0;
-
                 try {
-                    const cName = "${englishCountryName}";
-                    const response = await fetch('https://nominatim.openstreetmap.org/search?country=' + encodeURIComponent(cName) + '&polygon_geojson=1&format=json');
-                    const data = await response.json();
-                    
-                    if (data && data.length > 0) {
-                        const geojson = data[0].geojson;
-                        const layer = L.geoJSON(geojson, {
-                            style: {
-                                color: '#15803d',
-                                weight: 2,
-                                opacity: 0.8,
-                                fillOpacity: 0.05,
-                                fillColor: '#15803d'
-                            }
-                        }).addTo(map);
-                        
-                        const layBounds = layer.getBounds();
-                        bounds.push([layBounds.getSouthWest().lat, layBounds.getSouthWest().lng]);
-                        bounds.push([layBounds.getNorthEast().lat, layBounds.getNorthEast().lng]);
-                        added++;
+                    var alerts = ${JSON.stringify(allowedAlerts)};
+                    var mapEl = document.getElementById('print-map');
+                    if (!mapEl) {
+                        window.print();
+                        return;
                     }
-                } catch (e) {
-                    console.error("Failed to load country polygon", e);
-                }
-                
-                alerts.forEach(function(a) {
-                    if (a.latitude && a.longitude) {
-                        var color = a.severity === 'high' || a.severity === 'critical' ? '#dc2626' : (a.severity === 'medium' ? '#d97706' : '#2563eb');
-                        L.circleMarker([a.latitude, a.longitude], {
-                            radius: 7,
-                            fillColor: color,
-                            color: '#ffffff',
-                            weight: 2,
-                            opacity: 1,
-                            fillOpacity: 0.9
-                        }).addTo(map);
-                        bounds.push([a.latitude, a.longitude]);
-                        added++;
-                    }
-                });
 
-                if (added > 0) {
-                    map.fitBounds(bounds, { padding: [30, 30] });
-                } else {
-                    map.setView([0, 0], 2);
+                    var map = L.map('print-map', { 
+                        zoomControl: false, 
+                        preferCanvas: true, 
+                        fadeAnimation: false, 
+                        zoomAnimation: false, 
+                        markerZoomAnimation: false 
+                    });
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap',
+                        crossOrigin: true
+                    }).addTo(map);
+
+                    var bounds = [];
+                    var added = 0;
+
+                    try {
+                        const cName = "${englishCountryName}";
+                        const response = await fetch('https://nominatim.openstreetmap.org/search?country=' + encodeURIComponent(cName) + '&polygon_geojson=1&format=json');
+                        const data = await response.json();
+                        
+                        if (data && data.length > 0) {
+                            const geojson = data[0].geojson;
+                            const layer = L.geoJSON(geojson, {
+                                style: { color: '#15803d', weight: 2, opacity: 0.8, fillOpacity: 0.05, fillColor: '#15803d' }
+                            }).addTo(map);
+                            const layBounds = layer.getBounds();
+                            bounds.push([layBounds.getSouthWest().lat, layBounds.getSouthWest().lng]);
+                            bounds.push([layBounds.getNorthEast().lat, layBounds.getNorthEast().lng]);
+                            added++;
+                        }
+                    } catch (e) {
+                        console.error("Failed to load country polygon", e);
+                    }
+                    
+                    alerts.forEach(function(a) {
+                        try {
+                            var lat = a.latitude !== undefined ? parseFloat(a.latitude) : NaN;
+                            var lng = a.longitude !== undefined ? parseFloat(a.longitude) : NaN;
+                            if (isNaN(lat) && a.location) { lat = parseFloat(a.location.lat); lng = parseFloat(a.location.lng); }
+                            if (isNaN(lat)) { lat = parseFloat(a.location_lat); lng = parseFloat(a.location_lng); }
+                            if (isNaN(lat)) { lat = parseFloat(a.lat); lng = parseFloat(a.lng); }
+
+                            if (!isNaN(lat) && !isNaN(lng)) {
+                                var color = a.severity === 'high' || a.severity === 'critical' ? '#dc2626' : (a.severity === 'medium' ? '#d97706' : '#2563eb');
+                                var iconHtml = '<div style="background-color: ' + color + '; width: 14px; height: 14px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.4);"></div>';
+                                var customIcon = L.divIcon({ className: '', html: iconHtml, iconSize: [14, 14], iconAnchor: [7, 7] });
+                                
+                                L.marker([lat, lng], { icon: customIcon }).addTo(map);
+                                bounds.push([lat, lng]);
+                                added++;
+                            }
+                        } catch (err) {
+                            console.error("Marker failed", err);
+                        }
+                    });
+
+                    if (added > 0) {
+                        map.fitBounds(bounds, { padding: [30, 30], animate: false });
+                    } else {
+                        map.setView([0, 0], 2, { animate: false });
+                    }
+                    
+                    setTimeout(function() {
+                        map.invalidateSize();
+                    }, 500);
+
+                } catch (err) {
+                    console.error("Map initialization failed", err);
+                } finally {
+                    setTimeout(async function() {
+                        try {
+                            if (typeof html2canvas !== 'undefined') {
+                                const mapElement = document.getElementById('print-map');
+                                const canvas = await html2canvas(mapElement, { 
+                                    useCORS: true, 
+                                    allowTaint: false,
+                                    backgroundColor: '#e2e8f0',
+                                    scale: 2 // High resolution screenshot
+                                });
+                                const imgData = canvas.toDataURL('image/png');
+                                mapElement.innerHTML = '<img src="' + imgData + '" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px; display: block;" />';
+                                mapElement.className = '';
+                            }
+                        } catch(e) {
+                            console.error("Screenshot capture failed", e);
+                        }
+                        
+                        setTimeout(function() {
+                            window.print();
+                        }, 500);
+                    }, 2500);
                 }
-                
-                setTimeout(function() {
-                    window.print();
-                }, 1000);
             }, 100);
         </script>
     </body>

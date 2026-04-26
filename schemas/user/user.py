@@ -84,3 +84,12 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     username: Optional[str] = None
     scopes: List[str] = []
+
+class BroadcastRequest(BaseModel):
+    subject_type: str  # e.g., 'Updates', 'Articles', 'News'
+    subject: str
+    message: str
+    recipient_ids: Optional[List[int]] = None # If empty, use other filters
+    countries: Optional[List[int]] = None # Country IDs
+    organizations: Optional[List[str]] = None # Org names
+    all_users: bool = False

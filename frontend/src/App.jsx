@@ -24,6 +24,7 @@ import Profile from './features/profile/Profile.jsx';
 import UserManagement from './pages/admin/UserManagement.jsx';
 import UserDetail from './pages/admin/UserDetail.jsx';
 import CountryManagement from './pages/admin/CountryManagement.jsx';
+import BroadcastPage from './pages/admin/BroadcastPage.jsx';
 import Activities from './pages/Activities.jsx';
 
 // Layouts
@@ -284,6 +285,16 @@ function AppRoutes() {
           <AdminRoute>
             <DashboardLayout>
               <CountryManagement />
+            </DashboardLayout>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/broadcast"
+        element={
+          <AdminRoute>
+            <DashboardLayout>
+              <BroadcastPage />
             </DashboardLayout>
           </AdminRoute>
         }

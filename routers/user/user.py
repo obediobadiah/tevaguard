@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from db.database import get_db
-from schemas.user.user import User, UserStatusUpdate, UserUpdate
+from schemas.user.user import User, UserStatusUpdate, UserUpdate, BroadcastRequest
 from models.user.user import User as UserModel
 from services.auth import (
     get_current_active_user,
@@ -11,8 +11,62 @@ from services.auth import (
     get_password_hash,
     verify_password,
 )
+from utils.smtp_dispatcher import send_smtp_email, render_local_template, get_smtp_config
 
 router = APIRouter(prefix="/api/users", tags=["users"])
+
+
+@router.post("/broadcast")
+async def send_broadcast(
+    request: BroadcastRequest,
+    db: Session = Depends(get_db),
+    current_user: UserModel = Security(get_current_active_user, scopes=["admin"]),
+):
+    """Broadcast an email to filtered users (Admin Restricted)"""
+    query = db.query(UserModel).filter(UserModel.is_approved == True)
+    
+    if not request.all_users:
+        filters = []
+        if request.recipient_ids:
+            filters.append(UserModel.id.in_(request.recipient_ids))
+        if request.countries:
+            filters.append(UserModel.country_id.in_(request.countries))
+        if request.organizations:
+            filters.append(UserModel.organization.in_(request.organizations))
+        
+        if filters:
+            from sqlalchemy import or_
+            query = query.filter(or_(*filters))
+        else:
+            return {"message": "No filters provided, no one to send to."}
+    
+    recipients = query.all()
+    
+    if not recipients:
+        return {"message": "No matching recipients found."}
+
+    # Use a generic broadcast template or specific one based on subject_type
+    template_name = "broadcast_update.html" if request.subject_type.lower() == "updates" else "broadcast_article.html"
+    
+    count = 0
+    for user in recipients:
+        params = {
+            "to_name": user.full_name or user.username,
+            "subject": request.subject,
+            "message": request.message,
+            "type": request.subject_type,
+            "frontend_url": get_smtp_config()["frontend_url"]
+        }
+        
+        html_content = render_local_template(template_name, params)
+        if not html_content:
+            # Fallback to simple layout if template fails
+            html_content = f"<h1>{request.subject}</h1><p>{request.message}</p>"
+
+        send_smtp_email(user.email, request.subject, html_content)
+        count += 1
+        
+    return {"message": f"Broadcast sent successfully to {count} users."}
 
 
 @router.patch("/me/country", response_model=User)

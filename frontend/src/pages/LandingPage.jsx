@@ -570,8 +570,8 @@ const LandingPage = () => {
                 {t('landing.footer_tagline_prefix')} <span className="text-foreground font-bold">{t('landing.footer_tagline_highlight')}</span>.
               </p>
               <div className="flex gap-3">
-                {[{ brand: 'Twitter', icon: <FaSquareXTwitter />, link: "facebbok.com" }, { brand: 'LinkedIn', icon: <FaLinkedin />, link: "" }, { brand: 'Facebook', icon: <FaFacebook />, link: "" }].map(s => (
-                  <a key={s} href={s.link} className="w-12 h-12 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition-all text-lg shadow-md group">
+                {[{ brand: 'Twitter', icon: <FaSquareXTwitter />, link: "https://x.com/tevaguard?s=21" }, { brand: 'LinkedIn', icon: <FaLinkedin />, link: "https://www.linkedin.com/company/tevaguard/" }, { brand: 'Facebook', icon: <FaFacebook />, link: "https://web.facebook.com/profile.php?id=61573353960815" }].map(s => (
+                  <a target="_blank" key={s} href={s.link} className="w-12 h-12 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition-all text-lg shadow-md group">
                     {s.icon}
                   </a>
                 ))}

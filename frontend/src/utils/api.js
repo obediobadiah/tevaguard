@@ -65,6 +65,7 @@ export const userAPI = {
   getUser: (id) => api.get(`/api/users/${id}`),
   updateStatus: (id, statusData) => api.put(`/api/users/${id}/status`, statusData),
   deleteUser: (id) => api.delete(`/api/users/${id}`),
+  broadcast: (data) => api.post('/api/users/broadcast', data),
 };
 
 // Alert APIs
