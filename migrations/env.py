@@ -18,10 +18,16 @@ from models.ecosystem.protected_area import ProtectedArea
 from models.report.report import Report
 from models.geography import Country, Province, FishingZone, MiningZone, PollutionZone
 from db.database import Base
+from dotenv import load_dotenv
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
+
+load_dotenv()
+db_url = os.getenv("DATABASE_URL")
+if db_url:
+    config.set_main_option("sqlalchemy.url", db_url)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
