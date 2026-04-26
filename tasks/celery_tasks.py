@@ -9,6 +9,7 @@ from tasks.fetch_pollution_alerts import process_pollution_threats
 from tasks.cleanup_alerts import archive_and_cleanup_alerts
 from tasks.auto_partition import ensure_next_quarter_partition
 from tasks.fetch_fishing_alerts import fetch_gfw_fishing_alerts
+from tasks.gee_local_export import main as run_gee_export
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,16 @@ def task_fetch_inland_fishing():
         if not acquired:
             logger.info("Skipping inland fishing: task already running.")
             return "Skipped"
+        
+        # Step 1: Ensure fresh satellite data (GEE Export)
+        logger.info("Celery: Triggering GEE Export for fresh inland radar data")
+        try:
+            run_gee_export()
+        except Exception as e:
+            logger.error(f"GEE Export failed in Celery task: {e}")
+            # We continue anyway, as it might fall back to existing/synthetic data
+            
+        # Step 2: Run the actual risk analysis
         logger.info("Celery: Starting Inland Fishing Risk Detection fetch")
         fetch_inland_fishing_alerts()
         return "Completed"
@@ -93,11 +104,3 @@ def task_auto_partition():
         logger.info("Celery: Starting Auto-Partition Manager")
         ensure_next_quarter_partition()
         return "Completed"
-
-@app.task(name="tasks.celery_tasks.task_run_complete_pipeline")
-def task_run_complete_pipeline():
-    # Note: run_complete_pipeline itself will handle sub-locks for each step
-    logger.info("Celery: Starting Complete Data Pipeline")
-    from tasks.run_complete_pipeline import main as run_pipeline
-    run_pipeline()
-    return "Completed"

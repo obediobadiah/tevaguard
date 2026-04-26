@@ -45,10 +45,6 @@ app.conf.beat_schedule = {
         "task": "tasks.celery_tasks.task_fetch_maritime_fishing",
         "schedule": crontab(hour="*/6"),
     },
-    "complete-pipeline-every-12-hours": {
-        "task": "tasks.celery_tasks.task_run_complete_pipeline",
-        "schedule": crontab(hour="*/12"),
-    },
     "mining-threats-every-12-hours": {
         "task": "tasks.celery_tasks.task_fetch_mining_alerts",
         "schedule": crontab(hour="*/12"),
