@@ -316,7 +316,7 @@ const ReportForm = () => {
                                 <label className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 ml-0.5">{t('reports.form.notes')}</label>
                                 <textarea
                                     name="description"
-                                    value={formData.description}
+                                    value={formData.description === 'null' ? '' : formData.description}
                                     onChange={handleInputChange}
                                     rows="4"
                                     className="w-full bg-slate-50 border border-border/20 rounded-xl p-4 focus:outline-none focus:ring-4 focus:ring-primary/5 text-xs font-medium transition-all placeholder:text-muted-foreground/30 resize-none leading-relaxed"

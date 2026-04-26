@@ -294,7 +294,7 @@
       "pollution": "Pollution",
       "poaching": "Braconnage",
       "mining": "Minage",
-      "fishing": "Pêche",
+      "fishing": "Pêche Côtière",
       "inland_fishing_risk": "Pêche Intérieure",
       "coastal_fishing": "Pêche Côtière"
     }
@@ -310,6 +310,12 @@
     "all_provinces": "Toutes les Provinces",
     "layers": "Couches",
     "alerts": "Alertes",
+    "legends": "Legendes",
+    "threat_legend": "Legendes Par Type D'alerte",
+    "map_markers": "Indications de la Carte",
+    "healthy_ecosystem": "Ecosystème Sain",
+    "active_scan": "Scan Actif",
+    "focus_sector": "Secteur Concentrée",
     "layers_tab": "Couches",
     "alerts_tab": "Alertes",
     "map_style": "Style de Carte",

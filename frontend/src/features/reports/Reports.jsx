@@ -95,18 +95,18 @@ const Reports = () => {
     const stat = (report.status || '').toLowerCase();
 
     // 2. Check search term
-    const matchesSearch = searchTerm === '' || 
-      title.includes(searchTerm.toLowerCase()) || 
+    const matchesSearch = searchTerm === '' ||
+      title.includes(searchTerm.toLowerCase()) ||
       type.includes(searchTerm.toLowerCase());
 
     // 3. Category filters
     const matchesType = filterType === 'all' || type === filterType.toLowerCase();
     const matchesStatus = filterStatus === 'all' || stat === filterStatus.toLowerCase();
-    
+
     // 4. Visibility logic
     // Admins see all. Others see based on basic visibility or specific mine/org/public filter
     const matchesVisibility = !isObserver || vis !== 'private';
-    
+
     let matchesVisibilityFilter = true;
     if (filterVisibility === 'mine') {
       matchesVisibilityFilter = String(report.created_by_id) === String(currentUser?.id);
@@ -118,7 +118,7 @@ const Reports = () => {
 
     // 5. User & Date filters
     const matchesUserFilter = !filterUserId || String(report.created_by_id) === String(filterUserId);
-    
+
     let matchesDateTime = true;
     if (dateRangePreset !== 'all') {
       const reportDateObj = new Date(report.created_at);
@@ -143,8 +143,8 @@ const Reports = () => {
       }
     }
 
-    return matchesSearch && matchesType && matchesStatus && matchesVisibility && 
-           matchesVisibilityFilter && matchesUserFilter && matchesDateTime;
+    return matchesSearch && matchesType && matchesStatus && matchesVisibility &&
+      matchesVisibilityFilter && matchesUserFilter && matchesDateTime;
   });
 
   useEffect(() => { setCurrentPage(1); }, [searchTerm, filterType, filterStatus, filterVisibility, filterUserId, dateRangePreset, customStartDate, customEndDate]);
@@ -380,7 +380,7 @@ const Reports = () => {
                     {getTranslated(report.title)}
                   </h3>
                   <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed font-medium opacity-70 group-hover:opacity-100 transition-opacity">
-                    {getTranslated(report.description)}
+                    {getTranslated(report.description) === 'null' ? '' : getTranslated(report.description)}
                   </p>
                 </div>
 

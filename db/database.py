@@ -9,9 +9,7 @@ load_dotenv()
 
 # Database connection URL
 # Get from environment variable or use PostgreSQL database
-DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql://postgres:postgres@localhost/tevaguard"
-)
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 # Create SQLAlchemy engine
 engine = create_engine(DATABASE_URL)

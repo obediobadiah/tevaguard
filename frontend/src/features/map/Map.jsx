@@ -918,8 +918,9 @@ const Map = () => {
             </div>
 
             <div className="flex p-1.5 gap-2 bg-muted/30 mx-4 lg:mx-6 mb-6 rounded-2xl border border-border/50">
-              <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeTab === 'layers' ? 'bg-white shadow-sm text-primary border border-primary/10' : 'text-muted-foreground'}`} onClick={() => setActiveTab('layers')}><MdLayers className="text-lg" /> {t('map_page.layers', 'Layers')}</button>
-              <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeTab === 'alerts' ? 'bg-white shadow-sm text-primary border border-primary/10' : 'text-muted-foreground'}`} onClick={() => setActiveTab('alerts')}><MdWarning className="text-lg" /> {t('map_page.alerts', 'Alerts')} <span className="bg-primary/10 px-2 py-0.5 rounded-full text-[9px]">{filteredAlerts.length}</span></button>
+              <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 ${activeTab === 'layers' ? 'bg-white shadow-sm text-primary border border-primary/10' : 'text-muted-foreground'}`} onClick={() => setActiveTab('layers')}><MdLayers className="text-lg hidden sm:block" /> {t('map_page.layers', 'Layers')}</button>
+              <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 ${activeTab === 'alerts' ? 'bg-white shadow-sm text-primary border border-primary/10' : 'text-muted-foreground'}`} onClick={() => setActiveTab('alerts')}><MdWarning className="text-lg hidden sm:block" /> {t('map_page.alerts', 'Alerts')} <span className="bg-primary/10 px-2 py-0.5 rounded-full text-[9px]">{filteredAlerts.length}</span></button>
+              <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 ${activeTab === 'legends' ? 'bg-white shadow-sm text-primary border border-primary/10' : 'text-muted-foreground'}`} onClick={() => setActiveTab('legends')}><MdOutlineAnalytics className="text-lg hidden sm:block" /> {t('map_page.legends', 'Legends')}</button>
             </div>
 
             <div className="flex-1 max-h-[400px] lg:max-h-full overflow-y-auto custom-scrollbar p-6">
@@ -975,7 +976,7 @@ const Map = () => {
                     </div>
                   </div>
                 </div>
-              ) : (
+              ) : activeTab === 'alerts' ? (
                 <div className="space-y-6">
                   <div className="bg-muted/30 p-4 rounded-[1.5rem] border border-border/50">
                     <h3 className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3 ml-1">{t('map_page.alert_status', 'Alert Status')}</h3>
@@ -1128,7 +1129,58 @@ const Map = () => {
                     </div>
                   )}
                 </div>
-              )}
+              ) : activeTab === 'legends' ? (
+                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+                  <div className="bg-muted/30 p-4 rounded-[1.5rem] border border-border/50">
+                    <h3 className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 ml-1">{t('map_page.threat_legend', 'Threat Intelligence Legend')}</h3>
+                    <div className="space-y-3">
+                      {alertIntelligenceTypes.map(type => (
+                        <div key={type.id} className="flex flex-col gap-2 p-3 bg-white rounded-2xl border border-border/50 shadow-sm">
+                          <div className="flex items-center gap-3 border-b border-border/30 pb-2">
+                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-lg shadow-sm ${getAlertTypeColor(type.id)} bg-opacity-20`}>{getAlertTypeIcon(type.id)}</div>
+                            <span className="font-black text-xs uppercase tracking-tight text-foreground">{t(`alerts_page.types.${type.id}`)}</span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 pt-1">
+                            <div className="flex flex-col gap-1 items-center bg-muted/20 p-2 rounded-xl text-center">
+                              <div className={`w-3 h-3 rounded-full ${getTypeAndSeverityColor(type.id, 'high')} shadow-sm ring-2 ring-white`}></div>
+                              <span className="text-[7px] font-black uppercase tracking-widest text-muted-foreground">{t('alerts_page.severity.high', 'High')}</span>
+                            </div>
+                            <div className="flex flex-col gap-1 items-center bg-muted/20 p-2 rounded-xl text-center">
+                              <div className={`w-3 h-3 rounded-full ${getTypeAndSeverityColor(type.id, 'medium')} shadow-sm ring-2 ring-white`}></div>
+                              <span className="text-[7px] font-black uppercase tracking-widest text-muted-foreground">{t('alerts_page.severity.medium', 'Medium')}</span>
+                            </div>
+                            <div className="flex flex-col gap-1 items-center bg-muted/20 p-2 rounded-xl text-center">
+                              <div className={`w-3 h-3 rounded-full ${getTypeAndSeverityColor(type.id, 'low')} shadow-sm ring-2 ring-white`}></div>
+                              <span className="text-[7px] font-black uppercase tracking-widest text-muted-foreground">{t('alerts_page.severity.low', 'Low')}</span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-muted/30 p-4 rounded-[1.5rem] border border-border/50">
+                    <h3 className="text-[8px] lg:text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 ml-1">{t('map_page.map_markers', 'Map Markers')}</h3>
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-3 p-3 bg-white rounded-2xl border border-border/50">
+                        <div className="w-8 h-8 rounded-full border-2 border-emerald-500 bg-emerald-500/20 animate-pulse flex items-center justify-center shrink-0"></div>
+                        <div className="flex flex-col">
+                          <span className="text-[10px] font-black uppercase tracking-tight text-foreground">{t('map_page.protected_area', 'Protected Area')}</span>
+                          <span className="text-[8px] text-muted-foreground uppercase tracking-widest font-bold">{t('map_page.healthy_ecosystem', 'Healthy Ecosystem')}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 p-3 bg-white rounded-2xl border border-border/50">
+                        <div className="w-8 h-8 rounded-full bg-blue-500/10 flex flex-col items-center justify-center border border-blue-500 border-dashed shrink-0"></div>
+                        <div className="flex flex-col">
+                          <span className="text-[10px] font-black uppercase tracking-tight text-foreground">{t('map_page.focus_sector', 'Focus Sector')}</span>
+                          <span className="text-[8px] text-muted-foreground uppercase tracking-widest font-bold">{t('map_page.active_scan', 'Active Scan')}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
         )}

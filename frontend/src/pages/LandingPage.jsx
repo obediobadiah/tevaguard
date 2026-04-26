@@ -28,8 +28,11 @@ import {
   MdClose,
   MdSlowMotionVideo,
   MdSecurity,
-  MdSpeed
+  MdSpeed,
 } from 'react-icons/md';
+import { FaFacebook } from 'react-icons/fa';
+import { FaLinkedin } from 'react-icons/fa';
+import { FaSquareXTwitter } from 'react-icons/fa6';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -567,10 +570,9 @@ const LandingPage = () => {
                 {t('landing.footer_tagline_prefix')} <span className="text-foreground font-bold">{t('landing.footer_tagline_highlight')}</span>.
               </p>
               <div className="flex gap-3">
-                {['Twitter', 'LinkedIn', 'GitHub'].map(s => (
-                  <a key={s} href="#!" className="w-12 h-12 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition-all text-lg shadow-md group">
-                    <span className="sr-only">{s}</span>
-                    <MdPublic className="group-hover:scale-110 transition-transform" />
+                {[{ brand: 'Twitter', icon: <FaSquareXTwitter />, link: "facebbok.com" }, { brand: 'LinkedIn', icon: <FaLinkedin />, link: "" }, { brand: 'Facebook', icon: <FaFacebook />, link: "" }].map(s => (
+                  <a key={s} href={s.link} className="w-12 h-12 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition-all text-lg shadow-md group">
+                    {s.icon}
                   </a>
                 ))}
               </div>

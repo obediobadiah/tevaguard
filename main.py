@@ -36,6 +36,7 @@ from models.ecosystem.protected_area import ProtectedArea
 from models.report.report import Report
 from models.geography import Country, Province, FishingZone, MiningZone, PollutionZone
 from models.education.story import EducationStory
+from models.assistant import AssistantConversation, AssistantMessage
 
 # Import routers
 from routers.auth.auth import router as auth_router

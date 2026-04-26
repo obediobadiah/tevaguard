@@ -105,286 +105,286 @@ const ReportDetails = () => {
         `).join('');
 
     win.document.write(`<!DOCTYPE html>
-<html lang="${lang}">
-<head>
-    <meta charset="UTF-8" />
-    <title>TevaGuard — ${reportTitle}</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #0f172a; background: #fff; font-size: 13px; }
+    <html lang="${lang}">
+    <head>
+        <meta charset="UTF-8" />
+        <title>TevaGuard — ${reportTitle}</title>
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #0f172a; background: #fff; font-size: 13px; }
 
-        /* ── Header ──────────────────────────────────────── */
-        .print-header {
-            background: linear-gradient(135deg, #0b4d2e 0%, #166534 60%, #15803d 100%);
-            padding: 28px 40px 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            color: white;
-        }
-        .header-left { display: flex; align-items: center; gap: 16px; }
-        .logo-wrap { width: 50px; height: 50px; background: #fff; border-radius: 14px; display: flex; align-items: center; justify-content: center; padding: 8px; flex-shrink: 0; }
-        .logo-wrap img { width: 100%; height: 100%; object-fit: contain; }
-        .brand-name { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; text-transform: uppercase; line-height: 1; }
-        .brand-tagline { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.25em; color: rgba(255,255,255,0.6); margin-top: 4px; }
-        .header-right { text-align: right; }
-        .report-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: rgba(255,255,255,0.5); }
-        .report-id { font-size: 20px; font-weight: 900; font-family: monospace; color: rgba(255,255,255,0.9); }
+            /* ── Header ──────────────────────────────────────── */
+            .print-header {
+                background: linear-gradient(135deg, #0b4d2e 0%, #166534 60%, #15803d 100%);
+                padding: 28px 40px 24px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                color: white;
+            }
+            .header-left { display: flex; align-items: center; gap: 16px; }
+            .logo-wrap { width: 50px; height: 50px; background: #fff; border-radius: 14px; display: flex; align-items: center; justify-content: center; padding: 8px; flex-shrink: 0; }
+            .logo-wrap img { width: 100%; height: 100%; object-fit: contain; }
+            .brand-name { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; text-transform: uppercase; line-height: 1; }
+            .brand-tagline { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.25em; color: rgba(255,255,255,0.6); margin-top: 4px; }
+            .header-right { text-align: right; }
+            .report-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: rgba(255,255,255,0.5); }
+            .report-id { font-size: 20px; font-weight: 900; font-family: monospace; color: rgba(255,255,255,0.9); }
 
-        /* ── Meta strip ──────────────────────────────────── */
-        .meta-strip {
-            background: #f8fafc;
-            border-bottom: 2px solid #e2e8f0;
-            padding: 16px 40px;
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 24px;
-        }
-        .meta-item { }
-        .meta-label { font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.2em; color: #94a3b8; margin-bottom: 4px; }
-        .meta-value { font-size: 12px; font-weight: 700; color: #1e293b; }
+            /* ── Meta strip ──────────────────────────────────── */
+            .meta-strip {
+                background: #f8fafc;
+                border-bottom: 2px solid #e2e8f0;
+                padding: 16px 40px;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 24px;
+            }
+            .meta-item { }
+            .meta-label { font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.2em; color: #94a3b8; margin-bottom: 4px; }
+            .meta-value { font-size: 12px; font-weight: 700; color: #1e293b; }
 
-        /* ── Body ────────────────────────────────────────── */
-        .print-body { padding: 32px 40px; }
-        .section-title {
-            font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.25em;
-            color: #15803d; margin-bottom: 12px; padding-bottom: 8px;
-            border-bottom: 2px solid #dcfce7; display: flex; align-items: center; gap: 8px;
-        }
-        .section-title::before { content: ''; width: 4px; height: 14px; background: #15803d; border-radius: 4px; display: inline-block; }
+            /* ── Body ────────────────────────────────────────── */
+            .print-body { padding: 32px 40px; }
+            .section-title {
+                font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.25em;
+                color: #15803d; margin-bottom: 12px; padding-bottom: 8px;
+                border-bottom: 2px solid #dcfce7; display: flex; align-items: center; gap: 8px;
+            }
+            .section-title::before { content: ''; width: 4px; height: 14px; background: #15803d; border-radius: 4px; display: inline-block; }
 
-        .summary-box {
-            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
-            padding: 20px 24px; margin-bottom: 28px; font-style: italic;
-            color: #475569; font-size: 13px; line-height: 1.8; position: relative;
-        }
-        .summary-box::before { content: '"'; font-size: 60px; color: #dcfce7; position: absolute; top: -10px; left: 16px; font-family: Georgia, serif; line-height: 1; }
-        .summary-box p { padding-left: 24px; }
+            .summary-box {
+                background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+                padding: 20px 24px; margin-bottom: 28px; font-style: italic;
+                color: #475569; font-size: 13px; line-height: 1.8; position: relative;
+            }
+            .summary-box::before { content: '"'; font-size: 60px; color: #dcfce7; position: absolute; top: -10px; left: 16px; font-family: Georgia, serif; line-height: 1; }
+            .summary-box p { padding-left: 24px; }
 
-        /* ── Table ───────────────────────────────────────── */
-        table { width: 100%; border-collapse: collapse; border-radius: 12px; overflow: hidden; margin-bottom: 32px; }
-        thead tr { background: #0b4d2e; color: white; }
-        th { padding: 10px 14px; font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.2em; text-align: left; }
-        tbody tr { border-bottom: 1px solid #f1f5f9; }
-        tbody tr:nth-child(even) { background: #f8fafc; }
-        td { padding: 10px 14px; font-size: 11.5px; vertical-align: middle; }
+            /* ── Table ───────────────────────────────────────── */
+            table { width: 100%; border-collapse: collapse; border-radius: 12px; overflow: hidden; margin-bottom: 32px; }
+            thead tr { background: #0b4d2e; color: white; }
+            th { padding: 10px 14px; font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.2em; text-align: left; }
+            tbody tr { border-bottom: 1px solid #f1f5f9; }
+            tbody tr:nth-child(even) { background: #f8fafc; }
+            td { padding: 10px 14px; font-size: 11.5px; vertical-align: middle; }
 
-        .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.12em; border: 1px solid; }
-        .badge-fire { background:#fef2f2; color:#dc2626; border-color:#fecaca; }
-        .badge-deforestation { background:#ecfdf5; color:#047857; border-color:#a7f3d0; }
-        .badge-pollution { background:#ecfeff; color:#0e7490; border-color:#a5f3fc; }
-        .badge-fishing, .badge-inland_fishing_risk { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
-        .badge-mining { background:#fffbeb; color:#b45309; border-color:#fde68a; }
-        .badge-default { background:#f8fafc; color:#475569; border-color:#e2e8f0; }
+            .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.12em; border: 1px solid; }
+            .badge-fire { background:#fef2f2; color:#dc2626; border-color:#fecaca; }
+            .badge-deforestation { background:#ecfdf5; color:#047857; border-color:#a7f3d0; }
+            .badge-pollution { background:#ecfeff; color:#0e7490; border-color:#a5f3fc; }
+            .badge-fishing, .badge-inland_fishing_risk { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
+            .badge-mining { background:#fffbeb; color:#b45309; border-color:#fde68a; }
+            .badge-default { background:#f8fafc; color:#475569; border-color:#e2e8f0; }
 
-        .status-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.12em; }
-        .status-active { background:#fef2f2; color:#dc2626; }
-        .status-resolved { background:#f0fdf4; color:#16a34a; }
-        .status-investigating { background:#fffbeb; color:#d97706; }
-        .status-confirmed,.status-verified { background:#eff6ff; color:#2563eb; }
+            .status-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.12em; }
+            .status-active { background:#fef2f2; color:#dc2626; }
+            .status-resolved { background:#f0fdf4; color:#16a34a; }
+            .status-investigating { background:#fffbeb; color:#d97706; }
+            .status-confirmed,.status-verified { background:#eff6ff; color:#2563eb; }
 
-        .no-alerts { padding: 32px; text-align: center; background: #f8fafc; border-radius: 12px; color: #94a3b8; font-size: 12px; font-weight: 600; }
+            .no-alerts { padding: 32px; text-align: center; background: #f8fafc; border-radius: 12px; color: #94a3b8; font-size: 12px; font-weight: 600; }
 
-        /* ── Footer ──────────────────────────────────────── */
-        .print-footer {
-            background: #0b4d2e;
-            color: rgba(255,255,255,0.7);
-            padding: 18px 40px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 9px;
-            font-weight: 600;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-        }
-        .footer-brand { color: white; font-weight: 900; letter-spacing: 0.15em; }
-        .footer-confidential { 
-            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); 
-            padding: 3px 10px; border-radius: 999px; color: rgba(255,255,255,0.8); 
-        }
-
-        @media print {
-            body { font-size: 11px; }
-            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
-            .print-header { background: linear-gradient(135deg, #0b4d2e, #15803d) !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            .meta-strip { background: #f8fafc !important; }
-            .section-title { color: #15803d !important; border-bottom-color: #dcfce7 !important; }
-            .summary-box { background: #f8fafc !important; }
-            thead tr { background: #0b4d2e !important; color: white !important; }
-            tbody tr:nth-child(even) { background: #f8fafc !important; }
-            .print-footer { background: #0b4d2e !important; color: rgba(255,255,255,0.9) !important; position: fixed !important; bottom: 0 !important; }
-            .badge, .status-badge { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            .badge-fire { background: #fef2f2 !important; color: #dc2626 !important; }
-            .badge-deforestation { background: #ecfdf5 !important; color: #047857 !important; }
-            .badge-pollution { background: #ecfeff !important; color: #0e7490 !important; }
-            .badge-fishing, .badge-inland_fishing_risk { background: #eff6ff !important; color: #1d4ed8 !important; }
-            .badge-mining { background: #fffbeb !important; color: #b45309 !important; }
-            .badge-default { background: #f8fafc !important; color: #475569 !important; }
-            .status-active { background: #fef2f2 !important; color: #dc2626 !important; }
-            .status-resolved { background: #f0fdf4 !important; color: #16a34a !important; }
-            .status-investigating { background: #fffbeb !important; color: #d97706 !important; }
-            .status-confirmed, .status-verified { background: #eff6ff !important; color: #2563eb !important; }
-            @page { margin: 0; size: A4; }
-        }
-    </style>
-</head>
-<body>
-    <!-- Header -->
-    <div class="print-header">
-        <div class="header-left">
-            <div class="logo-wrap">
-                <img src="${logoUrl}" alt="TevaGuard" onerror="this.style.display='none'" />
-            </div>
-            <div>
-                <div class="brand-name">TevaGuard</div>
-                <div class="brand-tagline">Environmental Intelligence Platform</div>
-            </div>
-        </div>
-        <div class="header-right">
-            <div class="report-label">${lang === 'fr' ? 'Rapport' : 'Report'}</div>
-            <div class="report-id">#${String(report.id).padStart(4, '0')}</div>
-        </div>
-    </div>
-
-    <!-- Meta Strip -->
-    <div class="meta-strip">
-        <div class="meta-item">
-            <div class="meta-label">${lang === 'fr' ? 'Auteur' : 'Author'}</div>
-            <div class="meta-value">${authorName}</div>
-        </div>
-        <div class="meta-item">
-            <div class="meta-label">${lang === 'fr' ? 'Créé le' : 'Created'}</div>
-            <div class="meta-value">${createdAt}</div>
-        </div>
-        <div class="meta-item">
-            <div class="meta-label">${lang === 'fr' ? 'Format' : 'Format'}</div>
-            <div class="meta-value">${report.file_format?.toUpperCase() || 'DATA'}</div>
-        </div>
-        <div class="meta-item">
-            <div class="meta-label">${lang === 'fr' ? 'Statut' : 'Status'}</div>
-            <div class="meta-value">${report.status?.toUpperCase() || '—'}</div>
-        </div>
-    </div>
-
-    <!-- Body -->
-    <div class="print-body">
-        <h2 style="font-size:20px;font-weight:900;text-transform:uppercase;letter-spacing:-0.02em;color:#0b4d2e;margin-bottom:8px;">${reportTitle}</h2>
-        <p style="font-size:9px;color:#94a3b8;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;margin-bottom:24px;">${lang === 'fr' ? 'Rapport de synthèse environnementale' : 'Environmental Intelligence Report'}</p>
-
-        ${report.description ? `
-        <div class="section-title">${lang === 'fr' ? 'Résumé' : 'Summary'}</div>
-        <div class="summary-box"><p>${getTranslated(report.description, lang)}</p></div>
-        ` : ''}
-
-        <div class="section-title" style="margin-top: 32px;">${lang === 'fr' ? 'Carte des incidents' : 'Incident Map'}</div>
-        <div id="print-map" style="width: 100%; height: 400px; background: #e2e8f0; border-radius: 12px; margin-bottom: 32px; border: 1px solid #cbd5e1; z-index: 1;"></div>
-
-        <div class="section-title">${lang === 'fr' ? 'Alertes incluses' : 'Included Alerts'} (${allowedAlerts.length})</div>
-        ${allowedAlerts.length > 0 ? `
-
-        <table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>${lang === 'fr' ? 'Type' : 'Type'}</th>
-                    <th>${lang === 'fr' ? 'Localisation' : 'Location'}</th>
-                    <th>${lang === 'fr' ? 'Statut' : 'Status'}</th>
-                    <th>${lang === 'fr' ? 'Priorité' : 'Severity'}</th>
-                    <th>${lang === 'fr' ? 'Date' : 'Date'}</th>
-                </tr>
-            </thead>
-            <tbody>${alertRows}</tbody>
-        </table>
-        ` : `<div class="no-alerts">${lang === 'fr' ? 'Aucune alerte liée à ce rapport.' : 'No alerts linked to this report.'}</div>`}
-    </div>
-
-    <!-- Footer -->
-    <div class="print-footer">
-        <span class="footer-brand">TevaGuard</span>
-        <span>${lang === 'fr' ? 'Généré le' : 'Generated'}: ${generatedDate}</span>
-        <span class="footer-confidential">${lang === 'fr' ? 'Confidentiel' : 'Confidential'}</span>
-    </div>
-
-    <script>
-        setTimeout(async function() {
-            var alerts = ${JSON.stringify(allowedAlerts)};
-            var mapEl = document.getElementById('print-map');
-            if (!mapEl) {
-                window.print();
-                return;
+            /* ── Footer ──────────────────────────────────────── */
+            .print-footer {
+                background: #0b4d2e;
+                color: rgba(255,255,255,0.7);
+                padding: 18px 40px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-size: 9px;
+                font-weight: 600;
+                letter-spacing: 0.1em;
+                text-transform: uppercase;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+            }
+            .footer-brand { color: white; font-weight: 900; letter-spacing: 0.15em; }
+            .footer-confidential { 
+                background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); 
+                padding: 3px 10px; border-radius: 999px; color: rgba(255,255,255,0.8); 
             }
 
-            var map = L.map('print-map', { zoomControl: false });
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap'
-            }).addTo(map);
+            @media print {
+                body { font-size: 11px; }
+                * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+                .print-header { background: linear-gradient(135deg, #0b4d2e, #15803d) !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                .meta-strip { background: #f8fafc !important; }
+                .section-title { color: #15803d !important; border-bottom-color: #dcfce7 !important; }
+                .summary-box { background: #f8fafc !important; }
+                thead tr { background: #0b4d2e !important; color: white !important; }
+                tbody tr:nth-child(even) { background: #f8fafc !important; }
+                .print-footer { background: #0b4d2e !important; color: rgba(255,255,255,0.9) !important; position: fixed !important; bottom: 0 !important; }
+                .badge, .status-badge { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                .badge-fire { background: #fef2f2 !important; color: #dc2626 !important; }
+                .badge-deforestation { background: #ecfdf5 !important; color: #047857 !important; }
+                .badge-pollution { background: #ecfeff !important; color: #0e7490 !important; }
+                .badge-fishing, .badge-inland_fishing_risk { background: #eff6ff !important; color: #1d4ed8 !important; }
+                .badge-mining { background: #fffbeb !important; color: #b45309 !important; }
+                .badge-default { background: #f8fafc !important; color: #475569 !important; }
+                .status-active { background: #fef2f2 !important; color: #dc2626 !important; }
+                .status-resolved { background: #f0fdf4 !important; color: #16a34a !important; }
+                .status-investigating { background: #fffbeb !important; color: #d97706 !important; }
+                .status-confirmed, .status-verified { background: #eff6ff !important; color: #2563eb !important; }
+                @page { margin: 0; size: A4; }
+            }
+        </style>
+    </head>
+    <body>
+        <!-- Header -->
+        <div class="print-header">
+            <div class="header-left">
+                <div class="logo-wrap">
+                    <img src="${logoUrl}" alt="TevaGuard" onerror="this.style.display='none'" />
+                </div>
+                <div>
+                    <div class="brand-name">TevaGuard</div>
+                    <div class="brand-tagline">Environmental Intelligence Platform</div>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="report-label">${lang === 'fr' ? 'Rapport' : 'Report'}</div>
+                <div class="report-id">#${String(report.id).padStart(4, '0')}</div>
+            </div>
+        </div>
 
-            var bounds = [];
-            var added = 0;
+        <!-- Meta Strip -->
+        <div class="meta-strip">
+            <div class="meta-item">
+                <div class="meta-label">${lang === 'fr' ? 'Auteur' : 'Author'}</div>
+                <div class="meta-value">${authorName}</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">${lang === 'fr' ? 'Créé le' : 'Created'}</div>
+                <div class="meta-value">${createdAt}</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">${lang === 'fr' ? 'Format' : 'Format'}</div>
+                <div class="meta-value">${report.file_format?.toUpperCase() || 'DATA'}</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">${lang === 'fr' ? 'Statut' : 'Status'}</div>
+                <div class="meta-value">${report.status?.toUpperCase() || '—'}</div>
+            </div>
+        </div>
 
-            try {
-                const cName = "${englishCountryName}";
-                const response = await fetch('https://nominatim.openstreetmap.org/search?country=' + encodeURIComponent(cName) + '&polygon_geojson=1&format=json');
-                const data = await response.json();
-                
-                if (data && data.length > 0) {
-                    const geojson = data[0].geojson;
-                    const layer = L.geoJSON(geojson, {
-                        style: {
-                            color: '#15803d',
-                            weight: 2,
-                            opacity: 0.8,
-                            fillOpacity: 0.05,
-                            fillColor: '#15803d'
-                        }
-                    }).addTo(map);
+        <!-- Body -->
+        <div class="print-body">
+            <h2 style="font-size:20px;font-weight:900;text-transform:uppercase;letter-spacing:-0.02em;color:#0b4d2e;margin-bottom:8px;">${reportTitle}</h2>
+            <p style="font-size:9px;color:#94a3b8;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;margin-bottom:24px;">${lang === 'fr' ? 'Rapport de synthèse environnementale' : 'Environmental Intelligence Report'}</p>
+
+            ${report.description ? `
+            <div class="section-title">${lang === 'fr' ? 'Résumé' : 'Summary'}</div>
+            <div class="summary-box"><p>${getTranslated(report.description, lang)}</p></div>
+            ` : ''}
+
+            <div class="section-title" style="margin-top: 32px;">${lang === 'fr' ? 'Carte des incidents' : 'Incident Map'}</div>
+            <div id="print-map" style="width: 100%; height: 400px; background: #e2e8f0; border-radius: 12px; margin-bottom: 32px; border: 1px solid #cbd5e1; z-index: 1;"></div>
+
+            <div class="section-title">${lang === 'fr' ? 'Alertes incluses' : 'Included Alerts'} (${allowedAlerts.length})</div>
+            ${allowedAlerts.length > 0 ? `
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>${lang === 'fr' ? 'Type' : 'Type'}</th>
+                        <th>${lang === 'fr' ? 'Localisation' : 'Location'}</th>
+                        <th>${lang === 'fr' ? 'Statut' : 'Status'}</th>
+                        <th>${lang === 'fr' ? 'Priorité' : 'Severity'}</th>
+                        <th>${lang === 'fr' ? 'Date' : 'Date'}</th>
+                    </tr>
+                </thead>
+                <tbody>${alertRows}</tbody>
+            </table>
+            ` : `<div class="no-alerts">${lang === 'fr' ? 'Aucune alerte liée à ce rapport.' : 'No alerts linked to this report.'}</div>`}
+        </div>
+
+        <!-- Footer -->
+        <div class="print-footer">
+            <span class="footer-brand">TevaGuard</span>
+            <span>${lang === 'fr' ? 'Généré le' : 'Generated'}: ${generatedDate}</span>
+            <span class="footer-confidential">${lang === 'fr' ? 'Confidentiel' : 'Confidential'}</span>
+        </div>
+
+        <script>
+            setTimeout(async function() {
+                var alerts = ${JSON.stringify(allowedAlerts)};
+                var mapEl = document.getElementById('print-map');
+                if (!mapEl) {
+                    window.print();
+                    return;
+                }
+
+                var map = L.map('print-map', { zoomControl: false });
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(map);
+
+                var bounds = [];
+                var added = 0;
+
+                try {
+                    const cName = "${englishCountryName}";
+                    const response = await fetch('https://nominatim.openstreetmap.org/search?country=' + encodeURIComponent(cName) + '&polygon_geojson=1&format=json');
+                    const data = await response.json();
                     
-                    const layBounds = layer.getBounds();
-                    bounds.push([layBounds.getSouthWest().lat, layBounds.getSouthWest().lng]);
-                    bounds.push([layBounds.getNorthEast().lat, layBounds.getNorthEast().lng]);
-                    added++;
+                    if (data && data.length > 0) {
+                        const geojson = data[0].geojson;
+                        const layer = L.geoJSON(geojson, {
+                            style: {
+                                color: '#15803d',
+                                weight: 2,
+                                opacity: 0.8,
+                                fillOpacity: 0.05,
+                                fillColor: '#15803d'
+                            }
+                        }).addTo(map);
+                        
+                        const layBounds = layer.getBounds();
+                        bounds.push([layBounds.getSouthWest().lat, layBounds.getSouthWest().lng]);
+                        bounds.push([layBounds.getNorthEast().lat, layBounds.getNorthEast().lng]);
+                        added++;
+                    }
+                } catch (e) {
+                    console.error("Failed to load country polygon", e);
                 }
-            } catch (e) {
-                console.error("Failed to load country polygon", e);
-            }
-            
-            alerts.forEach(function(a) {
-                if (a.latitude && a.longitude) {
-                    var color = a.severity === 'high' || a.severity === 'critical' ? '#dc2626' : (a.severity === 'medium' ? '#d97706' : '#2563eb');
-                    L.circleMarker([a.latitude, a.longitude], {
-                        radius: 7,
-                        fillColor: color,
-                        color: '#ffffff',
-                        weight: 2,
-                        opacity: 1,
-                        fillOpacity: 0.9
-                    }).addTo(map);
-                    bounds.push([a.latitude, a.longitude]);
-                    added++;
-                }
-            });
+                
+                alerts.forEach(function(a) {
+                    if (a.latitude && a.longitude) {
+                        var color = a.severity === 'high' || a.severity === 'critical' ? '#dc2626' : (a.severity === 'medium' ? '#d97706' : '#2563eb');
+                        L.circleMarker([a.latitude, a.longitude], {
+                            radius: 7,
+                            fillColor: color,
+                            color: '#ffffff',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 0.9
+                        }).addTo(map);
+                        bounds.push([a.latitude, a.longitude]);
+                        added++;
+                    }
+                });
 
-            if (added > 0) {
-                map.fitBounds(bounds, { padding: [30, 30] });
-            } else {
-                map.setView([0, 0], 2);
-            }
-            
-            setTimeout(function() {
-                window.print();
-            }, 1000);
-        }, 100);
-    </script>
-</body>
-</html>`);
+                if (added > 0) {
+                    map.fitBounds(bounds, { padding: [30, 30] });
+                } else {
+                    map.setView([0, 0], 2);
+                }
+                
+                setTimeout(function() {
+                    window.print();
+                }, 1000);
+            }, 100);
+        </script>
+    </body>
+    </html>`);
     win.document.close();
     win.focus();
   };
@@ -631,7 +631,7 @@ const ReportDetails = () => {
                 </div>
                 <div className="p-4 lg:p-6 bg-slate-50 border border-border/10 rounded-2xl italic">
                   <p className="text-muted-foreground text-xs lg:text-sm font-medium leading-relaxed m-0 opacity-80">
-                    "{getTranslated(report.description, lang) || t('reports.details.summary_placeholder', { type: t(`report_templates.${report.type}`, report.type.replace('_', ' ')) })}"
+                    "{getTranslated(report.description, lang) === 'null' ? 'No Description' : getTranslated(report.description, lang) || t('reports.details.summary_placeholder', { type: t(`report_templates.${report.type}`, report.type.replace('_', ' ')) })}"
                   </p>
                 </div>
               </div>

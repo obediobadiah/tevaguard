@@ -125,18 +125,18 @@ const Alerts = () => {
     const stat = (alert.status || '').toLowerCase();
     const sevValue = (alert.severity || '').toLowerCase();
 
-    const matchesSearch = searchTerm === '' || 
-      desc.includes(searchTerm.toLowerCase()) || 
-      locName.includes(searchTerm.toLowerCase()) || 
+    const matchesSearch = searchTerm === '' ||
+      desc.includes(searchTerm.toLowerCase()) ||
+      locName.includes(searchTerm.toLowerCase()) ||
       region.includes(searchTerm.toLowerCase());
-    
+
     const matchesType = filterType === 'all' || alert.type === filterType;
     const matchesStatus = filterStatus === 'all' || stat === filterStatus.toLowerCase();
     const matchesSeverity = filterSeverity === 'all' || sevValue === filterSeverity.toLowerCase();
-    
-    const matchesArea = filterArea === 'all' || 
+
+    const matchesArea = filterArea === 'all' ||
       (alert.region || alert.location_name || '').toLowerCase().includes(filterArea.toLowerCase());
-    
+
     let matchesDateTime = true;
     if (dateRangePreset !== 'all') {
       const alertDateObj = new Date(alert.timestamp || alert.created_at);
@@ -162,7 +162,7 @@ const Alerts = () => {
     }
 
     const matchesVisibility = !isObserver || vis !== 'private';
-    
+
     let matchesVisibilityFilter = true;
     if (filterVisibility === 'mine') {
       matchesVisibilityFilter = String(alert.owner_id) === String(currentUser?.id);
@@ -173,10 +173,10 @@ const Alerts = () => {
     }
 
     const matchesUserFilter = !filterUserId || String(alert.owner_id) === String(filterUserId);
-    
-    return matchesSearch && matchesType && matchesStatus && matchesSeverity && 
-           matchesArea && matchesDateTime && matchesVisibility && 
-           matchesVisibilityFilter && matchesUserFilter;
+
+    return matchesSearch && matchesType && matchesStatus && matchesSeverity &&
+      matchesArea && matchesDateTime && matchesVisibility &&
+      matchesVisibilityFilter && matchesUserFilter;
   });
 
   useEffect(() => { setCurrentPage(1); }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, dateRangePreset, customStartDate, customEndDate, filterVisibility, filterUserId]);
@@ -188,7 +188,7 @@ const Alerts = () => {
     fire: { icon: <MdLocalFireDepartment />, color: '#ef4444', bg: '#fef2f2', label: 'Fire' },
     deforestation: { icon: <MdOutlineForest />, color: '#f59e0b', bg: '#fffbeb', label: 'Deforestation' },
     pollution: { icon: <MdWater />, color: '#0ea5e9', bg: '#f0f9ff', label: 'Pollution' },
-    poaching: { icon: <MdPets />, color: '#a855f7', bg: '#faf5ff', label: 'Poaching' },
+    // poaching: { icon: <MdPets />, color: '#a855f7', bg: '#faf5ff', label: 'Poaching' },
     mining: { icon: <MdConstruction />, color: '#f97316', bg: '#fff7ed', label: 'Mining' },
     inland_fishing_risk: { icon: <MdAnchor />, color: '#6366f1', bg: '#eef2ff', label: 'Inland Fishing' },
     fishing: { icon: <MdAnchor />, color: '#14b8a6', bg: '#f0fdfa', label: 'Fishing' },
@@ -285,13 +285,13 @@ const Alerts = () => {
       </div>
 
       {/* ── STAT STRIP ────────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 animate-visible">
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 animate-visible">
         {[
           { type: 'fire', label: t('alerts.fires') },
           { type: 'deforestation', label: t('alerts.deforestation') },
           { type: 'pollution', label: t('alerts.pollution') },
           { type: 'mining', label: t('alerts.mining') },
-          { type: 'poaching', label: t('alerts.poaching', 'Poaching') },
+          // { type: 'poaching', label: t('alerts.poaching', 'Poaching') },
           { type: 'inland_fishing_risk', label: t('alerts.inland_fishing') },
           { type: 'fishing', label: t('alerts.coastal_fishing') },
         ].map((stat) => {

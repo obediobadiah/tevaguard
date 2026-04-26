@@ -34,6 +34,29 @@ const Register = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
+  const getTranslated = (val, langCode = window?.localStorage?.getItem('i18nextLng')?.split('-')[0] || 'en') => {
+    if (!val || val === 'null' || val === 'undefined') return '';
+    if (typeof val === 'string') {
+      if (val === '{"en": "", "fr": ""}' || val === '{"en":"","fr":""}') return '';
+      try {
+        const parsed = JSON.parse(val);
+        if (!parsed) return '';
+        if (typeof parsed === 'object') {
+          const translated = parsed[langCode] || parsed['en'] || Object.values(parsed)[0];
+          return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+        }
+        return parsed;
+      } catch (e) {
+        return val.trim() !== '' ? val : '';
+      }
+    }
+    if (typeof val === 'object') {
+      const translated = val[langCode] || val['en'] || Object.values(val)[0];
+      return (translated && translated.trim && translated.trim() !== '') ? translated : '';
+    }
+    return val;
+  };
+
   // Fetch active African countries for the dropdown
   React.useEffect(() => {
     geographyAPI.getCountries(true)
@@ -145,7 +168,7 @@ const Register = () => {
                 </div>
               </div>
               <div className="pt-4">
-                <button 
+                <button
                   onClick={() => navigate('/login')}
                   className="px-12 py-4 bg-primary text-white rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 active:scale-95 transition-all"
                 >
@@ -240,7 +263,7 @@ const Register = () => {
                       <select value={selectedCountry} onChange={(e) => setSelectedCountry(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" required>
                         <option value="">Select country</option>
                         {countries.map(c => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
+                          <option key={c.id} value={c.id}>{getTranslated(c.name)}</option>
                         ))}
                       </select>
                     </div>
@@ -254,7 +277,7 @@ const Register = () => {
                       >
                         <option value="">{provinces.length > 0 ? "Select province" : "Select a country first"}</option>
                         {provinces.map(p => (
-                          <option key={p.id} value={p.name}>{p.name}</option>
+                          <option key={p.id} value={p.name}>{getTranslated(p.name)}</option>
                         ))}
                       </select>
                     </div>
