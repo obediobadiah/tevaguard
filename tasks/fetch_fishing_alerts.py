@@ -304,7 +304,7 @@ def save_alerts(events: list, country_id: int, iso_code: str, country_polygon=No
             db.add(alert)
             db.commit()
             
-            if severity in ["high", "critical"]:
+            if severity == "critical":
                 broadcast_alert_notification(db, alert)
                 
             saved += 1

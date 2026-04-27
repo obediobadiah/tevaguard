@@ -121,9 +121,11 @@ def broadcast_alert_notification(db, alert_source: Any):
             "to_email": user.email,
             "alert_type": a_type,
             "severity": sev,
+            "severity_class": sev.lower(),
             "location": loc,
             "description": desc,
             "timestamp": ts,
+            "source": alert_source.source if isinstance(alert_source, Alert) else alert_source.get("source", "Satellite Intelligence"),
             "view_link": f"{config['frontend_url']}/alerts",
             "frontend_url": config["frontend_url"]
         }

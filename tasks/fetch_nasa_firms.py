@@ -128,7 +128,9 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                 if confidence <= min_confidence:
                     continue
 
-                if confidence >= 80:
+                if confidence >= 95:
+                    severity = "critical"
+                elif confidence >= 80:
                     severity = "high"
                 elif confidence >= 65:
                     severity = "medium"
@@ -203,7 +205,7 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                     db.commit()
                     country_alerts += 1
                     
-                    if severity in ["medium", "high", "critical"]:
+                    if severity == "critical":
                         broadcast_alert_notification(db, new_alert)
                 except IntegrityError:
                     db.rollback()

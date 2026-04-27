@@ -1,221 +1,305 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>High Severity Alert</title>
+  <title>TevaGuard | Tactical Intelligence Uplink</title>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background-color: #0c0a09;
+      font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
       margin: 0;
       padding: 0;
       -webkit-font-smoothing: antialiased;
+      color: #0f172a;
     }
+
     .wrapper {
       width: 100%;
-      table-layout: fixed;
-      background-color: #0c0a09;
-      padding-bottom: 40px;
+      background-color: #f1f5f9;
+      padding: 40px 0;
     }
+
     .container {
       max-width: 600px;
-      margin: 40px auto;
-      background-color: #111111;
-      border-radius: 24px;
-      overflow: hidden;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
-      border: 1px solid #333333;
-    }
-    .header {
-      background-color: #d94a38;
-      padding: 40px 20px;
-      text-align: center;
-    }
-    .logo-container {
-      width: 70px;
-      height: 70px;
+      margin: 0 auto;
       background-color: #ffffff;
       border-radius: 20px;
-      margin: 0 auto 15px;
-      display: inline-block;
-      vertical-align: middle;
-      padding: 10px;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);
+      border: 1px solid #e2e8f0;
     }
+
+    /* HEADER: TACTICAL BRANDING */
+    .header {
+      padding: 48px 40px;
+      text-align: center;
+      background: linear-gradient(to bottom, #ffffff, #f8fafc);
+      border-bottom: 1px solid #f1f5f9;
+    }
+
     .logo-img {
-      width: 45px;
-      height: 45px;
-      margin-top: 12px;
+      height: 44px;
+      margin-bottom: 16px;
     }
-    .brand-name {
-      margin: 0;
-      font-size: 20px;
+
+    .brand-title {
+      font-size: 12px;
       font-weight: 900;
-      letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: #ffffff;
+      letter-spacing: 0.4em;
+      color: #64748b;
+      margin: 0;
     }
-    .status-badge {
+
+    .active-indicator {
       display: inline-block;
-      padding: 6px 16px;
-      background-color: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
+      width: 8px;
+      height: 8px;
+      background-color: #10b981;
+      border-radius: 50%;
+      margin-right: 4px;
+      box-shadow: 0 0 10px #10b981;
+    }
+
+    /* HERO: BRIEFING TYPE */
+    .hero {
+      padding: 48px 40px 0;
+      text-align: center;
+    }
+
+    .alert-badge {
+      display: inline-block;
+      padding: 8px 16px;
       border-radius: 12px;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.2em;
-      margin-top: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      letter-spacing: 0.1em;
+      margin-bottom: 24px;
     }
+
+    .badge-critical {
+      background-color: #fef2f2;
+      color: #ef4444;
+      border: 1px solid #fee2e2;
+    }
+
+    .badge-high {
+      background-color: #fffbeb;
+      color: #f59e0b;
+      border: 1px solid #fef3c7;
+    }
+
+    .badge-medium {
+      background-color: #f0fdf4;
+      color: #10b981;
+      border: 1px solid #dcfce7;
+    }
+
+    .report-title {
+      font-size: 32px;
+      font-weight: 900;
+      color: #0f172a;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .report-meta {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    /* CONTENT: INTELLIGENCE GRID */
     .content {
       padding: 40px;
-      color: #e2e8f0;
     }
-    .content h2 {
-      margin-top: 0;
-      font-size: 24px;
-      font-weight: 900;
-      letter-spacing: -0.025em;
-      color: #ffffff;
-      text-transform: uppercase;
-    }
+
     .intel-grid {
-      background-color: #1a1a1a;
-      border: 1px solid #333333;
-      border-radius: 20px;
-      margin: 30px 0;
-      padding: 24px;
+      background-color: #f8fafc;
+      border-radius: 16px;
+      padding: 32px;
+      border: 1px solid #f1f5f9;
+      margin-bottom: 32px;
     }
-    .intel-item {
-      padding: 12px 0;
-      border-bottom: 1px solid #333333;
-    }
-    .intel-item:last-child {
-      border-bottom: none;
-    }
+
     .intel-row {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 16px 0;
       display: table;
       width: 100%;
     }
-    .intel-cell {
-      display: table-cell;
-      width: 50%;
-      vertical-align: top;
-      padding-bottom: 15px;
+
+    .intel-row:last-child {
+      border-bottom: none;
     }
+
     .intel-label {
-      font-size: 10px;
+      display: table-cell;
+      width: 35%;
+      font-size: 11px;
       font-weight: 800;
+      color: #94a3b8;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: #64748b;
-      margin-bottom: 4px;
+      letter-spacing: 0.05em;
+      vertical-align: top;
     }
+
     .intel-value {
-      font-size: 14px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-    .severity-badge {
-      color: #d94a38;
-      font-weight: 900;
-    }
-    .desc-box {
-      border-left: 4px solid #d94a38;
-      padding: 15px 15px 15px 25px;
-      background-color: #1a1a1a;
-      border-radius: 4px 16px 16px 4px;
-      margin: 30px 0;
+      display: table-cell;
       font-size: 15px;
-      line-height: 1.6;
-      color: #cbd5e1;
-      font-style: italic;
+      font-weight: 700;
+      color: #1e293b;
+      vertical-align: top;
     }
+
+    .description-box {
+      font-size: 16px;
+      line-height: 1.6;
+      color: #475569;
+      margin: 0 0 40px 0;
+      padding: 0 10px;
+    }
+
+    /* ACTION BUTTON: VIBRANT GRADIENT */
     .btn-container {
       text-align: center;
-      margin-top: 40px;
     }
+
     .btn {
       display: inline-block;
-      padding: 16px 32px;
-      background-color: #ffffff;
-      color: #000000;
+      padding: 20px 44px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff !important;
       text-decoration: none;
-      border-radius: 16px;
-      font-weight: 900;
-      font-size: 13px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.4);
+    }
+
+    /* FOOTER: SECURITY TIER */
+    .footer {
+      padding: 48px 40px;
+      text-align: center;
+      background-color: #0f172a;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .social-links {
+      margin-bottom: 32px;
+    }
+
+    .social-link {
+      color: #94a3b8;
+      text-decoration: none;
+      margin: 0 15px;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.1em;
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
     }
-    .footer {
-      padding: 30px;
-      text-align: center;
-      font-size: 11px;
-      color: #4b5563;
-      border-top: 1px solid #1f2937;
+
+    .footer-divider {
+      height: 1px;
+      background-color: #1e293b;
+      margin: 32px auto;
+      width: 60px;
+    }
+
+    .legal-text {
+      line-height: 1.8;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    @media only screen and (max-width: 600px) {
+      .container {
+        border-radius: 0;
+      }
+
+      .intel-label {
+        display: block;
+        width: 100%;
+        margin-bottom: 4px;
+      }
+
+      .intel-value {
+        display: block;
+        width: 100%;
+      }
+
+      .report-title {
+        font-size: 26px;
+      }
     }
   </style>
 </head>
+
 <body>
   <div class="wrapper">
     <div class="container">
       <div class="header">
-        <div class="logo-container">
-          <img src="{{frontend_url}}/images/tevaguard-logo.svg" alt="TevaGuard" class="logo-img">
-        </div>
-        <h1 class="brand-name">🚨 IMPORTANT ALERT</h1>
-        <div class="status-badge">URGENT UPDATE</div>
+        <img src="{{frontend_url}}/images/tevaguard-logo.svg" alt="TevaGuard" class="logo-img">
+        <p class="brand-title"><span class="active-indicator"></span> Intelligence Uplink </p>
       </div>
-      
+
+      <div class="hero">
+        <div class="alert-badge badge-{{severity_class}}">{{severity}} Breach Detected</div>
+        <h1 class="report-title">{{type_label}}</h1>
+        <p class="report-meta">Reference: #{{alert_id}} • {{timestamp}}</p>
+      </div>
+
       <div class="content">
-        <h2>New Activity Alert</h2>
-        <p>A new high-priority environmental event has been reported in your area. Please check the details below.</p>
-        
+        <div class="description-box">
+          {{description}}
+        </div>
+
         <div class="intel-grid">
           <div class="intel-row">
-            <div class="intel-cell">
-              <div class="intel-label">Event Type</div>
-              <div class="intel-value">{{alert_type}}</div>
-            </div>
-            <div class="intel-cell">
-              <div class="intel-label">Severity Level</div>
-              <div class="intel-value severity-badge">{{severity}}</div>
-            </div>
+            <div class="intel-label">Coordinates</div>
+            <div class="intel-value">{{latitude}}, {{longitude}}</div>
           </div>
-          <div class="intel-row" style="margin-top: 15px;">
-            <div class="intel-cell">
-              <div class="intel-label">Location</div>
-              <div class="intel-value">{{location}}</div>
-            </div>
-            <div class="intel-cell">
-              <div class="intel-label">Time Recorded</div>
-              <div class="intel-value">{{timestamp}}</div>
-            </div>
+          <div class="intel-row">
+            <div class="intel-label">Target Area</div>
+            <div class="intel-value">{{location}}</div>
+          </div>
+          <div class="intel-row">
+            <div class="intel-label">Intel Source</div>
+            <div class="intel-value">{{source}}</div>
+          </div>
+          <div class="intel-row">
+            <div class="intel-label">Affected</div>
+            <div class="intel-value">{{affected_area}}</div>
           </div>
         </div>
-        
-        <div class="intel-label" style="margin-bottom: 10px;">Event Details</div>
-        <div class="desc-box">
-          "{{description}}"
-        </div>
-        
+
         <div class="btn-container">
-          <a href="{{view_link}}" class="btn">View on Dashboard</a>
+          <a href="{{view_link}}" class="btn">Initiate Tactical View →</a>
         </div>
       </div>
-      
+
       <div class="footer">
-        <div style="margin-bottom: 15px; font-weight: bold; font-size: 12px;">
-          <a href="https://x.com/tevaguard?s=21" style="color: #64748b; text-decoration: none; margin: 0 10px;">Twitter</a> | 
-          <a href="https://www.linkedin.com/company/tevaguard/" style="color: #64748b; text-decoration: none; margin: 0 10px;">LinkedIn</a> | 
-          <a href="https://web.facebook.com/profile.php?id=61573353960815" style="color: #64748b; text-decoration: none; margin: 0 10px;">Facebook</a>
+        <div class="social-links">
+          <a href="https://x.com/tevaguard?s=21" class="social-link">Twitter</a>
+          <a href="https://www.linkedin.com/company/tevaguard/" class="social-link">LinkedIn</a>
+          <a href="https://web.facebook.com/profile.php?id=61573353960815" class="social-link">Facebook</a>
         </div>
-        &copy; 2026 TevaGuard. Watching Over Nature.<br>
-        This is an automated alert from the monitoring system.
+        <div class="footer-divider"></div>
+        <div class="legal-text">
+          &copy; 2026 TevaGuard Environmental Intelligence.<br>
+          Authorized personnel only. This briefing contains sensitive geospatial telemetry.
+        </div>
       </div>
     </div>
   </div>
 </body>
+
 </html>

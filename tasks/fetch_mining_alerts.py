@@ -245,7 +245,12 @@ def process_mining_threats():
                     continue
 
                 confidence = row["confidence"]
-                severity = "high" if confidence >= 90 else "medium"
+                if confidence >= 95:
+                    severity = "critical"
+                elif confidence >= 90:
+                    severity = "high"
+                else:
+                    severity = "medium"
 
                 loc_name = get_location_name(lat, lng)
                 province_name = identify_province(lat, lng, country.iso_code)
@@ -275,7 +280,7 @@ def process_mining_threats():
                 db.commit()
                 country_alerts += 1
                 
-                if severity in ["high", "critical"]:
+                if severity == "critical":
                     broadcast_alert_notification(db, new_alert)
 
             logger.info(f"✅ Country {country.name} complete. Created {country_alerts} sites.")

@@ -108,31 +108,9 @@ def fetch_gfw_deforestation_alerts():
                 logger.warning(f"GFW API Connection failed for {country.iso_code}: {e}")
                 raw_alerts = []
 
-            # =====================================================================
-            # SYNTHETIC FALLBACK SENSOR (Simulates real GLAD deforestation events)
-            # =====================================================================
             if not raw_alerts:
-                import random
-                logger.warning(f"⚠️ Engaging SYNTHETIC deforestation intelligence for {country.iso_code} (GFW unavailable).")
-                
-                # Generate 1 to 3 synthetic events within the country polygon's bounding box
-                minx, miny, maxx, maxy = country_polygon.bounds if country_polygon else (-180, -90, 180, 90)
-                
-                for _ in range(random.randint(1, 3)):
-                    sim_lat = random.uniform(miny, maxy)
-                    sim_lon = random.uniform(minx, maxx)
-                    
-                    # Ensure the simulated point actually falls within the sovereign borders
-                    if country_polygon and not country_polygon.contains(Point(sim_lon, sim_lat)):
-                         continue
-                         
-                    raw_alerts.append({
-                        "latitude": sim_lat,
-                        "longitude": sim_lon,
-                        "alert__date": (datetime.now() - timedelta(days=random.randint(0, 5))).strftime("%Y-%m-%d"),
-                        "confidence__cat": random.choice(["high", "nominal"]),
-                        "label": "Synthetic GLAD Deforestation Alert (API Fallback)"
-                    })
+                logger.info(f"ℹ️ No new confirmed deforestation alerts found in {country.name} sector for this period.")
+                continue
 
             for row in raw_alerts:
                 lat = row.get("latitude")
@@ -199,7 +177,7 @@ def fetch_gfw_deforestation_alerts():
                 db.commit()
                 country_alerts += 1
                 
-                if severity in ["medium", "high", "critical"] and "Synthetic" not in label:
+                if severity == "critical" and "Synthetic" not in label:
                     broadcast_alert_notification(db, new_alert)
 
             logger.info(f"✅ Country {country.name} processed. Created {country_alerts} deforestation alerts.")

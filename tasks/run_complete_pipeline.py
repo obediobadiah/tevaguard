@@ -13,11 +13,15 @@ Orchestrates the entire platform workflow in one command:
 All alerts are scientifically mapped to DRC provinces using Point-in-Polygon analysis.
 """
 
+import os
 import sys
 import logging
 from pathlib import Path
 from datetime import datetime
 from dotenv import load_dotenv
+
+# Add parent directory to path so we can import 'tasks' and 'utils' packages
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Import the actual processing functions from each task module
 from tasks.gee_local_export import main as run_gee_export

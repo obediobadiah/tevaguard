@@ -238,13 +238,12 @@ def fetch_inland_fishing_alerts():
                 continue
             logger.info(f"📍 Processing theater: {country.name} ({country.iso_code})...")
             
-            # THEATER FALLBACK: Use synthetic data if GEE export is missing for this country
+            # THEATER FALLBACK: Check if we have real data
             if not boat_features:
-                 synthetic_data = generate_synthetic_inland_detections(db, country.id)
-                 current_boat_features = synthetic_data.get("features", [])
-            else:
-                 current_boat_features = boat_features
-
+                 logger.warning(f"⚠️ No real satellite telemetry found for {country.name}. Skipping alert creation to maintain data integrity.")
+                 continue
+            
+            current_boat_features = boat_features
             country_polygon = get_country_boundary(country.iso_code)
             country_alerts = 0
 
@@ -322,6 +321,10 @@ def fetch_inland_fishing_alerts():
                         f"Distance to Protected Area: {distance_to_protected_area(lat, lon):.1f} km"
                     )
 
+                    # Determine the actual source for classification
+                    raw_source = boat_feature.get("properties", {}).get("source", "Sentinel-1/2 (Google Earth Engine)")
+                    is_synthetic = "Synthetic" in raw_source
+
                     new_alert = Alert(
                         type="inland_fishing_risk",
                         severity=severity,
@@ -333,7 +336,7 @@ def fetch_inland_fishing_alerts():
                         timestamp=datetime.now(timezone.utc),
                         description=description,
                         status="active",
-                        source="Sentinel-1/2 (Google Earth Engine)",
+                        source=raw_source,
                         affected_area="Fishing Activity Zone (~10km radius)",
                         country_id=country.id,
                     )
@@ -341,7 +344,8 @@ def fetch_inland_fishing_alerts():
                     db.add(new_alert)
                     db.commit()
                     
-                    if severity in ["medium", "high", "critical"]:
+                    # BUSINESS RULE: Only broadcast notifications for CRITICAL alerts (Urgent Action Required)
+                    if severity == "critical" and not is_synthetic:
                         broadcast_alert_notification(db, new_alert)
                         
                     alerts_created += 1
