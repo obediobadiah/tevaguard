@@ -217,7 +217,7 @@ const LandingPage = () => {
                 </span>
                 {t('landing.hero_badge')}
               </div>
-              <h1 className="text-xl md:text-[5rem] font-black mb-6 text-white leading-[0.9] font-display drop-shadow-2xl tracking-[-0.05em]">
+              <h1 className="text-6xl md:text-[5rem] font-black mb-6 text-white leading-[0.9] font-display drop-shadow-2xl tracking-[-0.05em]">
                 {t('landing.hero_title_line1')} <br /> <span className="text-primary">{t('landing.hero_title_line2')}</span>
               </h1>
               <p className="text-lg md:text-xl mb-10 text-white/80 max-w-xl leading-relaxed drop-shadow-md font-medium">
