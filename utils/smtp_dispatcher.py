@@ -15,12 +15,12 @@ TEMPLATE_DIR = BASE_DIR / "templates"
 def get_smtp_config():
     """Dynamically pull SMTP configuration from environment to ensure freshness."""
     return {
-        "host": os.getenv("SMTP_HOST", "smtp.gmail.com"),
-        "port": int(os.getenv("SMTP_PORT", 587)),
+        "host": os.getenv("SMTP_HOST", "smtp.hostinger.com"),
+        "port": int(os.getenv("SMTP_PORT", 465)),
         "user": os.getenv("EMAIL_USER"),
         "pass": os.getenv("EMAIL_PASS"),
-        "admin": os.getenv("ADMIN_EMAIL", "compliance@tevaguard.org"),
-        "frontend_url": os.getenv("FRONTEND_URL", "http://localhost:3000")
+        "admin": os.getenv("ADMIN_EMAIL", "info@tevaguard.org"),
+        "frontend_url": os.getenv("FRONTEND_URL", "http://localhost:3001")
     }
 
 def render_local_template(filename: str, params: dict) -> str:
@@ -50,7 +50,7 @@ def send_smtp_email(to_email: str, subject: str, html_content: str):
         return
 
     msg = MIMEMultipart()
-    msg['From'] = f"TEVAGUARD Intelligence <{config['user']}>"
+    msg['From'] = f"TEVAGUARD Platform <{config['user']}>"
     msg['To'] = to_email
     msg['Subject'] = subject
 
