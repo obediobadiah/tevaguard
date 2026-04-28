@@ -73,7 +73,7 @@ const StatsSection = () => {
     {
       id: 1,
       icon: <MdOutlinePublic />,
-      value: 125,
+      value: 50,
       label: t('landing.stats1_label'),
       subtitle: t('landing.stats1_subtitle'),
       suffix: "+",
@@ -84,7 +84,7 @@ const StatsSection = () => {
     {
       id: 2,
       icon: <MdPeopleOutline />,
-      value: 15000,
+      value: 50,
       label: t('landing.stats2_label'),
       subtitle: t('landing.stats2_subtitle'),
       suffix: "+",
@@ -121,9 +121,9 @@ const StatsSection = () => {
       {/* Background Image */}
       <div className="absolute inset-0">
         <div className="absolute inset-0 bg-black/40"></div>
-        <img 
-          src="/images/landing/33f129c7e50a93a105d7df523acee6e5.jpg" 
-          alt="Conservation background" 
+        <img
+          src="/images/landing/33f129c7e50a93a105d7df523acee6e5.jpg"
+          alt="Conservation background"
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-slate-950"></div>
@@ -136,11 +136,11 @@ const StatsSection = () => {
             <MdSpeed className="text-primary text-xl" />
             <span className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">{t('landing.stats_badge')}</span>
           </div>
-          
+
           <h2 className="text-4xl md:text-6xl lg:text-8xl font-black mb-6 text-white font-display tracking-tight leading-none">
             {t('landing.stats_title_line1')} <span className="text-transparent bg-clip-text bg-primary">{t('landing.stats_title_line2')}</span>
           </h2>
-          
+
           <p className="text-lg md:text-xl text-white/60 max-w-3xl mx-auto font-medium leading-relaxed">
             {t('landing.stats_subtitle')}
           </p>
@@ -149,14 +149,14 @@ const StatsSection = () => {
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
           {stats.map((stat, index) => (
-            <div 
-              key={stat.id} 
+            <div
+              key={stat.id}
               className="relative"
               style={{ animationDelay: `${index * 150}ms` }}
             >
               {/* Card */}
               <div className="relative h-full bg-white/10 backdrop-blur-lg rounded-[4rem] p-8 lg:p-10 border border-white/20 shadow-2xl overflow-hidden">
-                
+
                 {/* Content */}
                 <div className="relative z-10">
                   {/* Icon */}
@@ -176,7 +176,7 @@ const StatsSection = () => {
                   {/* Label */}
                   <h3 className="text-xl lg:text-2xl font-bold text-white mb-2 leading-tight">{stat.label}</h3>
                   <p className="text-sm text-white/60 mb-4">{stat.subtitle}</p>
-                  
+
                   {/* Description */}
                   <p className="text-sm text-white/40 leading-relaxed mb-6">{stat.description}</p>
 
