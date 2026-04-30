@@ -131,6 +131,8 @@ def fetch_gfw_loitering_events(country_polygon=None) -> list:
 
     payload = {
         "datasets": ["public-global-loitering-events:latest"],
+        "startDate": start,
+        "endDate": end,
         "geometry": search_geometry,
     }
 
@@ -141,7 +143,7 @@ def fetch_gfw_loitering_events(country_polygon=None) -> list:
     try:
         response = requests.post(
             f"{GFW_BASE_URL}/events",
-            params={"limit": 100, "offset": 0, "date-range": f"{start},{end}"},
+            params={"limit": 100, "offset": 0},
             json=payload,
             headers=gfw_headers,
             timeout=120,
@@ -163,11 +165,11 @@ def fetch_gfw_loitering_events(country_polygon=None) -> list:
     except requests.exceptions.Timeout:
         logger.warning("⏱️ GFW query timed out. Will retry with shorter window.")
         # Retry with 7 days
-        start_retry = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
+        payload["startDate"] = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
         try:
             r2 = requests.post(
                 f"{GFW_BASE_URL}/events",
-                params={"limit": 50, "offset": 0, "date-range": f"{start_retry},{end}"},
+                params={"limit": 50, "offset": 0},
                 json=payload,
                 headers=gfw_headers,
                 timeout=60,

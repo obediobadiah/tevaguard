@@ -24,7 +24,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-GFW_API_URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/v20230215/query"
+GFW_API_URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query/json"
 
 
 def get_country_polygon(iso_code):
@@ -77,11 +77,11 @@ def fetch_gfw_deforestation_alerts():
             
             date_threshold = (datetime.now() - timedelta(days=14)).strftime("%Y-%m-%d")
             sql = (
-                f"SELECT latitude, longitude, alert__date, confidence__cat "
-                f"FROM results "
+                f"SELECT latitude, longitude, gfw_integrated_alerts__date, gfw_integrated_alerts__confidence "
+                f"FROM data "
                 f"WHERE iso = '{country.iso_code}' "
-                f"AND alert__date >= '{date_threshold}' "
-                f"AND confidence__cat = 'high' "
+                f"AND gfw_integrated_alerts__date >= '{date_threshold}' "
+                f"AND gfw_integrated_alerts__confidence = 'high' "
                 f"LIMIT 50"
             )
 
@@ -94,7 +94,7 @@ def fetch_gfw_deforestation_alerts():
                 headers["x-api-key"] = gfw_key
 
             try:
-                # Use the stable version tag instead of 'latest' which is failing
+                # Use the stable GFW_API_URL pointing to the latest version
                 gfw_url = GFW_API_URL
                 logger.info(f"Querying GFW Data API sector {country.iso_code} since {date_threshold}...")
                 response = requests.get(gfw_url, params=params, headers=headers, timeout=30)
@@ -115,8 +115,8 @@ def fetch_gfw_deforestation_alerts():
             for row in raw_alerts:
                 lat = row.get("latitude")
                 lng = row.get("longitude")
-                alert_date = row.get("alert__date")
-                conf_cat = row.get("confidence__cat", "nominal")
+                alert_date = row.get("gfw_integrated_alerts__date")
+                conf_cat = row.get("gfw_integrated_alerts__confidence", "nominal")
                 label = row.get("label", "Automated GLAD-L Deforestation Alert")
 
                 if country_polygon and not country_polygon.contains(Point(lng, lat)):
