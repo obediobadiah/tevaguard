@@ -76,7 +76,7 @@ def init_earth_engine():
     try:
         # Use Tevaguard project ID
         ee.Initialize(project='tevaguarg', opt_url='https://earthengine.googleapis.com')
-        logger.info("✅ Earth Engine initialized successfully with project: tevaguarg")
+        logger.info("✅ Earth Engine initialized successfully with project: tevaguard")
         return True
     except Exception as e:
         # If automatic fails, provide helpful error message

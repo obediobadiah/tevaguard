@@ -94,8 +94,8 @@ def fetch_gfw_deforestation_alerts():
                 headers["x-api-key"] = gfw_key
 
             try:
-                # Use the 'latest' version tag which tracks the most current GLAD dataset
-                gfw_url = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query"
+                # Use the stable version tag instead of 'latest' which is failing
+                gfw_url = GFW_API_URL
                 logger.info(f"Querying GFW Data API sector {country.iso_code} since {date_threshold}...")
                 response = requests.get(gfw_url, params=params, headers=headers, timeout=30)
                 

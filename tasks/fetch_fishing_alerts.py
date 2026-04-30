@@ -131,19 +131,17 @@ def fetch_gfw_loitering_events(country_polygon=None) -> list:
 
     payload = {
         "datasets": ["public-global-loitering-events:latest"],
-        "startDate": start,
-        "endDate": end,
         "geometry": search_geometry,
     }
 
     logger.info(
-        f"🛰️ Querying GFW loitering events ({start} → {end}) — DRC Maritime EEZ..."
+        f"🛰️ Querying GFW loitering events ({start} → {end}) — Maritime EEZ..."
     )
 
     try:
         response = requests.post(
             f"{GFW_BASE_URL}/events",
-            params={"limit": 100, "offset": 0},
+            params={"limit": 100, "offset": 0, "date-range": f"{start},{end}"},
             json=payload,
             headers=gfw_headers,
             timeout=120,
@@ -152,7 +150,7 @@ def fetch_gfw_loitering_events(country_polygon=None) -> list:
             data = response.json()
             total = data.get("total", 0)
             logger.info(
-                f"✅ GFW Response: {total} real loitering events in DRC maritime region."
+                f"✅ GFW Response: {total} real loitering events in current maritime region."
             )
             return data.get("entries", [])
         elif response.status_code == 401:
@@ -165,13 +163,11 @@ def fetch_gfw_loitering_events(country_polygon=None) -> list:
     except requests.exceptions.Timeout:
         logger.warning("⏱️ GFW query timed out. Will retry with shorter window.")
         # Retry with 7 days
-        payload["startDate"] = (
-            datetime.now(timezone.utc) - timedelta(days=7)
-        ).strftime("%Y-%m-%d")
+        start_retry = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
         try:
             r2 = requests.post(
                 f"{GFW_BASE_URL}/events",
-                params={"limit": 50, "offset": 0},
+                params={"limit": 50, "offset": 0, "date-range": f"{start_retry},{end}"},
                 json=payload,
                 headers=gfw_headers,
                 timeout=60,
@@ -279,6 +275,10 @@ def save_alerts(events: list, country_id: int, iso_code: str, country_polygon=No
                 ts = datetime.fromisoformat(event["start"].replace("Z", "+00:00"))
             except Exception:
                 ts = datetime.now(timezone.utc)
+
+            # Skip events older than 2025 (since we only have DB partitions from 2025 onwards)
+            if ts.year < 2025:
+                continue
 
             # Reverse geocode (with Nominatim rate limit)
             loc_name = get_location_name(lat, lon)
