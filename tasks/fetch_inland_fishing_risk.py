@@ -170,6 +170,8 @@ def generate_synthetic_inland_detections(db, country_id: int) -> Dict:
         # Force a tight 3km cluster radius to ensure they trigger the S1 density thresholds
         radius = 3.0 / 111.0 
         
+        zone_name_en = zone.name.get('en', str(zone.name)) if isinstance(zone.name, dict) else zone.name
+        
         for i in range(count):
             lat_off = random.uniform(-radius, radius)
             lon_off = random.uniform(-radius, radius)
@@ -185,7 +187,7 @@ def generate_synthetic_inland_detections(db, country_id: int) -> Dict:
                     "boat_count": random.randint(1, 8),
                     "persistence": random.randint(2, 4),
                     "source": "Sentinel-1 Synthetic",
-                    "zone_name": zone.name,
+                    "zone_name": zone_name_en,
                     "water_body": zone.water_body or "Inland Waterway"
                 }
             })

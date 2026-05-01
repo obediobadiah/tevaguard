@@ -111,8 +111,9 @@ def get_live_mining_alerts(db, country_id: int):
     t2 = today.strftime("%Y-%m-%d")
 
     for zone_obj in zones:
+        zone_name_en = zone_obj.name.get('en', str(zone_obj.name)) if isinstance(zone_obj.name, dict) else zone_obj.name
         zone = {
-            "name": zone_obj.name,
+            "name": zone_name_en,
             "lon": zone_obj.longitude,
             "lat": zone_obj.latitude,
             "radius_km": zone_obj.radius_km or 10,

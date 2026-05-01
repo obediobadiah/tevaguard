@@ -94,8 +94,9 @@ def get_live_pollution_alerts(db, country_id: int):
 
     hubs = []
     for zone in zones:
+        zone_name_en = zone.name.get('en', str(zone.name)) if isinstance(zone.name, dict) else zone.name
         hubs.append({
-            "name": zone.name,
+            "name": zone_name_en,
             "lon": zone.longitude,
             "lat": zone.latitude,
             "radius_km": zone.radius_km or 25
