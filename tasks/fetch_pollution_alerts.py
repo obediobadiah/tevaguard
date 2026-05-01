@@ -217,6 +217,10 @@ def process_pollution_threats():
     try:
         for country in active_countries:
             country_name_en = country.name.get('en', str(country.name)) if isinstance(country.name, dict) else country.name
+            if isinstance(country_name_en, str):
+                import re
+                country_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', country_name_en)
+                country_name_en = country_name_en.replace('\\"', '')
             
             if not country.iso_code:
                 logger.warning(f"⚠️ Skipping {country_name_en}: ISO code missing.")

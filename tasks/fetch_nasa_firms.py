@@ -87,10 +87,16 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
         return
 
     for country in active_countries:
+        country_name_en = country.name.get('en', str(country.name)) if isinstance(country.name, dict) else country.name
+        if isinstance(country_name_en, str):
+            import re
+            country_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', country_name_en)
+            country_name_en = country_name_en.replace('\\"', '')
+
         if not country.iso_code:
-            logger.warning(f"⚠️ Skipping {country.name}: ISO code missing.")
+            logger.warning(f"⚠️ Skipping {country_name_en}: ISO code missing.")
             continue
-        logger.info(f"📍 Fetching fires for {country.name} ({country.iso_code})...")
+        logger.info(f"📍 Fetching fires for {country_name_en} ({country.iso_code})...")
         
         country_polygon = get_country_boundary(country.iso_code)
         bbox = get_bbox_from_polygon(country_polygon)
@@ -210,10 +216,10 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                 except IntegrityError:
                     db.rollback()
 
-            logger.info(f"✅ Created {country_alerts} fire alerts for {country.name}")
+            logger.info(f"✅ Created {country_alerts} fire alerts for {country_name_en}")
 
         except Exception as e:
-            logger.error(f"Failed to process country {country.name}: {e}")
+            logger.error(f"Failed to process country {country_name_en}: {e}")
             db.rollback()
 
     db.close()
