@@ -207,8 +207,21 @@ def process_mining_threats():
 
     try:
         for country in active_countries:
-            country_name_en = country.name.get('en', str(country.name)) if isinstance(country.name, dict) else country.name
-            if isinstance(country_name_en, str):
+            # Robust name extraction
+            raw_name = country.name
+            if isinstance(raw_name, dict):
+                country_name_en = raw_name.get('en', str(raw_name))
+            elif isinstance(raw_name, str) and raw_name.startswith('{'):
+                try:
+                    import json
+                    country_name_en = json.loads(raw_name).get('en', raw_name)
+                except:
+                    country_name_en = raw_name
+            else:
+                country_name_en = str(raw_name)
+
+            # Final regex scrub for nested stringified JSON
+            if isinstance(country_name_en, str) and '{' in country_name_en:
                 import re
                 country_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', country_name_en)
                 country_name_en = country_name_en.replace('\\"', '')

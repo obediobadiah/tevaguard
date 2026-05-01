@@ -69,8 +69,20 @@ def fetch_gfw_deforestation_alerts():
 
     try:
         for country in active_countries:
-            country_name_en = country.name.get('en', str(country.name)) if isinstance(country.name, dict) else country.name
-            if isinstance(country_name_en, str):
+            # Country name cleanup
+            raw_country_name = country.name
+            if isinstance(raw_country_name, dict):
+                country_name_en = raw_country_name.get('en', str(raw_country_name))
+            elif isinstance(raw_country_name, str) and raw_country_name.startswith('{'):
+                try:
+                    import json
+                    country_name_en = json.loads(raw_country_name).get('en', raw_country_name)
+                except:
+                    country_name_en = raw_country_name
+            else:
+                country_name_en = str(raw_country_name)
+
+            if isinstance(country_name_en, str) and '{' in country_name_en:
                 import re
                 country_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', country_name_en)
                 country_name_en = country_name_en.replace('\\"', '')

@@ -95,10 +95,24 @@ def get_live_pollution_alerts(db, country_id: int):
     import re
     hubs = []
     for zone in zones:
-        zone_name_en = zone.name.get('en', str(zone.name)) if isinstance(zone.name, dict) else zone.name
-        if isinstance(zone_name_en, str):
+        # Zone name cleanup
+        raw_zone_name = zone.name
+        if isinstance(raw_zone_name, dict):
+            zone_name_en = raw_zone_name.get('en', str(raw_zone_name))
+        elif isinstance(raw_zone_name, str) and raw_zone_name.startswith('{'):
+            try:
+                import json
+                zone_name_en = json.loads(raw_zone_name).get('en', raw_zone_name)
+            except:
+                zone_name_en = raw_zone_name
+        else:
+            zone_name_en = str(raw_zone_name)
+
+        if isinstance(zone_name_en, str) and '{' in zone_name_en:
+            import re
             zone_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', zone_name_en)
-            zone_name_en = zone_name_en.replace('\\"', '') # clean any escaped quotes
+            zone_name_en = zone_name_en.replace('\\"', '')
+        
         hubs.append({
             "name": zone_name_en,
             "lon": zone.longitude,
@@ -216,8 +230,20 @@ def process_pollution_threats():
 
     try:
         for country in active_countries:
-            country_name_en = country.name.get('en', str(country.name)) if isinstance(country.name, dict) else country.name
-            if isinstance(country_name_en, str):
+            # Country name cleanup
+            raw_country_name = country.name
+            if isinstance(raw_country_name, dict):
+                country_name_en = raw_country_name.get('en', str(raw_country_name))
+            elif isinstance(raw_country_name, str) and raw_country_name.startswith('{'):
+                try:
+                    import json
+                    country_name_en = json.loads(raw_country_name).get('en', raw_country_name)
+                except:
+                    country_name_en = raw_country_name
+            else:
+                country_name_en = str(raw_country_name)
+
+            if isinstance(country_name_en, str) and '{' in country_name_en:
                 import re
                 country_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', country_name_en)
                 country_name_en = country_name_en.replace('\\"', '')
