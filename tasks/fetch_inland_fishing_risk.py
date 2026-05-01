@@ -233,14 +233,16 @@ def fetch_inland_fishing_alerts():
 
         # Iterate over each active country theater
         for country in active_countries:
+            country_name_en = country.name.get('en', str(country.name)) if isinstance(country.name, dict) else country.name
+            
             if not country.iso_code:
-                logger.warning(f"⚠️ Skipping {country.name}: ISO code missing.")
+                logger.warning(f"⚠️ Skipping {country_name_en}: ISO code missing.")
                 continue
-            logger.info(f"📍 Processing theater: {country.name} ({country.iso_code})...")
+            logger.info(f"📍 Processing theater: {country_name_en} ({country.iso_code})...")
             
             # THEATER FALLBACK: Check if we have real data
             if not boat_features:
-                 logger.warning(f"⚠️ No real satellite telemetry found for {country.name}. Skipping alert creation to maintain data integrity.")
+                 logger.warning(f"⚠️ No real satellite telemetry found for {country_name_en}. Skipping alert creation to maintain data integrity.")
                  continue
             
             current_boat_features = boat_features
@@ -316,7 +318,7 @@ def fetch_inland_fishing_alerts():
                     province_name = identify_province(lat, lon, country.iso_code)
 
                     description = (
-                        f"Inland fishing risk detected in {country.name}. "
+                        f"Inland fishing risk detected in {country_name_en}. "
                         f"Risk Score: {risk_score:.1%} | "
                         f"Distance to Protected Area: {distance_to_protected_area(lat, lon):.1f} km"
                     )
@@ -356,7 +358,7 @@ def fetch_inland_fishing_alerts():
                     db.rollback()
                     continue
             
-            logger.info(f"✅ Country {country.name} processed. alerts created: {country_alerts}")
+            logger.info(f"✅ Country {country_name_en} processed. alerts created: {country_alerts}")
 
         # ==============================================================================
         # STEP 7: AQUACULTURE MAPPING (OPTIONAL ADVANCED)

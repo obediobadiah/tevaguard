@@ -211,10 +211,12 @@ def process_pollution_threats():
 
     try:
         for country in active_countries:
+            country_name_en = country.name.get('en', str(country.name)) if isinstance(country.name, dict) else country.name
+            
             if not country.iso_code:
-                logger.warning(f"⚠️ Skipping {country.name}: ISO code missing.")
+                logger.warning(f"⚠️ Skipping {country_name_en}: ISO code missing.")
                 continue
-            logger.info(f"📍 Scanning pollution theater: {country.name} ({country.iso_code})...")
+            logger.info(f"📍 Scanning pollution theater: {country_name_en} ({country.iso_code})...")
             country_polygon = get_country_boundary(country.iso_code)
             
             # For this MVP, we only scan hubs that fall within the current country boundary
@@ -227,7 +229,7 @@ def process_pollution_threats():
                     # In a real system, we'd query for hubs/mines in the country from the DB
                     raw_alerts = get_live_pollution_alerts(db, country.id)
             except Exception as e:
-                logger.error(f"Failed to fetch pollution for {country.name}: {e}")
+                logger.error(f"Failed to fetch pollution for {country_name_en}: {e}")
                 continue
 
             for row in raw_alerts:
@@ -262,7 +264,7 @@ def process_pollution_threats():
                 province_name = identify_province(lat, lng, country.iso_code)
                 time.sleep(1.2)  
 
-                description = f"{row['label']} detected in {country.name}. {row['pollutant']} concentration recorded at {row['concentration']}."
+                description = f"{row['label']} detected in {country_name_en}. {row['pollutant']} concentration recorded at {row['concentration']}."
 
                 new_alert = Alert(
                     type="pollution",
@@ -287,7 +289,7 @@ def process_pollution_threats():
                 if severity == "critical":
                     broadcast_alert_notification(db, new_alert)
 
-            logger.info(f"✅ Country {country.name} complete. Created {country_alerts} plumes.")
+            logger.info(f"✅ Country {country_name_en} complete. Created {country_alerts} plumes.")
 
     except Exception as e:
         logger.error(f"Pollution fetch failed critically: {e}")

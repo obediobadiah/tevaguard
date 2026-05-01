@@ -340,19 +340,21 @@ def fetch_gfw_fishing_alerts():
     logger.info("🌊 TevaGuard Maritime Intelligence — Global Fishing Watch Active")
     
     for country in active_countries:
+        country_name_en = country.name.get('en', str(country.name)) if isinstance(country.name, dict) else country.name
+        
         if not country.iso_code:
-            logger.warning(f"⚠️ Skipping {country.name}: ISO code missing.")
+            logger.warning(f"⚠️ Skipping {country_name_en}: ISO code missing.")
             continue
-        logger.info(f"📍 Scanning maritime theater: {country.name} ({country.iso_code})...")
+        logger.info(f"📍 Scanning maritime theater: {country_name_en} ({country.iso_code})...")
         country_polygon = get_country_boundary(country.iso_code)
         
         events = fetch_gfw_loitering_events(country_polygon)
 
         if events:
             count = save_alerts(events, country.id, country.iso_code, country_polygon)
-            logger.info(f"🏁 Created {count} alerts for {country.name}")
+            logger.info(f"🏁 Created {count} alerts for {country_name_en}")
         else:
-            logger.info(f"🟢 No maritime detections for {country.name}")
+            logger.info(f"🟢 No maritime detections for {country_name_en}")
 
     db.close()
 

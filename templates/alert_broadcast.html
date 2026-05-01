@@ -248,13 +248,13 @@
     <div class="container">
       <div class="header">
         <img src="{{frontend_url}}/images/tevaguard-logo.svg" alt="TevaGuard" class="logo-img">
-        <p class="brand-title"><span class="active-indicator"></span> Monitoring Update </p>
+        <p class="brand-title"><span class="active-indicator"></span> {{lbl_monitoring_update}} </p>
       </div>
 
       <div class="hero">
-        <div class="alert-badge badge-{{severity_class}}">Status: {{severity}} Alert</div>
+        <div class="alert-badge badge-{{severity_class}}">{{lbl_status_alert}}</div>
         <h1 class="report-title">{{type_label}}</h1>
-        <p class="report-meta">Details: {{timestamp}}</p>
+        <p class="report-meta">{{lbl_details}}: {{timestamp}}</p>
       </div>
 
       <div class="content">
@@ -264,25 +264,25 @@
 
         <div class="intel-grid">
           <div class="intel-row">
-            <div class="intel-label">Coordinates</div>
+            <div class="intel-label">{{lbl_coordinates}}</div>
             <div class="intel-value">{{latitude}}, {{longitude}}</div>
           </div>
           <div class="intel-row">
-            <div class="intel-label">Target Area</div>
+            <div class="intel-label">{{lbl_target_area}}</div>
             <div class="intel-value">{{location}}</div>
           </div>
           <div class="intel-row">
-            <div class="intel-label">Intel Source</div>
+            <div class="intel-label">{{lbl_intel_source}}</div>
             <div class="intel-value">{{source}}</div>
           </div>
           <div class="intel-row">
-            <div class="intel-label">Affected</div>
+            <div class="intel-label">{{lbl_affected}}</div>
             <div class="intel-value">{{affected_area}}</div>
           </div>
         </div>
 
         <div class="btn-container">
-          <a href="{{view_link}}" class="btn">View Alerts →</a>
+          <a href="{{view_link}}" class="btn">{{lbl_view_alerts}}</a>
         </div>
       </div>
 
@@ -301,7 +301,7 @@
         <div class="footer-divider"></div>
         <div class="legal-text">
           &copy; 2026 TEVAGUARD — Universal Intelligence Suite.<br>
-          Tactical Grade Environmental Alert. Priority Broadcast.
+          {{lbl_footer_text}}
         </div>
       </div>
     </div>

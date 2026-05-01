@@ -781,7 +781,7 @@ const Map = () => {
       //   shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
       //   break;
       default:
-        shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="1" />`;
+        shapeHtml = `<circle cx="10" cy="10" r="3" fill="${color}" stroke="none" />`;
     }
 
     return L.divIcon({

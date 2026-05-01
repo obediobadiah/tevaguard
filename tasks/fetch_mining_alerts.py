@@ -202,10 +202,12 @@ def process_mining_threats():
 
     try:
         for country in active_countries:
+            country_name_en = country.name.get('en', str(country.name)) if isinstance(country.name, dict) else country.name
+            
             if not country.iso_code:
-                logger.warning(f"⚠️ Skipping {country.name}: ISO code missing.")
+                logger.warning(f"⚠️ Skipping {country_name_en}: ISO code missing.")
                 continue
-            logger.info(f"📍 Monitoring mining theater: {country.name} ({country.iso_code})...")
+            logger.info(f"📍 Monitoring mining theater: {country_name_en} ({country.iso_code})...")
             country_polygon = get_country_boundary(country.iso_code)
             
             country_alerts = 0
@@ -215,7 +217,7 @@ def process_mining_threats():
                 with timeout(seconds=120):
                     raw_alerts = get_live_mining_alerts(db, country.id)
             except Exception as e:
-                logger.error(f"Failed to fetch mining for {country.name}: {e}")
+                logger.error(f"Failed to fetch mining for {country_name_en}: {e}")
                 continue
 
             for row in raw_alerts:
@@ -257,7 +259,7 @@ def process_mining_threats():
                 time.sleep(1.2)
 
                 description = (
-                    f"{row['label']} detected in {country.name}. {row['mine_type']} identified via {row['trigger']}."
+                    f"{row['label']} detected in {country_name_en}. {row['mine_type']} identified via {row['trigger']}."
                 )
 
                 new_alert = Alert(
@@ -283,7 +285,7 @@ def process_mining_threats():
                 if severity == "critical":
                     broadcast_alert_notification(db, new_alert)
 
-            logger.info(f"✅ Country {country.name} complete. Created {country_alerts} sites.")
+            logger.info(f"✅ Country {country_name_en} complete. Created {country_alerts} sites.")
 
     except Exception as e:
         logger.error(f"Mining fetch failed critically: {e}")

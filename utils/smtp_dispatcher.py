@@ -12,6 +12,47 @@ logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).parent.parent
 TEMPLATE_DIR = BASE_DIR / "templates"
 
+TEMPLATE_TRANSLATIONS = {
+    "en": {
+        "lbl_status_alert": "Status: {severity} Alert",
+        "lbl_details": "Details",
+        "lbl_coordinates": "Coordinates",
+        "lbl_target_area": "Target Area",
+        "lbl_intel_source": "Intel Source",
+        "lbl_affected": "Affected",
+        "lbl_view_alerts": "View Alerts →",
+        "lbl_monitoring_update": "Monitoring Update",
+        "lbl_footer_text": "Tactical Grade Environmental Alert. Priority Broadcast.",
+        "high_severity_subject": "🚨 HIGH SEVERITY ALERT: {alert_type} detected in {location}",
+        "types": {
+            "MINING": "Mining",
+            "POLLUTION": "Pollution",
+            "DEFORESTATION": "Deforestation",
+            "FISHING": "Fishing",
+            "FIRE": "Fire"
+        }
+    },
+    "fr": {
+        "lbl_status_alert": "Statut: Alerte {severity}",
+        "lbl_details": "Détails",
+        "lbl_coordinates": "Coordonnées",
+        "lbl_target_area": "Zone cible",
+        "lbl_intel_source": "Source Intel",
+        "lbl_affected": "Affecté",
+        "lbl_view_alerts": "Voir les alertes →",
+        "lbl_monitoring_update": "Mise à jour de surveillance",
+        "lbl_footer_text": "Alerte environnementale de niveau tactique. Diffusion prioritaire.",
+        "high_severity_subject": "🚨 ALERTE DE SÉVÉRITÉ ÉLEVÉE: {alert_type} détecté(e) à {location}",
+        "types": {
+            "MINING": "Minière",
+            "POLLUTION": "Pollution",
+            "DEFORESTATION": "Déforestation",
+            "FISHING": "Pêche",
+            "FIRE": "Incendie"
+        }
+    }
+}
+
 def get_smtp_config():
     """Dynamically pull SMTP configuration from environment to ensure freshness."""
     return {
@@ -101,37 +142,66 @@ def broadcast_alert_notification(db, alert_source: Any):
                 logger.debug(f"Skipping notification for {user.email}: Country scoping exclusion")
                 continue
 
-        # Get translated fields if alert_source is an Alert instance
         if isinstance(alert_source, Alert):
             loc = alert_source.get_translated("location_name", user.preferred_language) or alert_source.get_translated("region", user.preferred_language)
             desc = alert_source.get_translated("description", user.preferred_language)
+            src = alert_source.get_translated("source", user.preferred_language) or "Satellite Intelligence"
             a_type = alert_source.type.upper()
             sev = alert_source.severity.upper()
             ts = alert_source.timestamp.isoformat() if alert_source.timestamp else "Just now"
+            lat = round(alert_source.latitude, 6) if alert_source.latitude else "Unknown"
+            lon = round(alert_source.longitude, 6) if alert_source.longitude else "Unknown"
+            affected = alert_source.affected_area or "Unknown"
         else:
             # Fallback for dict (should be migrated to object eventually)
             loc = alert_source.get("location_name", "Unknown Region")
             desc = alert_source.get("description", "No details provided")
+            src = alert_source.get("source", "Satellite Intelligence")
             a_type = alert_source.get("type", "Unknown").upper()
             sev = alert_source.get("severity", "Medium").upper()
             ts = alert_source.get("timestamp", "Just now")
+            lat = alert_source.get("latitude", "Unknown")
+            lon = alert_source.get("longitude", "Unknown")
+            affected = alert_source.get("affected_area", "Unknown")
+
+        # Get user's preferred language, default to 'en'
+        lang = "fr" if user.preferred_language and user.preferred_language.lower().startswith("f") else "en"
+        trans = TEMPLATE_TRANSLATIONS[lang]
+        
+        # Translate the alert type
+        translated_type = trans["types"].get(a_type, a_type.capitalize())
 
         params = {
             "to_name": user.full_name,
             "to_email": user.email,
-            "alert_type": a_type,
+            "alert_type": translated_type,
+            "type_label": f"Alerte {translated_type}" if lang == "fr" else f"{translated_type} Alert",
             "severity": sev,
             "severity_class": sev.lower(),
             "location": loc,
             "description": desc,
             "timestamp": ts,
-            "source": alert_source.source if isinstance(alert_source, Alert) else alert_source.get("source", "Satellite Intelligence"),
+            "source": src,
+            "latitude": str(lat),
+            "longitude": str(lon),
+            "affected_area": str(affected),
             "view_link": f"{config['frontend_url']}/alerts",
-            "frontend_url": config["frontend_url"]
+            "frontend_url": config["frontend_url"],
+            
+            # Translated Labels
+            "lbl_status_alert": trans["lbl_status_alert"].format(severity=sev),
+            "lbl_details": trans["lbl_details"],
+            "lbl_coordinates": trans["lbl_coordinates"],
+            "lbl_target_area": trans["lbl_target_area"],
+            "lbl_intel_source": trans["lbl_intel_source"],
+            "lbl_affected": trans["lbl_affected"],
+            "lbl_view_alerts": trans["lbl_view_alerts"],
+            "lbl_monitoring_update": trans["lbl_monitoring_update"],
+            "lbl_footer_text": trans["lbl_footer_text"],
         }
         
         html_content = render_local_template("alert_broadcast.html", params)
-        subject = f"🚨 HIGH SEVERITY ALERT: {params['alert_type']} detected in {params['location']}"
+        subject = trans["high_severity_subject"].format(alert_type=translated_type, location=params['location'])
         send_smtp_email(user.email, subject, html_content)
 
 def dispatch_admin_registration_email(user):

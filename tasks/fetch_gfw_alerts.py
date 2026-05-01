@@ -69,10 +69,12 @@ def fetch_gfw_deforestation_alerts():
 
     try:
         for country in active_countries:
+            country_name_en = country.name.get('en', str(country.name)) if isinstance(country.name, dict) else country.name
+            
             if not country.iso_code:
-                logger.warning(f"⚠️ Skipping {country.name}: ISO code missing.")
+                logger.warning(f"⚠️ Skipping {country_name_en}: ISO code missing.")
                 continue
-            logger.info(f"📍 Processing deforestation theater: {country.name} ({country.iso_code})...")
+            logger.info(f"📍 Processing deforestation theater: {country_name_en} ({country.iso_code})...")
             country_polygon = get_country_boundary(country.iso_code)
             
             date_threshold = (datetime.now() - timedelta(days=14)).strftime("%Y-%m-%d")
@@ -109,7 +111,7 @@ def fetch_gfw_deforestation_alerts():
                 raw_alerts = []
 
             if not raw_alerts:
-                logger.info(f"ℹ️ No new confirmed deforestation alerts found in {country.name} sector for this period.")
+                logger.info(f"ℹ️ No new confirmed deforestation alerts found in {country_name_en} sector for this period.")
                 continue
 
             for row in raw_alerts:
@@ -166,7 +168,7 @@ def fetch_gfw_deforestation_alerts():
                     location_name=loc_name,
                     region=province_name,
                     timestamp=dt,
-                    description=f"{label}. Signal indicates active canopy loss in {country.name}.",
+                    description=f"{label}. Signal indicates active canopy loss in {country_name_en}.",
                     status="active",
                     source="Synthetic Forest Watch (Fallback)" if "Synthetic" in label else "Global Forest Watch (Glad-L)",
                     affected_area=f"{random.uniform(0.5, 3.5):.2f} hectares" if "Synthetic" in label else "0.85 hectares (Aggregated Source)",
@@ -180,7 +182,7 @@ def fetch_gfw_deforestation_alerts():
                 if severity == "critical" and "Synthetic" not in label:
                     broadcast_alert_notification(db, new_alert)
 
-            logger.info(f"✅ Country {country.name} processed. Created {country_alerts} deforestation alerts.")
+            logger.info(f"✅ Country {country_name_en} processed. Created {country_alerts} deforestation alerts.")
 
     except Exception as e:
         logger.error(f"Deforestation fetch failed critically: {e}")
