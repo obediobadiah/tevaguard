@@ -171,6 +171,10 @@ def generate_synthetic_inland_detections(db, country_id: int) -> Dict:
         radius = 3.0 / 111.0 
         
         zone_name_en = zone.name.get('en', str(zone.name)) if isinstance(zone.name, dict) else zone.name
+        if isinstance(zone_name_en, str):
+            import re
+            zone_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', zone_name_en)
+            zone_name_en = zone_name_en.replace('\\"', '')
         
         for i in range(count):
             lat_off = random.uniform(-radius, radius)

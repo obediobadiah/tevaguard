@@ -110,8 +110,12 @@ def get_live_mining_alerts(db, country_id: int):
     t1 = (today - timedelta(days=90)).strftime("%Y-%m-%d")
     t2 = today.strftime("%Y-%m-%d")
 
+    import re
     for zone_obj in zones:
         zone_name_en = zone_obj.name.get('en', str(zone_obj.name)) if isinstance(zone_obj.name, dict) else zone_obj.name
+        if isinstance(zone_name_en, str):
+            zone_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', zone_name_en)
+            zone_name_en = zone_name_en.replace('\\"', '')
         zone = {
             "name": zone_name_en,
             "lon": zone_obj.longitude,

@@ -92,9 +92,13 @@ def get_live_pollution_alerts(db, country_id: int):
         logger.info(f"   => ℹ️ No registered pollution zones found for country {country_id}.")
         return []
 
+    import re
     hubs = []
     for zone in zones:
         zone_name_en = zone.name.get('en', str(zone.name)) if isinstance(zone.name, dict) else zone.name
+        if isinstance(zone_name_en, str):
+            zone_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', zone_name_en)
+            zone_name_en = zone_name_en.replace('\\"', '') # clean any escaped quotes
         hubs.append({
             "name": zone_name_en,
             "lon": zone.longitude,
