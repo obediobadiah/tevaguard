@@ -135,6 +135,15 @@ def broadcast_alert_notification(db, alert_source: Any):
 
     alert_country_id = alert_source.country_id if isinstance(alert_source, Alert) else alert_source.get("country_id")
 
+    import re
+    def scrub_json(text: Any) -> str:
+        if not text: return ""
+        s = str(text)
+        if '{' in s:
+            s = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', s)
+            s = s.replace('\\"', '')
+        return s
+
     for user in recipients:
         # Business Logic: Tight country scoping.
         if user.role == "investigator":
@@ -143,9 +152,9 @@ def broadcast_alert_notification(db, alert_source: Any):
                 continue
 
         if isinstance(alert_source, Alert):
-            loc = alert_source.get_translated("location_name", user.preferred_language) or alert_source.get_translated("region", user.preferred_language)
-            desc = alert_source.get_translated("description", user.preferred_language)
-            src = alert_source.get_translated("source", user.preferred_language) or "Satellite Intelligence"
+            loc = scrub_json(alert_source.get_translated("location_name", user.preferred_language) or alert_source.get_translated("region", user.preferred_language))
+            desc = scrub_json(alert_source.get_translated("description", user.preferred_language))
+            src = scrub_json(alert_source.get_translated("source", user.preferred_language) or "Satellite Intelligence")
             a_type = alert_source.type.upper()
             sev = alert_source.severity.upper()
             ts = alert_source.timestamp.isoformat() if alert_source.timestamp else "Just now"
@@ -154,9 +163,9 @@ def broadcast_alert_notification(db, alert_source: Any):
             affected = alert_source.affected_area or "Unknown"
         else:
             # Fallback for dict (should be migrated to object eventually)
-            loc = alert_source.get("location_name", "Unknown Region")
-            desc = alert_source.get("description", "No details provided")
-            src = alert_source.get("source", "Satellite Intelligence")
+            loc = scrub_json(alert_source.get("location_name", "Unknown Region"))
+            desc = scrub_json(alert_source.get("description", "No details provided"))
+            src = scrub_json(alert_source.get("source", "Satellite Intelligence"))
             a_type = alert_source.get("type", "Unknown").upper()
             sev = alert_source.get("severity", "Medium").upper()
             ts = alert_source.get("timestamp", "Just now")

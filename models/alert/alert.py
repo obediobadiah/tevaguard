@@ -85,10 +85,17 @@ class Alert(Base):
         
         if not isinstance(data, dict):
             return str(data)
-
         # Map "French" -> "fr", "English" -> "en"
         lang_code = "fr" if lang.lower().startswith("f") else "en"
-        return data.get(lang_code) or data.get("en") or list(data.values())[0] or ""
+        res = data.get(lang_code) or data.get("en") or list(data.values())[0] or ""
+
+        # NUCLEAR OPTION: Scrub any nested JSON string from the result
+        if isinstance(res, str) and '{' in res:
+            import re
+            res = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', res)
+            res = res.replace('\\"', '')
+        
+        return res
 
     def to_dict(self):
         return {
