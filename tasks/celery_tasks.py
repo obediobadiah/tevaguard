@@ -1,4 +1,5 @@
 import logging
+import os
 import signal
 import time
 from contextlib import contextmanager
@@ -60,7 +61,7 @@ PIPELINE_MODULES = [
     # (lock_name,           human_label,               callable)
     ("inland_fishing",      "Inland Fishing Risk",      _run_inland_fishing),
     ("deforestation",       "GFW Deforestation",        fetch_gfw_deforestation_alerts),
-    ("fire_detection",      "NASA FIRMS Fires",         lambda: fetch_and_process_fires(map_key="MODIS_SP", min_confidence=50)),
+    ("fire_detection",      "NASA FIRMS Fires",         lambda: fetch_and_process_fires(map_key=os.getenv("NASA_FIRMS_API_KEY"), min_confidence=50)),
     ("maritime_fishing",    "GFW Maritime Fishing",     fetch_gfw_fishing_alerts),
     ("mining",              "Mining Threats",           process_mining_threats),
     ("pollution",           "Pollution Monitoring",     process_pollution_threats),
