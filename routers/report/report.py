@@ -227,6 +227,9 @@ async def generate_report(
 async def list_reports(
     skip: int = 0,
     limit: int = 1000,
+    report_type: Optional[str] = None,
+    status: Optional[str] = None,
+    search: Optional[str] = None,
     country_id: Optional[int] = None,
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user),
@@ -270,6 +273,20 @@ async def list_reports(
                 ),
                 ReportModel.created_by_id == current_user.id,
             )
+        )
+
+    if report_type:
+        query = query.filter(ReportModel.report_type == report_type)
+    
+    if status:
+        query = query.filter(ReportModel.status == status)
+    
+    if search:
+        search_term = f"%{search}%"
+        from sqlalchemy import cast, String
+        query = query.filter(
+            (ReportModel.title.cast(String).ilike(search_term)) |
+            (ReportModel.description.cast(String).ilike(search_term))
         )
 
     query = query.order_by(ReportModel.created_at.desc())

@@ -138,15 +138,27 @@ async def get_alerts(
                 detail="Invalid end_date format. Use ISO format.",
             )
 
-    query = query.order_by(AlertModel.timestamp.desc())
-
     # Global total for badge counters (respects all filters except pagination)
     total_count = query.count()
 
-    # Apply pagination
+    # Type-specific counts for the sidebar (respects current filters)
+    # We do this BEFORE order_by to avoid "order by column not in group by" errors
+    counts_query = query.with_entities(
+        AlertModel.type, 
+        func.count(AlertModel.id)
+    ).group_by(AlertModel.type).all()
+    
+    type_counts = {str(row[0]).lower() if row[0] else "unknown": row[1] for row in counts_query}
+
+    # Apply sorting and pagination
+    query = query.order_by(AlertModel.timestamp.desc())
     alerts = query.offset(skip).limit(limit).all()
 
-    return {"items": alerts, "total_count": total_count}
+    return {
+        "items": alerts, 
+        "total_count": total_count,
+        "type_counts": type_counts
+    }
 
 
 # Get a specific alert by ID

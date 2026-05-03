@@ -70,6 +70,7 @@ const Alerts = () => {
 
   const [alerts, setAlerts] = useState([]);
   const [totalAlertsCount, setTotalAlertsCount] = useState(0);
+  const [globalTypeCounts, setGlobalTypeCounts] = useState({});
   const [isDeleting, setIsDeleting] = useState(false);
   const [alertToDelete, setAlertToDelete] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -95,18 +96,30 @@ const Alerts = () => {
   const SERVER_BATCH = 1000;  // items fetched per server request
   const itemsPerPage = 9;     // items shown per UI page
 
-  // Fetch initial batch of 1000 alerts on mount / country change
+  // Fetch batch of alerts when filters change
   useEffect(() => {
     const fetchAlerts = async () => {
       try {
         setLoading(true);
         setServerSkip(0);
-        const params = { limit: SERVER_BATCH, skip: 0 };
-        if (filterCountryId) {
-          params.country_id = filterCountryId;
+        const params = { 
+          limit: SERVER_BATCH, 
+          skip: 0,
+          type: filterType === 'all' ? null : filterType,
+          status: filterStatus === 'all' ? null : filterStatus,
+          severity: filterSeverity === 'all' ? null : filterSeverity,
+          search: searchTerm || null,
+          start_date: dateRangePreset === 'custom' ? customStartDate : null,
+          end_date: dateRangePreset === 'custom' ? customEndDate : null,
+        };
+
+        const cid = filterCountryId && filterCountryId !== 'null' ? filterCountryId : null;
+        if (cid) {
+          params.country_id = cid;
         } else if (userCountry?.id && currentUser?.role !== 'admin') {
           params.country_id = userCountry.id;
         }
+
         const [alertsResponse, areasResponse] = await Promise.all([
           alertAPI.getAlerts(params),
           protectedAreaAPI.getGeoJSON()
@@ -116,6 +129,7 @@ const Alerts = () => {
         const sortedAlerts = [...alertItems].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
         setAlerts(sortedAlerts);
         setTotalAlertsCount(alertsResponse.data?.total_count || sortedAlerts.length);
+        setGlobalTypeCounts(alertsResponse.data?.type_counts || {});
         if (areasResponse.data?.features) setProtectedAreas(areasResponse.data.features);
         setLoading(false);
       } catch (err) {
@@ -125,7 +139,18 @@ const Alerts = () => {
       }
     };
     fetchAlerts();
-  }, [userCountry?.id, filterCountryId, t]);
+  }, [
+    userCountry?.id, 
+    filterCountryId, 
+    filterType, 
+    filterStatus, 
+    filterSeverity, 
+    searchTerm, 
+    dateRangePreset, 
+    customStartDate, 
+    customEndDate, 
+    t
+  ]);
 
   // Auto-load next server batch when the user pages close to the loaded limit
   useEffect(() => {
@@ -156,71 +181,11 @@ const Alerts = () => {
     }
   }, [currentPage, alerts.length, totalAlertsCount, loadingMore]);
 
-  const filteredAlerts = alerts.filter(alert => {
-    const desc = (getTranslated(alert.description) || '').toLowerCase();
-    const locName = (getTranslated(alert.location_name) || '').toLowerCase();
-    const region = (alert.region || '').toLowerCase();
-    const vis = (alert.visibility || '').toLowerCase();
-    const stat = (alert.status || '').toLowerCase();
-    const sevValue = (alert.severity || '').toLowerCase();
-
-    const matchesSearch = searchTerm === '' ||
-      desc.includes(searchTerm.toLowerCase()) ||
-      locName.includes(searchTerm.toLowerCase()) ||
-      region.includes(searchTerm.toLowerCase());
-
-    const matchesType = filterType === 'all' || alert.type === filterType;
-    const matchesStatus = filterStatus === 'all' || stat === filterStatus.toLowerCase();
-    const matchesSeverity = filterSeverity === 'all' || sevValue === filterSeverity.toLowerCase();
-
-    const matchesArea = filterArea === 'all' ||
-      (alert.region || alert.location_name || '').toLowerCase().includes(filterArea.toLowerCase());
-
-    let matchesDateTime = true;
-    if (dateRangePreset !== 'all') {
-      const alertDateObj = new Date(alert.timestamp || alert.created_at);
-      const now = new Date();
-      if (dateRangePreset === 'today') {
-        matchesDateTime = alertDateObj.toDateString() === now.toDateString();
-      } else if (dateRangePreset === '24h') {
-        matchesDateTime = (now - alertDateObj) <= 24 * 60 * 60 * 1000;
-      } else if (dateRangePreset === '7d') {
-        matchesDateTime = (now - alertDateObj) <= 7 * 24 * 60 * 60 * 1000;
-      } else if (dateRangePreset === 'month') {
-        matchesDateTime = alertDateObj.getMonth() === now.getMonth() && alertDateObj.getFullYear() === now.getFullYear();
-      } else if (dateRangePreset === 'year') {
-        matchesDateTime = alertDateObj.getFullYear() === now.getFullYear();
-      } else if (dateRangePreset === 'custom') {
-        if (customStartDate) matchesDateTime = matchesDateTime && alertDateObj >= new Date(customStartDate);
-        if (customEndDate) {
-          const endDay = new Date(customEndDate);
-          endDay.setHours(23, 59, 59, 999);
-          matchesDateTime = matchesDateTime && alertDateObj <= endDay;
-        }
-      }
-    }
-
-    const matchesVisibility = !isObserver || vis !== 'private';
-
-    let matchesVisibilityFilter = true;
-    if (filterVisibility === 'mine') {
-      matchesVisibilityFilter = String(alert.owner_id) === String(currentUser?.id);
-    } else if (filterVisibility === 'public') {
-      matchesVisibilityFilter = vis === 'public';
-    } else if (filterVisibility === 'organization') {
-      matchesVisibilityFilter = vis === 'organization';
-    }
-
-    const matchesUserFilter = !filterUserId || String(alert.owner_id) === String(filterUserId);
-
-    return matchesSearch && matchesType && matchesStatus && matchesSeverity &&
-      matchesArea && matchesDateTime && matchesVisibility &&
-      matchesVisibilityFilter && matchesUserFilter;
-  });
+  const filteredAlerts = alerts;
 
   useEffect(() => { setCurrentPage(1); }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, dateRangePreset, customStartDate, customEndDate, filterVisibility, filterUserId]);
 
-  const totalPages = Math.ceil(filteredAlerts.length / itemsPerPage);
+  const totalPages = Math.ceil(totalAlertsCount / itemsPerPage);
   const paginatedAlerts = filteredAlerts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const TYPE_META = {
@@ -335,7 +300,12 @@ const Alerts = () => {
           { type: 'fishing', label: t('alerts.coastal_fishing') },
         ].map((stat) => {
           const meta = getTypeMeta(stat.type);
-          const count = filteredAlerts.filter(a => a.type === stat.type).length;
+          // Prefer global counts from backend, fall back to local count if missing/empty
+          let count = globalTypeCounts[stat.type];
+          if (count === undefined || (Object.keys(globalTypeCounts).length === 0 && alerts.length > 0)) {
+            count = alerts.filter(a => a.type === stat.type).length;
+          }
+          count = count || 0;
           return (
             <button
               key={stat.type}
@@ -475,7 +445,7 @@ const Alerts = () => {
       {/* ── RESULTS + GRID ───────────────────────────────────────────────────── */}
       <div className="px-2">
         <p className="text-xs font-bold text-muted-foreground">
-          {t('alerts.found', 'Found')} <span className="text-foreground font-black text-sm">{filteredAlerts.length}</span> {t('alerts.matching_alerts', 'matching alerts')}
+          {t('alerts.found', 'Found')} <span className="text-foreground font-black text-sm">{totalAlertsCount}</span> {t('alerts.matching_alerts', 'matching alerts')}
         </p>
       </div>
 
