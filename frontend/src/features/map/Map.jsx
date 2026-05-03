@@ -113,6 +113,29 @@ function MapInvalidator() {
   return null;
 }
 
+function MapEvents({ setMapBounds }) {
+  const map = useMap();
+  
+  useEffect(() => {
+    const handleMove = () => {
+      setMapBounds(map.getBounds());
+    };
+    
+    map.on('moveend', handleMove);
+    map.on('zoomend', handleMove);
+    
+    // Set initial bounds
+    setMapBounds(map.getBounds());
+    
+    return () => {
+      map.off('moveend', handleMove);
+      map.off('zoomend', handleMove);
+    };
+  }, [map, setMapBounds]);
+  
+  return null;
+}
+
 const Map = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -261,6 +284,7 @@ const Map = () => {
   const [selectedAlert, setSelectedAlert] = useState(null);
   const [selectedArea, setSelectedArea] = useState(null);
   const [mapType, setMapType] = useState('streets');
+  const [mapBounds, setMapBounds] = useState(null);
   const mapRef = useRef(null);
   const mapContainerRef = useRef(null);
 
@@ -1245,8 +1269,10 @@ const Map = () => {
             style={{ height: '100%', width: '100%', minHeight: '1000px' }}
             zoomControl={false}
             ref={mapRef}
+            preferCanvas={true}
           >
             <MapInvalidator />
+            <MapEvents setMapBounds={setMapBounds} />
             {mapType === 'streets' && <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />}
             {mapType === 'satellite' && <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution='Esri' />}
             {mapType === 'terrain' && <TileLayer url="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png" attribution='OpenTopoMap' />}
@@ -1377,7 +1403,19 @@ const Map = () => {
 
             {selectedAlert && <SelectedPulse alert={selectedAlert} />}
 
-            {filteredAlerts.map((alert) => {
+            {filteredAlerts
+              .filter(alert => {
+                if (!mapBounds) return true; // Render all until bounds are set
+                // Small buffer to prevent markers clipping at edges
+                const buffer = 0.05; 
+                return (
+                  alert.latitude >= mapBounds.getSouth() - buffer &&
+                  alert.latitude <= mapBounds.getNorth() + buffer &&
+                  alert.longitude >= mapBounds.getWest() - buffer &&
+                  alert.longitude <= mapBounds.getEast() + buffer
+                );
+              })
+              .map((alert) => {
               // Map icon color grouped by alert type, shaded by severity
               const typeColorHexMap = {
                 fire: { high: '#dc2626', medium: '#f87171', low: '#fca5a5' },
@@ -1392,44 +1430,33 @@ const Map = () => {
               const isSelected = selectedAlert?.id === alert.id;
 
               return (
-                <React.Fragment key={alert.id}>
-                  {/* The Sentinel Base: ONLY visible when the intelligence vector is engaged (selected) */}
-                  {isSelected && (
-                    <CircleMarker
-                      center={[alert.latitude, alert.longitude]}
-                      radius={16}
-                      pathOptions={{
-                        fillColor: color,
-                        fillOpacity: 0.25,
-                        color: color,
-                        weight: 2,
-                        dashArray: '4, 6'
-                      }}
-                    />
-                  )}
-
-                  {/* The indicator: Permanent shape-coded marker for all threats */}
-                  <Marker
-                    position={[alert.latitude, alert.longitude]}
-                    icon={getMapIcon(alert.type, color)}
-                    eventHandlers={{
-                      click: (e) => {
-                        L.DomEvent.stopPropagation(e);
-                        setSelectedAlert(alert);
-                        setSelectedArea(null);
-                      }
-                    }}
-                  >
-                    <Popup className="premium-popup">
-                      <div className="p-1">
-                        <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{t(`alerts_page.types.${alert.type}`, alert.type)} {t('map_page.alert', 'alert')}</div>
-                        <div className="text-xs font-bold text-foreground mb-1">{getTranslated(alert.location_name) || getTranslated(alert.region)}</div>
-                        {alert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">{t('map_page.urgency', 'Urgency')}: {t(`alerts_page.severity.${alert.severity}`, alert.severity)}</div>}
-                        <div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{getTranslated(alert.description)}"</div>
-                      </div>
-                    </Popup>
-                  </Marker>
-                </React.Fragment>
+                <CircleMarker
+                  key={alert.id}
+                  center={[alert.latitude, alert.longitude]}
+                  radius={isSelected ? 10 : 6}
+                  pathOptions={{
+                    fillColor: color,
+                    fillOpacity: 0.8,
+                    color: isSelected ? '#ffffff' : color,
+                    weight: isSelected ? 3 : 1,
+                  }}
+                  eventHandlers={{
+                    click: (e) => {
+                      L.DomEvent.stopPropagation(e);
+                      setSelectedAlert(alert);
+                      setSelectedArea(null);
+                    }
+                  }}
+                >
+                  <Popup className="premium-popup">
+                    <div className="p-1">
+                      <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{t(`alerts_page.types.${alert.type}`, alert.type)} {t('map_page.alert', 'alert')}</div>
+                      <div className="text-xs font-bold text-foreground mb-1">{getTranslated(alert.location_name) || getTranslated(alert.region)}</div>
+                      {alert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">{t('map_page.urgency', 'Urgency')}: {t(`alerts_page.severity.${alert.severity}`, alert.severity)}</div>}
+                      <div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{getTranslated(alert.description)}"</div>
+                    </div>
+                  </Popup>
+                </CircleMarker>
               );
             })}
             <LocateControl />
