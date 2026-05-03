@@ -25,41 +25,38 @@ app.conf.update(
     task_serializer="json",
     accept_content=["json"],
     result_serializer="json",
+    # Prevent old-style retry warnings on startup
+    broker_connection_retry_on_startup=True,
+    # Workers handle one task at a time — no concurrent pipeline modules
+    worker_concurrency=1,
+    task_acks_late=True,
 )
 
-# Celery Beat Schedule
+# ── Celery Beat Schedule ───────────────────────────────────────────────────────
+#
+# ARCHITECTURE:
+#   • A single pipeline task runs ALL intelligence modules sequentially.
+#   • Each module is capped at 1 hour. If it finishes sooner, the next starts.
+#   • After all modules finish, Beat enforces the 12-hour cooldown automatically.
+#   • Maintenance tasks (cleanup, partition) run independently on the 1st of each month.
+#
+# Pipeline order: Inland Fishing → GFW Deforestation → NASA Fires →
+#                 Maritime Fishing → Mining → Pollution
+# ──────────────────────────────────────────────────────────────────────────────
 app.conf.beat_schedule = {
-    "fetch-gfw-alerts-every-6-hours": {
-        "task": "tasks.celery_tasks.task_fetch_gfw_alerts",
-        "schedule": crontab(hour="*/6"),
+    # Master intelligence pipeline — every 12 hours at :00
+    "intelligence-pipeline-every-12-hours": {
+        "task": "tasks.celery_tasks.task_run_pipeline",
+        "schedule": crontab(hour="*/12", minute=0),
     },
-    "fetch-nasa-firms-every-4-hours": {
-        "task": "tasks.celery_tasks.task_fetch_nasa_firms",
-        "schedule": crontab(hour="*/4"),
-    },
-    "fetch-inland-fishing-every-8-hours": {
-        "task": "tasks.celery_tasks.task_fetch_inland_fishing",
-        "schedule": crontab(hour="*/8"),
-    },
-    "fetch-maritime-fishing-every-6-hours": {
-        "task": "tasks.celery_tasks.task_fetch_maritime_fishing",
-        "schedule": crontab(hour="*/6"),
-    },
-    "mining-threats-every-12-hours": {
-        "task": "tasks.celery_tasks.task_fetch_mining_alerts",
-        "schedule": crontab(hour="*/12"),
-    },
-    "pollution-alerts-every-12-hours": {
-        "task": "tasks.celery_tasks.task_fetch_pollution_alerts",
-        "schedule": crontab(hour="*/12"),
-    },
+    # Monthly maintenance — 1st of every month
     "cleanup-alerts-monthly": {
         "task": "tasks.celery_tasks.task_cleanup_alerts",
-        "schedule": crontab(0, 2, day_of_month="1"),  # 1st of every month at 2:00 AM
+        "schedule": crontab(0, 2, day_of_month="1"),  # 02:00 UTC
     },
     "auto-partition-monthly": {
         "task": "tasks.celery_tasks.task_auto_partition",
-        "schedule": crontab(0, 1, day_of_month="1"),  # 1st of every month at 1:00 AM
+        "schedule": crontab(0, 1, day_of_month="1"),  # 01:00 UTC
     },
 }
 

@@ -27,10 +27,10 @@ router = APIRouter(
 
 
 # Get all alerts with optional filtering
-@router.get("/", response_model=List[Alert])
+@router.get("/")
 async def get_alerts(
     skip: int = 0,
-    limit: int = 100000,
+    limit: int = 1000,
     type: Optional[str] = None,
     severity: Optional[str] = None,
     status: Optional[str] = None,
@@ -140,10 +140,13 @@ async def get_alerts(
 
     query = query.order_by(AlertModel.timestamp.desc())
 
+    # Global total for badge counters (respects all filters except pagination)
+    total_count = query.count()
+
     # Apply pagination
     alerts = query.offset(skip).limit(limit).all()
 
-    return alerts
+    return {"items": alerts, "total_count": total_count}
 
 
 # Get a specific alert by ID
@@ -293,6 +296,11 @@ async def create_alert(
                 "severity": db_alert.severity,
                 "location_name": db_alert.location_name,
                 "description": db_alert.description,
+                "country_id": db_alert.country_id,  # ← Required for investigator country scoping
+                "latitude": db_alert.latitude,
+                "longitude": db_alert.longitude,
+                "affected_area": db_alert.affected_area,
+                "source": db_alert.source,
                 "timestamp": db_alert.timestamp.isoformat()
                 if db_alert.timestamp
                 else "Just now",

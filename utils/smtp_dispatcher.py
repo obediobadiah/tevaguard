@@ -128,7 +128,11 @@ def broadcast_alert_notification(db, alert_source: Any):
     from models.alert.alert import Alert
     
     config = get_smtp_config()
-    recipients = db.query(User).filter(User.role.in_(["admin", "investigator"]), User.is_approved).all()
+    # SECURITY: Only admins and investigators receive alert notifications. Observers are explicitly excluded.
+    recipients = db.query(User).filter(
+        User.role.in_(["admin", "investigator"]),
+        User.is_approved == True
+    ).all()
     
     if not recipients:
         return
@@ -145,10 +149,19 @@ def broadcast_alert_notification(db, alert_source: Any):
         return s
 
     for user in recipients:
-        # Business Logic: Tight country scoping.
+        # SECURITY: Double-check observer exclusion at per-user level.
+        if user.role == "observer":
+            logger.debug(f"Skipping notification for {user.email}: Observer role cannot receive alert emails.")
+            continue
+
+        # Country scoping: Investigators only get alerts from their own country.
+        # Admins receive all alerts regardless of country.
         if user.role == "investigator":
-            if not alert_country_id or user.country_id != alert_country_id:
-                logger.debug(f"Skipping notification for {user.email}: Country scoping exclusion")
+            if not alert_country_id:
+                logger.debug(f"Skipping notification for {user.email}: Alert has no country_id, cannot scope to investigator.")
+                continue
+            if user.country_id != alert_country_id:
+                logger.debug(f"Skipping notification for {user.email}: Alert country {alert_country_id} != user country {user.country_id}.")
                 continue
 
         if isinstance(alert_source, Alert):
@@ -231,7 +244,14 @@ def dispatch_admin_registration_email(user):
     send_smtp_email(config["admin"], subject, html_content)
 
 def dispatch_user_approval_email(user):
-    """Notify a new investigator that their clearance has been granted."""
+    """Notify an approved investigator that their clearance has been granted.
+    Observers are NOT sent this email as they have limited platform access.
+    """
+    # SECURITY: Observers must not receive approval emails.
+    if user.role == "observer":
+        logger.info(f"Skipping approval email for {user.email}: Observer role does not receive clearance notifications.")
+        return
+
     config = get_smtp_config()
     params = {
         "full_name": user.full_name,

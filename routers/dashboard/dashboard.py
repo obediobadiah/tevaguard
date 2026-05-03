@@ -436,8 +436,10 @@ async def get_all_activities(
 
         # Sort combined timeline by timestamp descending
         activities.sort(key=lambda x: x["timestamp"] or "", reverse=True)
-
-        return activities
+        
+        total_count = len(activities) 
+        
+        return {"items": activities, "total_count": total_count}
 
     except Exception as e:
         print(f"Error fetching activities: {str(e)}")

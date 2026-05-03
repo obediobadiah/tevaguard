@@ -75,7 +75,8 @@ const Reports = () => {
       if (filterCountryId) params.country_id = filterCountryId;
       else if (userCountry?.id && role !== 'admin') params.country_id = userCountry.id;
       const response = await reportAPI.listReports(params);
-      setReports(response.data || []);
+      const reportItems = response.data?.items || response.data || [];
+      setReports(reportItems);
       setError(null);
     } catch (err) {
       console.error('Error fetching reports:', err);

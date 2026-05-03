@@ -251,6 +251,7 @@ const Map = () => {
   };
 
   const [alerts, setAlerts] = useState([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [protectedAreasGeoJSON, setProtectedAreasGeoJSON] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -495,13 +496,13 @@ const Map = () => {
         if (alerts.length > 0) setIsRefreshing(true);
         else setLoading(true);
 
-        // Pass user's country automatically, but admins can see all alerts
-        const params = isAdmin ? {} : { limit: 200 };
-        if (userCountry?.id && !isAdmin) params.country_id = userCountry.id;
+        // Map always fetches ALL markers (unlimited) — sidebar list remains paginated separately
+        const mapParams = {};
+        if (userCountry?.id && !isAdmin) mapParams.country_id = userCountry.id;
 
-        // Fetch alerts, internal protected areas
+        // Fetch alerts (unlimited for markers), protected areas, and province list in parallel
         const [alertsResponse, geoJSONResponse, provincesListResponse] = await Promise.all([
-          alertAPI.getAlerts(params),
+          alertAPI.getAlertsForMap(mapParams),
           protectedAreaAPI.getGeoJSON(isAdmin ? {} : { country_id: userCountry?.id }),
           geographyAPI.getProvinces(isAdmin ? null : userCountry?.id)
         ]);
@@ -542,7 +543,8 @@ const Map = () => {
         // Handle Provinces list for filtering
         setAvailableProvinces(provincesListResponse.data || []);
 
-        const sortedAlerts = (alertsResponse.data || [])
+        const alertItems = alertsResponse.data?.items || alertsResponse.data || [];
+        const sortedAlerts = [...alertItems]
           .map(alert => ({
             ...alert,
             location: {
@@ -554,6 +556,7 @@ const Map = () => {
 
         setAlerts(sortedAlerts);
         setFilteredAlerts(sortedAlerts);
+        setTotalCount(alertsResponse.data?.total_count || sortedAlerts.length);
 
         const dbGeoJSON = geoJSONResponse.data || { type: "FeatureCollection", features: [] };
         setProtectedAreasGeoJSON(dbGeoJSON);
@@ -919,7 +922,7 @@ const Map = () => {
 
             <div className="flex p-1.5 gap-2 bg-muted/30 mx-4 lg:mx-6 mb-6 rounded-2xl border border-border/50">
               <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 ${activeTab === 'layers' ? 'bg-white shadow-sm text-primary border border-primary/10' : 'text-muted-foreground'}`} onClick={() => setActiveTab('layers')}><MdLayers className="text-lg hidden sm:block" /> {t('map_page.layers', 'Layers')}</button>
-              <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 ${activeTab === 'alerts' ? 'bg-white shadow-sm text-primary border border-primary/10' : 'text-muted-foreground'}`} onClick={() => setActiveTab('alerts')}><MdWarning className="text-lg hidden sm:block" /> {t('map_page.alerts', 'Alerts')} <span className="bg-primary/10 px-2 py-0.5 rounded-full text-[9px]">{filteredAlerts.length}</span></button>
+              <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 ${activeTab === 'alerts' ? 'bg-white shadow-sm text-primary border border-primary/10' : 'text-muted-foreground'}`} onClick={() => setActiveTab('alerts')}><MdWarning className="text-lg hidden sm:block" /> {t('map_page.alerts', 'Alerts')} <span className="bg-primary/10 px-2 py-0.5 rounded-full text-[9px]">{totalCount || filteredAlerts.length}</span></button>
               <button className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 ${activeTab === 'legends' ? 'bg-white shadow-sm text-primary border border-primary/10' : 'text-muted-foreground'}`} onClick={() => setActiveTab('legends')}><MdOutlineAnalytics className="text-lg hidden sm:block" /> {t('map_page.legends', 'Legends')}</button>
             </div>
 

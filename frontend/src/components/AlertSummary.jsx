@@ -141,7 +141,7 @@ const AlertSummary = ({ initialAlerts }) => {
     );
   }
 
-  if (!alerts || alerts.length === 0) {
+  if (!alerts || !Array.isArray(alerts) || alerts.length === 0) {
     return (
       <div className="p-12 text-center rounded-3xl" style={{ background: 'var(--muted)', border: '1px dashed var(--border)' }}>
         <MdOutlineForest className="text-5xl mb-4 mx-auto" style={{ color: 'var(--muted-foreground)' }} />

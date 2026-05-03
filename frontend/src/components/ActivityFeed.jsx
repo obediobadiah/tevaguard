@@ -51,7 +51,7 @@ const ActivityFeed = ({ initialActivities }) => {
   };
 
   const getActivities = () => {
-    if (!initialActivities || initialActivities.length === 0) return [];
+    if (!initialActivities || !Array.isArray(initialActivities) || initialActivities.length === 0) return [];
 
     return initialActivities.map(activity => {
       let color = '#2196f3';

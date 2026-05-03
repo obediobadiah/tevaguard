@@ -55,8 +55,8 @@ const Activities = () => {
             try {
                 setLoading(true);
                 const res = await dashboardAPI.getActivities();
-                console.log('Raw activities data:', res.data);
-                setActivities(res.data || []);
+                const activityData = res.data?.items || res.data || [];
+                setActivities(activityData);
             } catch (error) {
                 console.error("Failed to load activities", error);
             } finally {

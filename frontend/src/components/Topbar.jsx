@@ -86,14 +86,14 @@ const Topbar = ({ onLogout }) => {
     const fetchActivities = async () => {
       try {
         const response = await dashboardAPI.getActivities();
-        const data = response.data || [];
-        setActivities(data);
+        const activityItems = response.data?.items || response.data || [];
+        setActivities(activityItems);
 
         const lastViewed = localStorage.getItem('lastActivityViewedTime');
         if (!lastViewed) {
-          setUnreadCount(data.length);
+          setUnreadCount(activityItems.length);
         } else {
-          const count = data.filter(act => new Date(act.timestamp) > new Date(lastViewed)).length;
+          const count = activityItems.filter(act => new Date(act.timestamp) > new Date(lastViewed)).length;
           setUnreadCount(count);
         }
       } catch (err) {

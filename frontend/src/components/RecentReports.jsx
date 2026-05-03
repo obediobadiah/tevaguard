@@ -140,7 +140,7 @@ const RecentReports = ({ initialReports }) => {
 
   return (
     <div className="space-y-4">
-      {reports.length === 0 ? (
+      {!Array.isArray(reports) || reports.length === 0 ? (
         <div className="p-12 text-center rounded-3xl bg-gray-50 border border-dashed border-gray-200">
           <MdOutlineReportProblem className="text-4xl mb-3 mx-auto text-gray-400" />
           <p className="text-sm font-semibold text-gray-500">{t('dashboard.no_reports')}</p>

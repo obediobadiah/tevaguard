@@ -69,9 +69,11 @@ const Alerts = () => {
   const initialCountryId = queryParams.get('country_id');
 
   const [alerts, setAlerts] = useState([]);
+  const [totalAlertsCount, setTotalAlertsCount] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
   const [alertToDelete, setAlertToDelete] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
@@ -88,13 +90,18 @@ const Alerts = () => {
   const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
-  const itemsPerPage = 9;
+  // Server-side pagination: how many items we have loaded so far
+  const [serverSkip, setServerSkip] = useState(0);
+  const SERVER_BATCH = 1000;  // items fetched per server request
+  const itemsPerPage = 9;     // items shown per UI page
 
+  // Fetch initial batch of 1000 alerts on mount / country change
   useEffect(() => {
     const fetchAlerts = async () => {
       try {
         setLoading(true);
-        const params = {};
+        setServerSkip(0);
+        const params = { limit: SERVER_BATCH, skip: 0 };
         if (filterCountryId) {
           params.country_id = filterCountryId;
         } else if (userCountry?.id && currentUser?.role !== 'admin') {
@@ -104,8 +111,11 @@ const Alerts = () => {
           alertAPI.getAlerts(params),
           protectedAreaAPI.getGeoJSON()
         ]);
-        const sortedAlerts = (alertsResponse.data || []).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+        const alertItems = alertsResponse.data?.items || alertsResponse.data || [];
+        const sortedAlerts = [...alertItems].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
         setAlerts(sortedAlerts);
+        setTotalAlertsCount(alertsResponse.data?.total_count || sortedAlerts.length);
         if (areasResponse.data?.features) setProtectedAreas(areasResponse.data.features);
         setLoading(false);
       } catch (err) {
@@ -116,6 +126,35 @@ const Alerts = () => {
     };
     fetchAlerts();
   }, [userCountry?.id, filterCountryId, t]);
+
+  // Auto-load next server batch when the user pages close to the loaded limit
+  useEffect(() => {
+    const uiPageStart = (currentPage - 1) * itemsPerPage;
+    const loaded = alerts.length;
+    const hasMore = loaded < totalAlertsCount;
+    if (hasMore && uiPageStart >= loaded - itemsPerPage * 3 && !loadingMore) {
+      const fetchMore = async () => {
+        try {
+          setLoadingMore(true);
+          const nextSkip = serverSkip + SERVER_BATCH;
+          const params = { limit: SERVER_BATCH, skip: nextSkip };
+          if (filterCountryId) params.country_id = filterCountryId;
+          else if (userCountry?.id && currentUser?.role !== 'admin') params.country_id = userCountry.id;
+          const res = await alertAPI.getAlerts(params);
+          const newItems = res.data?.items || res.data || [];
+          if (newItems.length > 0) {
+            setAlerts(prev => [...prev, ...newItems]);
+            setServerSkip(nextSkip);
+          }
+        } catch (err) {
+          console.error('Error loading more alerts:', err);
+        } finally {
+          setLoadingMore(false);
+        }
+      };
+      fetchMore();
+    }
+  }, [currentPage, alerts.length, totalAlertsCount, loadingMore]);
 
   const filteredAlerts = alerts.filter(alert => {
     const desc = (getTranslated(alert.description) || '').toLowerCase();

@@ -101,7 +101,8 @@ const ReportForm = () => {
 
                 setTemplates(templatesRes.data || []);
                 setAreas(areasRes.data || []);
-                setAlerts(alertsRes.data || []);
+                const alertItems = alertsRes.data?.items || alertsRes.data || [];
+                setAlerts(alertItems);
 
                 if (isEdit) {
                     const reportRes = await reportAPI.getReport(id);

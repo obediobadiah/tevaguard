@@ -1,4 +1,7 @@
 import logging
+import signal
+import time
+from contextlib import contextmanager
 from celery_app import app
 from utils.locks import task_lock
 from tasks.fetch_gfw_alerts import fetch_gfw_deforestation_alerts
@@ -13,94 +16,123 @@ from tasks.gee_local_export import main as run_gee_export
 
 logger = logging.getLogger(__name__)
 
-@app.task(name="tasks.celery_tasks.task_fetch_maritime_fishing")
-def task_fetch_maritime_fishing():
-    with task_lock("maritime_fishing") as acquired:
-        if not acquired:
-            logger.info("Skipping maritime fishing: task already running.")
-            return "Skipped"
-        logger.info("Celery: Starting GFW Maritime Fishing Alerts fetch")
-        fetch_gfw_fishing_alerts()
-        return "Completed"
+TASK_MAX_SECONDS = 3600  # Hard cap: 1 hour per module
 
-@app.task(name="tasks.celery_tasks.task_fetch_gfw_alerts")
-def task_fetch_gfw_alerts():
-    with task_lock("deforestation") as acquired:
-        if not acquired:
-            logger.info("Skipping deforestation: task already running.")
-            return "Skipped"
-        logger.info("Celery: Starting GFW Deforestation Alerts fetch")
-        fetch_gfw_deforestation_alerts()
-        return "Completed"
 
-@app.task(name="tasks.celery_tasks.task_fetch_nasa_firms")
-def task_fetch_nasa_firms():
-    with task_lock("fire_detection") as acquired:
-        if not acquired:
-            logger.info("Skipping fire detection: task already running.")
-            return "Skipped"
-        logger.info("Celery: Starting NASA FIRMS Fire Detection fetch")
-        fetch_and_process_fires(map_key="MODIS_SP", min_confidence=50)
-        return "Completed"
+@contextmanager
+def task_timeout(seconds, task_name):
+    """
+    Unix SIGALRM-based timeout context manager.
+    Raises TimeoutError if the block does not complete within `seconds`.
+    """
+    def _handler(signum, frame):
+        raise TimeoutError(f"[Pipeline] '{task_name}' exceeded the {seconds}s (1-hour) time limit.")
 
-@app.task(name="tasks.celery_tasks.task_fetch_inland_fishing")
-def task_fetch_inland_fishing():
-    with task_lock("inland_fishing") as acquired:
-        if not acquired:
-            logger.info("Skipping inland fishing: task already running.")
-            return "Skipped"
-        
-        # Step 1: Ensure fresh satellite data (GEE Export)
-        logger.info("Celery: Triggering GEE Export for fresh inland radar data")
-        try:
-            run_gee_export()
-        except Exception as e:
-            logger.error(f"GEE Export failed in Celery task: {e}")
-            # We continue anyway, as it might fall back to existing/synthetic data
-            
-        # Step 2: Run the actual risk analysis
-        logger.info("Celery: Starting Inland Fishing Risk Detection fetch")
-        fetch_inland_fishing_alerts()
-        return "Completed"
+    old_handler = signal.signal(signal.SIGALRM, _handler)
+    signal.alarm(seconds)
+    try:
+        yield
+    except TimeoutError as te:
+        logger.warning(str(te))
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old_handler)
 
-@app.task(name="tasks.celery_tasks.task_fetch_mining_alerts")
-def task_fetch_mining_alerts():
-    with task_lock("mining") as acquired:
-        if not acquired:
-            logger.info("Skipping mining: task already running.")
-            return "Skipped"
-        logger.info("Celery: Starting Mining Threat Monitoring fetch")
-        process_mining_threats()
-        return "Completed"
 
-@app.task(name="tasks.celery_tasks.task_fetch_pollution_alerts")
-def task_fetch_pollution_alerts():
-    with task_lock("pollution") as acquired:
-        if not acquired:
-            logger.info("Skipping pollution: task already running.")
-            return "Skipped"
-        logger.info("Celery: Starting Pollution Monitoring fetch")
-        try:
-            process_pollution_threats()
-            return "Completed"
-        except Exception as e:
-            logger.error(f"Pollution alerts failed: {e}")
-            return f"Failed: {e}"
+def _run_inland_fishing():
+    """Combined GEE export + inland fishing risk — counts as one pipeline slot."""
+    logger.info("[Pipeline] Triggering GEE Export for fresh inland radar data")
+    try:
+        run_gee_export()
+    except Exception as e:
+        logger.error(f"[Pipeline] GEE Export failed (continuing with existing data): {e}")
+    logger.info("[Pipeline] Running Inland Fishing Risk Detection")
+    fetch_inland_fishing_alerts()
+
+
+# ── SEQUENTIAL PIPELINE ORCHESTRATOR ──────────────────────────────────────────
+# Scheduled once every 12 hours via celery_app.py beat schedule.
+# Modules run ONE AT A TIME, each capped at 1 hour max.
+# Order: GEE/Inland → GFW Deforestation → NASA Fires → Maritime Fishing → Mining → Pollution
+# ──────────────────────────────────────────────────────────────────────────────
+
+PIPELINE_MODULES = [
+    # (lock_name,           human_label,               callable)
+    ("inland_fishing",      "Inland Fishing Risk",      _run_inland_fishing),
+    ("deforestation",       "GFW Deforestation",        fetch_gfw_deforestation_alerts),
+    ("fire_detection",      "NASA FIRMS Fires",         lambda: fetch_and_process_fires(map_key="MODIS_SP", min_confidence=50)),
+    ("maritime_fishing",    "GFW Maritime Fishing",     fetch_gfw_fishing_alerts),
+    ("mining",              "Mining Threats",           process_mining_threats),
+    ("pollution",           "Pollution Monitoring",     process_pollution_threats),
+]
+
+
+@app.task(
+    name="tasks.celery_tasks.task_run_pipeline",
+    # Hard Celery timeout slightly above our manual cap to let cleanup happen
+    soft_time_limit=TASK_MAX_SECONDS * len(PIPELINE_MODULES) + 300,
+    time_limit=TASK_MAX_SECONDS * len(PIPELINE_MODULES) + 600,
+)
+def task_run_pipeline():
+    """
+    Master intelligence pipeline. Runs every module sequentially.
+
+    Rules:
+      • Each module is allowed up to 1 hour (3600 s).
+      • If a module finishes sooner, the next one starts immediately.
+      • No module runs concurrently — the server handles only one at a time.
+      • After all modules complete, Celery Beat enforces the 12-hour cooldown
+        before the next pipeline run.
+    """
+    pipeline_start = time.time()
+    logger.info("=" * 60)
+    logger.info("[Pipeline] ▶  Starting TevaGuard Intelligence Pipeline")
+    logger.info(f"[Pipeline]    Modules: {len(PIPELINE_MODULES)} | Max per module: 1 hour | Cooldown: 12 h")
+    logger.info("=" * 60)
+
+    for idx, (lock_name, label, func) in enumerate(PIPELINE_MODULES, start=1):
+        logger.info(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] Starting: {label}")
+        module_start = time.time()
+
+        with task_lock(lock_name, expire=TASK_MAX_SECONDS + 120) as acquired:
+            if not acquired:
+                logger.info(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] Skipped '{label}': lock held by another process.")
+                continue
+
+            try:
+                with task_timeout(TASK_MAX_SECONDS, label):
+                    func()
+                elapsed = time.time() - module_start
+                logger.info(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] Completed '{label}' in {elapsed:.0f}s ✅")
+            except Exception as e:
+                elapsed = time.time() - module_start
+                logger.error(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] '{label}' failed after {elapsed:.0f}s: {e} ❌")
+
+    total = time.time() - pipeline_start
+    logger.info("=" * 60)
+    logger.info(f"[Pipeline] ✅ All modules finished in {total:.0f}s total.")
+    logger.info("[Pipeline]    Next run scheduled in 12 hours by Celery Beat.")
+    logger.info("=" * 60)
+    return "Pipeline completed"
+
+
+# ── MAINTENANCE TASKS (separate schedule, not part of the pipeline) ────────────
 
 @app.task(name="tasks.celery_tasks.task_cleanup_alerts")
 def task_cleanup_alerts():
     with task_lock("cleanup") as acquired:
         if not acquired:
             return "Skipped"
-        logger.info("Celery: Starting Alert Cleanup")
+        logger.info("[Maintenance] Starting Alert Cleanup")
         archive_and_cleanup_alerts()
         return "Completed"
+
 
 @app.task(name="tasks.celery_tasks.task_auto_partition")
 def task_auto_partition():
     with task_lock("partition") as acquired:
         if not acquired:
             return "Skipped"
-        logger.info("Celery: Starting Auto-Partition Manager")
+        logger.info("[Maintenance] Starting Auto-Partition Manager")
         ensure_next_quarter_partition()
         return "Completed"

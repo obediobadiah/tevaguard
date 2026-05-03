@@ -70,7 +70,10 @@ export const userAPI = {
 
 // Alert APIs
 export const alertAPI = {
+  // List view: paginated, default 1000 items per page
   getAlerts: (params) => api.get('/api/alerts/', { params }),
+  // Map view: bypass limit to get all markers (use only for map rendering, not lists)
+  getAlertsForMap: (params) => api.get('/api/alerts/', { params: { ...params, limit: 100000 } }),
   getAlert: (id) => api.get(`/api/alerts/${id}`),
   createAlert: (alertData) => api.post('/api/alerts/', alertData),
   updateAlert: (id, alertData) => api.put(`/api/alerts/${id}`, alertData),

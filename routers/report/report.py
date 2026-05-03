@@ -225,15 +225,16 @@ async def generate_report(
 
 @router.get("/list")
 async def list_reports(
+    skip: int = 0,
+    limit: int = 1000,
     country_id: Optional[int] = None,
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user),
 ):
-    """Get a list of reports based on RBAC visibility and country scope."""
+    """Get a paginated list of reports based on RBAC visibility and country scope."""
     query = db.query(ReportModel)
 
     # ── COUNTRY SCOPING ─────────────────────────────────────────────────
-    # All users are now scoped to their theater by default.
     effective_country = country_id
     
     if current_user.role != "admin":
@@ -242,11 +243,10 @@ async def list_reports(
     if effective_country is not None and effective_country != 0:
         query = query.filter(ReportModel.country_id == effective_country)
     elif current_user.role != "admin" and effective_country is None:
-        # Mandatory Scoping: No country = No data access
         query = query.filter(ReportModel.country_id == -1)
     # ────────────────────────────────────────────────────────────────────
 
-    # 1. RBAC Visibility Layer
+    # RBAC Visibility Layer
     is_admin = current_user.role == "admin"
     
     if current_user.organization:
@@ -257,7 +257,7 @@ async def list_reports(
             == func.lower(current_user.organization),
         )
     else:
-        org_member_ids = db.query(UserModel.id).filter(False)  # empty set
+        org_member_ids = db.query(UserModel.id).filter(False)
 
     if not is_admin:
         from sqlalchemy import or_, and_
@@ -272,8 +272,15 @@ async def list_reports(
             )
         )
 
-    reports = query.order_by(ReportModel.created_at.desc()).all()
-    return [report.to_dict() for report in reports]
+    query = query.order_by(ReportModel.created_at.desc())
+
+    # Global count for badge display
+    total_count = query.count()
+
+    # Apply pagination
+    reports = query.offset(skip).limit(limit).all()
+
+    return {"items": [r.to_dict() for r in reports], "total_count": total_count}
 
 
 @router.get("/statistics")
