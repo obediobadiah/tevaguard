@@ -77,44 +77,44 @@ PIPELINE_MODULES = [
 def task_run_pipeline():
     """
     Master intelligence pipeline. Runs every module sequentially.
-
-    Rules:
-      • Each module is allowed up to 1 hour (3600 s).
-      • If a module finishes sooner, the next one starts immediately.
-      • No module runs concurrently — the server handles only one at a time.
-      • After all modules complete, Celery Beat enforces the 12-hour cooldown
-        before the next pipeline run.
+    Uses a global lock to allow continuous 24/7 operation without overlaps.
     """
-    pipeline_start = time.time()
-    logger.info("=" * 60)
-    logger.info("[Pipeline] ▶  Starting TevaGuard Intelligence Pipeline")
-    logger.info(f"[Pipeline]    Modules: {len(PIPELINE_MODULES)} | Max per module: 1 hour | Cooldown: 12 h")
-    logger.info("=" * 60)
+    with task_lock("global_pipeline_master", expire=TASK_MAX_SECONDS * len(PIPELINE_MODULES) + 1200) as master_acquired:
+        if not master_acquired:
+            logger.info("[Pipeline] ⏭️  Master Lock held. Pipeline already in progress. Skipping trigger.")
+            return "Skipped (Already running)"
 
-    for idx, (lock_name, label, func) in enumerate(PIPELINE_MODULES, start=1):
-        logger.info(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] Starting: {label}")
-        module_start = time.time()
+        pipeline_start = time.time()
+        logger.info("=" * 60)
+        logger.info("[Pipeline] ▶  Starting TevaGuard 24/7 Intelligence Pipeline")
+        logger.info(f"[Pipeline]    Modules: {len(PIPELINE_MODULES)} | Max per module: 1 hour")
+        logger.info("=" * 60)
 
-        with task_lock(lock_name, expire=TASK_MAX_SECONDS + 120) as acquired:
-            if not acquired:
-                logger.info(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] Skipped '{label}': lock held by another process.")
-                continue
+        for idx, (lock_name, label, func) in enumerate(PIPELINE_MODULES, start=1):
+            logger.info(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] Starting: {label}")
+            module_start = time.time()
 
-            try:
-                with task_timeout(TASK_MAX_SECONDS, label):
-                    func()
-                elapsed = time.time() - module_start
-                logger.info(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] Completed '{label}' in {elapsed:.0f}s ✅")
-            except Exception as e:
-                elapsed = time.time() - module_start
-                logger.error(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] '{label}' failed after {elapsed:.0f}s: {e} ❌")
+            # We still keep individual locks for safety, though master lock makes them redundant for single workers
+            with task_lock(lock_name, expire=TASK_MAX_SECONDS + 120) as acquired:
+                if not acquired:
+                    logger.info(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] Skipped '{label}': lock held.")
+                    continue
 
-    total = time.time() - pipeline_start
-    logger.info("=" * 60)
-    logger.info(f"[Pipeline] ✅ All modules finished in {total:.0f}s total.")
-    logger.info("[Pipeline]    Next run scheduled in 12 hours by Celery Beat.")
-    logger.info("=" * 60)
-    return "Pipeline completed"
+                try:
+                    with task_timeout(TASK_MAX_SECONDS, label):
+                        func()
+                    elapsed = time.time() - module_start
+                    logger.info(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] Completed '{label}' in {elapsed:.0f}s ✅")
+                except Exception as e:
+                    elapsed = time.time() - module_start
+                    logger.error(f"[Pipeline] [{idx}/{len(PIPELINE_MODULES)}] '{label}' failed after {elapsed:.0f}s: {e} ❌")
+
+        total = time.time() - pipeline_start
+        logger.info("=" * 60)
+        logger.info(f"[Pipeline] ✅ Continuous run finished in {total:.0f}s total.")
+        logger.info("[Pipeline]    Ready for next cycle.")
+        logger.info("=" * 60)
+        return "Pipeline completed"
 
 
 # ── MAINTENANCE TASKS (separate schedule, not part of the pipeline) ────────────

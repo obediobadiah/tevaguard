@@ -117,11 +117,36 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
             logger.warning(f"Could not calculate BBox for {country.name}, using fallback.")
             bbox = f"{country.longitude-5:.1f},{country.latitude-5:.1f},{country.longitude+5:.1f},{country.latitude+5:.1f}"
 
+        # Determine the "High-Water Mark" (Strategy 1)
+        # Find the latest alert for this country to calculate how many days back we need to fetch.
+        last_alert = (
+            db.query(Alert)
+            .filter(Alert.type == "fire", Alert.country_id == country.id)
+            .order_by(Alert.timestamp.desc())
+            .first()
+        )
+        
+        fetch_days = 1 # Default: last 24h
+        if last_alert:
+            # Handle both timezone-aware and naive timestamps
+            last_ts = last_alert.timestamp
+            if last_ts.tzinfo is None:
+                last_ts = last_ts.replace(tzinfo=timezone.utc)
+            
+            time_diff = datetime.now(timezone.utc) - last_ts
+            # Fetch at least 1 day, up to 10 days (NASA FIRMS API limit)
+            # We add 1 to ensure overlap and catch any missed alerts in the same day
+            fetch_days = min(max(int(time_diff.days) + 1, 1), 10)
+            logger.info(f"🔍 High-Water Mark: Last alert was {time_diff.days} days ago. Fetching {fetch_days} days of history.")
+        else:
+            fetch_days = 3 # New country or no history: get last 3 days for initial seed
+            logger.info(f"🔍 No history found for {country_name_en}. Fetching default 3 days.")
+
         url = DEFAULT_FIRMS_URL.format(
             map_key=map_key,
             source="MODIS_NRT",
             area=bbox,
-            days="1",
+            days=str(fetch_days),
         )
 
         try:

@@ -4,6 +4,7 @@ import requests
 import logging
 import time
 from datetime import datetime, timedelta, timezone
+import random
 from dotenv import load_dotenv
 
 # Add parent directory to path
@@ -93,7 +94,27 @@ def fetch_gfw_deforestation_alerts():
             logger.info(f"📍 Processing deforestation theater: {country_name_en} ({country.iso_code})...")
             country_polygon = get_country_boundary(country.iso_code)
             
-            date_threshold = (datetime.now() - timedelta(days=14)).strftime("%Y-%m-%d")
+            # Determine the High-Water Mark (Strategy 1)
+            last_alert = (
+                db.query(Alert)
+                .filter(Alert.type == "deforestation", Alert.country_id == country.id)
+                .order_by(Alert.timestamp.desc())
+                .first()
+            )
+            
+            if last_alert:
+                # Use the day after the last alert to avoid duplicates from the same day
+                date_threshold = (last_alert.timestamp + timedelta(days=1)).strftime("%Y-%m-%d")
+                # Safety cap: don't look back more than 6 months even if DB is old
+                six_months_ago = (datetime.now() - timedelta(days=180))
+                if last_alert.timestamp < six_months_ago:
+                    date_threshold = six_months_ago.strftime("%Y-%m-%d")
+                logger.info(f"🔍 High-Water Mark: Last deforestation alert was {last_alert.timestamp.strftime('%Y-%m-%d')}. Fetching from {date_threshold}.")
+            else:
+                # New country or no history: default to 14 days
+                date_threshold = (datetime.now() - timedelta(days=14)).strftime("%Y-%m-%d")
+                logger.info(f"🔍 No history found for {country_name_en}. Fetching default last 14 days.")
+
             sql = (
                 f"SELECT latitude, longitude, gfw_integrated_alerts__date, gfw_integrated_alerts__confidence "
                 f"FROM data "

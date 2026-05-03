@@ -82,7 +82,7 @@ def get_location_name(lat: float, lon: float) -> str:
     return f"Maritime Patrol Zone ({round(lat, 4)}°, {round(lon, 4)}°)"
 
 
-def fetch_gfw_loitering_events(country_polygon=None) -> list:
+def fetch_gfw_loitering_events(country_id: int, country_polygon=None) -> list:
     """
     Fetches real loitering detections from GFW for the DRC maritime region.
     Uses the GFW loitering dataset — the strongest real-world IUU fishing indicator.
@@ -93,8 +93,29 @@ def fetch_gfw_loitering_events(country_polygon=None) -> list:
         "Content-Type": "application/json",
     }
 
-    # 30-day rolling window
-    start = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%d")
+    from sqlalchemy import desc
+    db = SessionLocal()
+    last_alert = (
+        db.query(Alert)
+        .filter(Alert.type == "fishing", Alert.country_id == country_id)
+        .order_by(desc(Alert.timestamp))
+        .first()
+    )
+    db.close()
+
+    if last_alert:
+        # Fetch from the day of the last alert (GFW will naturally overlap, we deduplicate later)
+        start = (last_alert.timestamp).strftime("%Y-%m-%d")
+        # Limit lookback to 60 days max to prevent huge payloads
+        sixty_days_ago = (datetime.now(timezone.utc) - timedelta(days=60)).strftime("%Y-%m-%d")
+        if start < sixty_days_ago:
+            start = sixty_days_ago
+        logger.info(f"🔍 High-Water Mark: Last maritime alert was {last_alert.timestamp.strftime('%Y-%m-%d')}. Fetching from {start}.")
+    else:
+        # 30-day rolling window for new countries
+        start = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%d")
+        logger.info(f"🔍 No history found. Fetching default 30-day window.")
+    
     end = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     # Broad DRC Atlantic EEZ + surrounding coastal waters
@@ -364,7 +385,7 @@ def fetch_gfw_fishing_alerts():
         logger.info(f"📍 Scanning maritime theater: {country_name_en} ({country.iso_code})...")
         country_polygon = get_country_boundary(country.iso_code)
         
-        events = fetch_gfw_loitering_events(country_polygon)
+        events = fetch_gfw_loitering_events(country.id, country_polygon)
 
         if events:
             count = save_alerts(events, country.id, country.iso_code, country_polygon)

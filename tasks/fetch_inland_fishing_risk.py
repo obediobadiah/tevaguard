@@ -274,6 +274,31 @@ def fetch_inland_fishing_alerts():
                 continue
             logger.info(f"📍 Processing theater: {country_name_en} ({country.iso_code})...")
             
+            # Determine the High-Water Mark (Strategy 1)
+            # Find the latest alert to use as a baseline
+            last_alert = (
+                db.query(Alert)
+                .filter(Alert.type == "inland_fishing_risk", Alert.country_id == country.id)
+                .order_by(Alert.timestamp.desc())
+                .first()
+            )
+            
+            last_ts = None
+            if last_alert:
+                last_ts = last_alert.timestamp
+                if last_ts.tzinfo is None:
+                    last_ts = last_ts.replace(tzinfo=timezone.utc)
+            
+            # FILE-LEVEL HIGH-WATER MARK:
+            # If the GEE export file is older than our last alert, it contains no new data.
+            if last_ts and BOAT_DETECTION_FILE.exists():
+                file_mtime = datetime.fromtimestamp(BOAT_DETECTION_FILE.stat().st_mtime, tz=timezone.utc)
+                if file_mtime <= last_ts:
+                    logger.info(f"⏭️  High-Water Mark: GEE export file ({file_mtime.strftime('%Y-%m-%d %H:%M')}) is not newer than last alert. Skipping batch.")
+                    continue
+            
+            country_polygon = get_country_boundary(country.iso_code)
+            
             # THEATER FALLBACK: Check if we have real data
             if not boat_features:
                  logger.warning(f"⚠️ No real satellite telemetry found for {country_name_en}. Skipping alert creation to maintain data integrity.")

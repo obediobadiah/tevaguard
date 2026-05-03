@@ -44,10 +44,10 @@ app.conf.update(
 #                 Maritime Fishing → Mining → Pollution
 # ──────────────────────────────────────────────────────────────────────────────
 app.conf.beat_schedule = {
-    # Master intelligence pipeline — every 12 hours at :00
-    "intelligence-pipeline-every-12-hours": {
+    # Master intelligence pipeline — continuous operation (check every 5 mins)
+    "intelligence-pipeline-continuous": {
         "task": "tasks.celery_tasks.task_run_pipeline",
-        "schedule": crontab(hour="*/12", minute=0),
+        "schedule": crontab(minute="*/5"),
     },
     # Monthly maintenance — 1st of every month
     "cleanup-alerts-monthly": {

@@ -115,24 +115,24 @@ function MapInvalidator() {
 
 function MapEvents({ setMapBounds }) {
   const map = useMap();
-  
+
   useEffect(() => {
     const handleMove = () => {
       setMapBounds(map.getBounds());
     };
-    
+
     map.on('moveend', handleMove);
     map.on('zoomend', handleMove);
-    
+
     // Set initial bounds
     setMapBounds(map.getBounds());
-    
+
     return () => {
       map.off('moveend', handleMove);
       map.off('zoomend', handleMove);
     };
   }, [map, setMapBounds]);
-  
+
   return null;
 }
 
@@ -1407,7 +1407,7 @@ const Map = () => {
               .filter(alert => {
                 if (!mapBounds) return true; // Render all until bounds are set
                 // Small buffer to prevent markers clipping at edges
-                const buffer = 0.05; 
+                const buffer = 0.05;
                 return (
                   alert.latitude >= mapBounds.getSouth() - buffer &&
                   alert.latitude <= mapBounds.getNorth() + buffer &&
@@ -1416,49 +1416,49 @@ const Map = () => {
                 );
               })
               .map((alert) => {
-              // Map icon color grouped by alert type, shaded by severity
-              const typeColorHexMap = {
-                fire: { high: '#dc2626', medium: '#f87171', low: '#fca5a5' },
-                deforestation: { high: '#047857', medium: '#10b981', low: '#6ee7b7' },
-                pollution: { high: '#0e7490', medium: '#06b6d4', low: '#67e8f9' },
-                fishing: { high: '#1d4ed8', medium: '#3b82f6', low: '#93c5fd' },
-                inland_fishing_risk: { high: '#0369a1', medium: '#0ea5e9', low: '#7dd3fc' },
-                mining: { high: '#b45309', medium: '#f59e0b', low: '#fcd34d' },
-              };
-              const typeColors = typeColorHexMap[alert.type] || { high: '#475569', medium: '#94a3b8', low: '#cbd5e1' };
-              const color = typeColors[alert.severity] || typeColors.medium;
-              const isSelected = selectedAlert?.id === alert.id;
+                // Map icon color grouped by alert type, shaded by severity
+                const typeColorHexMap = {
+                  fire: { high: '#dc2626', medium: '#f87171', low: '#fca5a5' },
+                  deforestation: { high: '#047857', medium: '#10b981', low: '#6ee7b7' },
+                  pollution: { high: '#0e7490', medium: '#06b6d4', low: '#67e8f9' },
+                  fishing: { high: '#1d4ed8', medium: '#3b82f6', low: '#93c5fd' },
+                  inland_fishing_risk: { high: '#0369a1', medium: '#0ea5e9', low: '#7dd3fc' },
+                  mining: { high: '#b45309', medium: '#f59e0b', low: '#fcd34d' },
+                };
+                const typeColors = typeColorHexMap[alert.type] || { high: '#475569', medium: '#94a3b8', low: '#cbd5e1' };
+                const color = typeColors[alert.severity] || typeColors.medium;
+                const isSelected = selectedAlert?.id === alert.id;
 
-              return (
-                <CircleMarker
-                  key={alert.id}
-                  center={[alert.latitude, alert.longitude]}
-                  radius={isSelected ? 10 : 6}
-                  pathOptions={{
-                    fillColor: color,
-                    fillOpacity: 0.8,
-                    color: isSelected ? '#ffffff' : color,
-                    weight: isSelected ? 3 : 1,
-                  }}
-                  eventHandlers={{
-                    click: (e) => {
-                      L.DomEvent.stopPropagation(e);
-                      setSelectedAlert(alert);
-                      setSelectedArea(null);
-                    }
-                  }}
-                >
-                  <Popup className="premium-popup">
-                    <div className="p-1">
-                      <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{t(`alerts_page.types.${alert.type}`, alert.type)} {t('map_page.alert', 'alert')}</div>
-                      <div className="text-xs font-bold text-foreground mb-1">{getTranslated(alert.location_name) || getTranslated(alert.region)}</div>
-                      {alert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">{t('map_page.urgency', 'Urgency')}: {t(`alerts_page.severity.${alert.severity}`, alert.severity)}</div>}
-                      <div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{getTranslated(alert.description)}"</div>
-                    </div>
-                  </Popup>
-                </CircleMarker>
-              );
-            })}
+                return (
+                  <CircleMarker
+                    key={alert.id}
+                    center={[alert.latitude, alert.longitude]}
+                    radius={isSelected ? 10 : 6}
+                    pathOptions={{
+                      fillColor: color,
+                      fillOpacity: 0.8,
+                      color: isSelected ? '#ffffff' : color,
+                      weight: isSelected ? 3 : 1,
+                    }}
+                    eventHandlers={{
+                      click: (e) => {
+                        L.DomEvent.stopPropagation(e);
+                        setSelectedAlert(alert);
+                        setSelectedArea(null);
+                      }
+                    }}
+                  >
+                    <Popup className="premium-popup">
+                      <div className="p-1">
+                        <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{t(`alerts_page.types.${alert.type}`, alert.type)} {t('map_page.alert', 'alert')}</div>
+                        <div className="text-xs font-bold text-foreground mb-1">{getTranslated(alert.location_name) || getTranslated(alert.region)}</div>
+                        {alert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">{t('map_page.urgency', 'Urgency')}: {t(`alerts_page.severity.${alert.severity}`, alert.severity)}</div>}
+                        <div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{getTranslated(alert.description)}"</div>
+                      </div>
+                    </Popup>
+                  </CircleMarker>
+                );
+              })}
             <LocateControl />
             <div className="leaflet-top leaflet-right" style={{ zIndex: 999, marginTop: '80px', marginRight: '12px' }}>
               <div className="leaflet-control leaflet-bar shadow-none border-none bg-transparent">

@@ -81,7 +81,7 @@ def get_location_name(lat: float, lon: float) -> str:
     return f"Industrial Sector (Lat: {lat:.4f}, Lon: {lon:.4f})"
 
 
-def get_live_pollution_alerts(db, country_id: int):
+def get_live_pollution_alerts(db, country_id: int, last_timestamp: datetime = None):
     """
     Precision Atmospheric Monitoring via Google Earth Engine (Sentinel-5P).
     Fetches monitored pollution zones from the database for the active theater.
@@ -122,8 +122,16 @@ def get_live_pollution_alerts(db, country_id: int):
 
     alerts = []
     today = datetime.now()
-    # Pollution requires fast temporal windows (atmospheric drift over the last 7 days)
-    t1 = (today - timedelta(days=7)).strftime("%Y-%m-%d")
+    # Strategy 1 (High-Water Mark): Use last_timestamp to focus the GEE query
+    # GEE will return nothing if no new imagery exists after this date
+    if last_timestamp:
+        # Use the next day to ensure we don't re-process the exact same pass 
+        # (GEE imagery is daily-indexed)
+        t1 = (last_timestamp + timedelta(days=1)).strftime("%Y-%m-%d")
+        logger.info(f"🔍 High-Water Mark: Filtering GEE for imagery AFTER {t1}")
+    else:
+        t1 = (today - timedelta(days=7)).strftime("%Y-%m-%d")
+        
     t2 = today.strftime("%Y-%m-%d")
 
     # We only process hubs that are within the active country bounds
@@ -252,6 +260,22 @@ def process_pollution_threats():
                 logger.warning(f"⚠️ Skipping {country_name_en}: ISO code missing.")
                 continue
             logger.info(f"📍 Scanning pollution theater: {country_name_en} ({country.iso_code})...")
+            
+            # Determine the High-Water Mark (Strategy 1)
+            # Find the latest alert to use as a filter for GEE
+            last_alert = (
+                db.query(Alert)
+                .filter(Alert.type == "pollution", Alert.country_id == country.id)
+                .order_by(Alert.timestamp.desc())
+                .first()
+            )
+            
+            last_ts = None
+            if last_alert:
+                last_ts = last_alert.timestamp
+                if last_ts.tzinfo is None:
+                    last_ts = last_ts.replace(tzinfo=timezone.utc)
+            
             country_polygon = get_country_boundary(country.iso_code)
             
             # For this MVP, we only scan hubs that fall within the current country boundary
@@ -262,7 +286,7 @@ def process_pollution_threats():
                 with timeout(seconds=120):
                     # Filter hubs to only those in the country before scanning
                     # In a real system, we'd query for hubs/mines in the country from the DB
-                    raw_alerts = get_live_pollution_alerts(db, country.id)
+                    raw_alerts = get_live_pollution_alerts(db, country.id, last_ts)
             except Exception as e:
                 logger.error(f"Failed to fetch pollution for {country_name_en}: {e}")
                 continue

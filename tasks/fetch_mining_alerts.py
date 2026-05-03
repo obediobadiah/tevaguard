@@ -92,7 +92,7 @@ def get_location_name(lat: float, lon: float) -> str:
     return f"Mining Sector (Lat: {lat:.4f}, Lon: {lon:.4f})"
 
 
-def get_live_mining_alerts(db, country_id: int):
+def get_live_mining_alerts(db, country_id: int, last_timestamp: datetime = None):
     """
     Precision Point-Scanning System via Google Earth Engine (Sentinel-2).
     Fetches monitored mining zones from the database for the active theater.
@@ -105,9 +105,16 @@ def get_live_mining_alerts(db, country_id: int):
 
     alerts = []
     today = datetime.now()
-    # Expand to 90-day intervals to guarantee optical data survives dense rainy seasons
+    # Strategy 1 (High-Water Mark): Use last_timestamp to focus the GEE query
+    if last_timestamp:
+        # Mining imagery can be sparse, but we still use next day to push forward
+        t1 = (last_timestamp + timedelta(days=1)).strftime("%Y-%m-%d")
+        logger.info(f"🔍 High-Water Mark: Filtering GEE for mining imagery AFTER {t1}")
+    else:
+        # Expand to 90-day intervals to guarantee optical data survives dense rainy seasons
+        t1 = (today - timedelta(days=90)).strftime("%Y-%m-%d")
+    
     t0 = (today - timedelta(days=180)).strftime("%Y-%m-%d")
-    t1 = (today - timedelta(days=90)).strftime("%Y-%m-%d")
     t2 = today.strftime("%Y-%m-%d")
 
     import re
@@ -229,7 +236,21 @@ def process_mining_threats():
             if not country.iso_code:
                 logger.warning(f"⚠️ Skipping {country_name_en}: ISO code missing.")
                 continue
-            logger.info(f"📍 Monitoring mining theater: {country_name_en} ({country.iso_code})...")
+            # Determine the High-Water Mark (Strategy 1)
+            # Find the latest alert to use as a filter for GEE
+            last_alert = (
+                db.query(Alert)
+                .filter(Alert.type == "mining", Alert.country_id == country.id)
+                .order_by(Alert.timestamp.desc())
+                .first()
+            )
+            
+            last_ts = None
+            if last_alert:
+                last_ts = last_alert.timestamp
+                if last_ts.tzinfo is None:
+                    last_ts = last_ts.replace(tzinfo=timezone.utc)
+            
             country_polygon = get_country_boundary(country.iso_code)
             
             country_alerts = 0
@@ -237,7 +258,7 @@ def process_mining_threats():
             
             try:
                 with timeout(seconds=120):
-                    raw_alerts = get_live_mining_alerts(db, country.id)
+                    raw_alerts = get_live_mining_alerts(db, country.id, last_ts)
             except Exception as e:
                 logger.error(f"Failed to fetch mining for {country_name_en}: {e}")
                 continue
