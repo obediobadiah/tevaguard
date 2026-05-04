@@ -807,19 +807,16 @@ const Map = () => {
       // case 'inland_fishing_risk':
       //   shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
       //   break;
-      // case 'pollution':
-      //   shapeHtml = `<circle cx="10" cy="10" r="7" fill="${color}" stroke="white" stroke-width="2" />`;
-      //   break;
       default:
-        shapeHtml = `<circle cx="10" cy="10" r="3" fill="${color}" stroke="none" />`;
+        shapeHtml = `<circle cx="6" cy="6" r="3" fill="${color}" stroke="none" />`;
     }
 
     return L.divIcon({
       className: 'map-icon',
-      html: `<svg width="20" height="20" viewBox="0 0 20 20" style="filter: drop-shadow(0 0 3px ${color}88);">${shapeHtml}</svg>`,
-      iconSize: [20, 20],
-      iconAnchor: [10, 10],
-      popupAnchor: [0, -10]
+      html: `<svg width="12" height="12" viewBox="0 0 12 12" style="filter: drop-shadow(0 0 2px ${color}88);">${shapeHtml}</svg>`,
+      iconSize: [12, 12],
+      iconAnchor: [6, 6],
+      popupAnchor: [0, -6]
     });
   };
 
@@ -1436,7 +1433,7 @@ const Map = () => {
                   <CircleMarker
                     key={alert.id}
                     center={[alert.latitude, alert.longitude]}
-                    radius={isSelected ? 10 : 6}
+                    radius={isSelected ? 7 : 3}
                     pathOptions={{
                       fillColor: color,
                       fillOpacity: 0.8,
