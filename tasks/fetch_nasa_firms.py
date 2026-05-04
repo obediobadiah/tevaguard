@@ -248,8 +248,6 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                     db.commit()
                     country_alerts += 1
                     
-                    if severity == "critical":
-                        broadcast_alert_notification(db, new_alert)
                 except IntegrityError:
                     db.rollback()
 

@@ -406,8 +406,6 @@ def fetch_inland_fishing_alerts():
                     db.commit()
                     
                     # BUSINESS RULE: Only broadcast notifications for CRITICAL alerts (Urgent Action Required)
-                    if severity == "critical" and not is_synthetic:
-                        broadcast_alert_notification(db, new_alert)
                         
                     alerts_created += 1
                     country_alerts += 1

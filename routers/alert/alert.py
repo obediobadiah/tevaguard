@@ -295,29 +295,6 @@ async def create_alert(
     db.commit()
     db.refresh(db_alert)
 
-    # Trigger Broadcast for high-impact public alerts
-    if db_alert.visibility == "public" and db_alert.severity in [
-        "medium",
-        "high",
-        "critical",
-    ]:
-        broadcast_alert_notification(
-            db,
-            {
-                "type": db_alert.type,
-                "severity": db_alert.severity,
-                "location_name": db_alert.location_name,
-                "description": db_alert.description,
-                "country_id": db_alert.country_id,  # ← Required for investigator country scoping
-                "latitude": db_alert.latitude,
-                "longitude": db_alert.longitude,
-                "affected_area": db_alert.affected_area,
-                "source": db_alert.source,
-                "timestamp": db_alert.timestamp.isoformat()
-                if db_alert.timestamp
-                else "Just now",
-            },
-        )
 
     return db_alert
 

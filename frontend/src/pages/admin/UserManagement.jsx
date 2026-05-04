@@ -155,7 +155,7 @@ const UserManagement = () => {
             <MdNotificationsActive className="text-lg group-hover:animate-bounce" />
             <span className="text-[10px] font-black uppercase tracking-widest">{t('admin.users.broadcast_btn', 'Broadcast News')}</span>
           </button>
-          
+
           <button
             onClick={() => fetchUsers(true)}
             disabled={refreshing}
@@ -297,7 +297,7 @@ const UserManagement = () => {
                   <td className="px-6 py-6 transition-all">
                     <div className="flex items-center gap-1.5">
                       <span className={`px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest ${user.country_id ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-muted text-muted-foreground'}`}>
-                        {user.country_name || t('reports.details.global', 'Global')}
+                        {user.country || t('reports.details.global', 'Global')}
                       </span>
                     </div>
                   </td>

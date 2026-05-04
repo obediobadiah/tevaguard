@@ -294,10 +294,6 @@ const Map = () => {
       const mapEl = mapContainerRef.current;
       if (!mapEl) return;
 
-      // Get the tile pane and overlay containers from leaflet
-      const tilePanes = mapEl.querySelectorAll('.leaflet-tile-pane');
-      const overlayPanes = mapEl.querySelectorAll('.leaflet-overlay-pane, .leaflet-marker-pane, .leaflet-shadow-pane');
-
       const rect = mapEl.getBoundingClientRect();
       const W = rect.width;
       const H = rect.height;
@@ -335,6 +331,12 @@ const Map = () => {
       }));
 
       await Promise.all(tilePromises);
+
+      // ---- Step 1.5: Draw Leaflet Canvas Overlay (Markers/Vectors when preferCanvas is true) ----
+      const overlayCanvas = mapEl.querySelector('.leaflet-overlay-pane canvas');
+      if (overlayCanvas) {
+        ctx.drawImage(overlayCanvas, 0, 0, W * scale, H * scale);
+      }
 
       // ---- Step 2: Draw SVG overlays (province/country boundaries) ----
       const svgs = mapEl.querySelectorAll('.leaflet-overlay-pane svg');
@@ -428,6 +430,7 @@ const Map = () => {
       showToast('success', t('map_page.link_copied', 'Map link copied to clipboard!'));
     });
   };
+
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const dragStartPos = useRef({ x: 0, y: 0 });

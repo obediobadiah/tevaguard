@@ -25,29 +25,22 @@ app.conf.update(
     task_serializer="json",
     accept_content=["json"],
     result_serializer="json",
-    # Prevent old-style retry warnings on startup
     broker_connection_retry_on_startup=True,
-    # Workers handle one task at a time — no concurrent pipeline modules
     worker_concurrency=1,
     task_acks_late=True,
 )
 
 # ── Celery Beat Schedule ───────────────────────────────────────────────────────
-#
-# ARCHITECTURE:
-#   • A single pipeline task runs ALL intelligence modules sequentially.
-#   • Each module is capped at 1 hour. If it finishes sooner, the next starts.
-#   • After all modules finish, Beat enforces the 12-hour cooldown automatically.
-#   • Maintenance tasks (cleanup, partition) run independently on the 1st of each month.
-#
-# Pipeline order: Inland Fishing → GFW Deforestation → NASA Fires →
-#                 Maritime Fishing → Mining → Pollution
-# ──────────────────────────────────────────────────────────────────────────────
 app.conf.beat_schedule = {
     # Master intelligence pipeline — continuous operation (check every 5 mins)
     "intelligence-pipeline-continuous": {
         "task": "tasks.celery_tasks.task_run_pipeline",
         "schedule": crontab(minute="*/5"),
+    },
+    # Daily Alert Summary — 4 PM (16:00 UTC)
+    "daily-alert-summary-4pm": {
+        "task": "tasks.celery_tasks.task_daily_broadcast",
+        "schedule": crontab(hour=16, minute=0),
     },
     # Monthly maintenance — 1st of every month
     "cleanup-alerts-monthly": {

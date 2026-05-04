@@ -1,4 +1,5 @@
 import smtplib
+from datetime import datetime
 from typing import Any
 import logging
 import os
@@ -263,4 +264,54 @@ def dispatch_user_approval_email(user):
     }
     html_content = render_local_template("user_approval.html", params)
     subject = f"✅ SECURITY ACCESS GRANTED: Tevaguard Platform"
+    send_smtp_email(user.email, subject, html_content)
+
+def dispatch_daily_summary(db, user, alerts_by_country):
+    """
+    Sends a daily summary of new alerts to a specific user.
+    alerts_by_country: { "Country Name": { "Type": count, ... }, ... }
+    """
+    config = get_smtp_config()
+    total_alerts = sum(sum(types.values()) for types in alerts_by_country.values())
+    
+    if total_alerts == 0:
+        return
+
+    # Get user's preferred language, default to 'en'
+    lang = "fr" if user.preferred_language and user.preferred_language.lower().startswith("f") else "en"
+    trans = TEMPLATE_TRANSLATIONS[lang]
+
+    summary_html = ""
+    for country, types in alerts_by_country.items():
+        summary_html += f'<div class="country-group"><span class="country-name">{country}</span>'
+        for alert_type, count in types.items():
+            # Translate the alert type
+            a_type_upper = alert_type.upper()
+            translated_type = trans["types"].get(a_type_upper, alert_type.capitalize())
+            
+            # Handle pluralization
+            if lang == "en":
+                if not translated_type.endswith('s') and a_type_upper != 'MINING':
+                    translated_type += 's'
+            
+            summary_html += f'<div class="alert-item"><span class="alert-type">{translated_type} Alerts</span><span class="alert-count">{count}</span></div>'
+        summary_html += '</div>'
+
+    params = {
+        "to_name": user.full_name,
+        "total_new_alerts": total_alerts,
+        "summary_content": summary_html,
+        "view_link": f"{config['frontend_url']}/alerts",
+        "frontend_url": config["frontend_url"],
+        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        
+        # Labels for design parity with alert_broadcast.html
+        "lbl_monitoring_update": trans["lbl_monitoring_update"],
+        "lbl_details": trans["lbl_details"],
+        "lbl_view_alerts": trans["lbl_view_alerts"],
+        "lbl_footer_text": trans["lbl_footer_text"],
+    }
+
+    html_content = render_local_template("daily_summary.html", params)
+    subject = f"📊 Daily Alert Summary: {total_alerts} New Detections"
     send_smtp_email(user.email, subject, html_content)

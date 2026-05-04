@@ -216,9 +216,6 @@ def fetch_gfw_deforestation_alerts():
                 db.commit()
                 country_alerts += 1
                 
-                if severity == "critical" and "Synthetic" not in label:
-                    broadcast_alert_notification(db, new_alert)
-
             logger.info(f"✅ Country {country_name_en} processed. Created {country_alerts} deforestation alerts.")
 
     except Exception as e:

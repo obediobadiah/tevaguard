@@ -14,6 +14,12 @@ from tasks.cleanup_alerts import archive_and_cleanup_alerts
 from tasks.auto_partition import ensure_next_quarter_partition
 from tasks.fetch_fishing_alerts import fetch_gfw_fishing_alerts
 from tasks.gee_local_export import main as run_gee_export
+from datetime import datetime, timedelta
+from db.database import SessionLocal
+from models.alert.alert import Alert
+from models.user.user import User
+from models.geography import Country
+from utils.smtp_dispatcher import dispatch_daily_summary
 
 logger = logging.getLogger(__name__)
 
@@ -137,3 +143,72 @@ def task_auto_partition():
         logger.info("[Maintenance] Starting Auto-Partition Manager")
         ensure_next_quarter_partition()
         return "Completed"
+
+
+@app.task(name="tasks.celery_tasks.task_daily_broadcast")
+def task_daily_broadcast():
+    """
+    Daily summary broadcast task. Runs every day at 4 PM (16:00 UTC).
+    Gathers all alerts from the last 24h and sends batched emails to staff.
+    """
+    db = SessionLocal()
+    try:
+        # 1. Find all alerts created in the last 24 hours
+        yesterday = datetime.now() - timedelta(days=1)
+        new_alerts = db.query(Alert).filter(Alert.created_at >= yesterday).all()
+        
+        if not new_alerts:
+            logger.info("[Broadcast] No new alerts to broadcast today.")
+            return "No alerts"
+
+        # 2. Group alerts by country and type
+        # { country_id: { type: count } }
+        grouped = {}
+        for alert in new_alerts:
+            cid = alert.country_id
+            if cid not in grouped: grouped[cid] = {}
+            atype = alert.type
+            grouped[cid][atype] = grouped[cid].get(atype, 0) + 1
+
+        # 3. Get all countries for names
+        countries_objs = db.query(Country).all()
+        country_names = {}
+        for c in countries_objs:
+            name = c.name
+            if isinstance(name, dict):
+                name = name.get('en', 'Unknown')
+            elif isinstance(name, str) and name.startswith('{'):
+                try:
+                    import json
+                    name = json.loads(name).get('en', 'Unknown')
+                except: pass
+            country_names[c.id] = str(name)
+
+        # 4. Get all recipients (Admins and Investigators)
+        recipients = db.query(User).filter(User.role.in_(["admin", "investigator"]), User.is_approved == True).all()
+
+        sent_count = 0
+        for user in recipients:
+            user_alerts = {}
+            if user.role == "admin":
+                # Admins get everything
+                for cid, types in grouped.items():
+                    cname = country_names.get(cid, f"Unknown Territory (ID: {cid})")
+                    user_alerts[cname] = types
+            else:
+                # Investigators only get their country
+                if user.country_id in grouped:
+                    cname = country_names.get(user.country_id, "Assigned Country")
+                    user_alerts[cname] = grouped[user.country_id]
+            
+            if user_alerts:
+                dispatch_daily_summary(db, user, user_alerts)
+                sent_count += 1
+                
+        logger.info(f"[Broadcast] Successfully dispatched daily summaries to {sent_count} personnel.")
+        return f"Broadcasted to {sent_count} users"
+    except Exception as e:
+        logger.error(f"[Broadcast] Failed to dispatch daily summaries: {e}")
+        return f"Error: {e}"
+    finally:
+        db.close()

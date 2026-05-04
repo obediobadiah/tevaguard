@@ -345,8 +345,6 @@ def process_pollution_threats():
                 db.commit()
                 country_alerts += 1
                 
-                if severity == "critical":
-                    broadcast_alert_notification(db, new_alert)
 
             logger.info(f"✅ Country {country_name_en} complete. Created {country_alerts} plumes.")
 

@@ -24,7 +24,9 @@ import {
   MdClose,
   MdTune,
   MdRestartAlt,
-  MdAccessTime
+  MdAccessTime,
+  MdSync,
+  MdSearchOff
 } from 'react-icons/md';
 import { useTranslation } from 'react-i18next';
 import { alertAPI, protectedAreaAPI } from '../../utils/api';
@@ -102,8 +104,8 @@ const Alerts = () => {
       try {
         setLoading(true);
         setServerSkip(0);
-        const params = { 
-          limit: SERVER_BATCH, 
+        const params = {
+          limit: SERVER_BATCH,
           skip: 0,
           type: filterType === 'all' ? null : filterType,
           status: filterStatus === 'all' ? null : filterStatus,
@@ -140,15 +142,15 @@ const Alerts = () => {
     };
     fetchAlerts();
   }, [
-    userCountry?.id, 
-    filterCountryId, 
-    filterType, 
-    filterStatus, 
-    filterSeverity, 
-    searchTerm, 
-    dateRangePreset, 
-    customStartDate, 
-    customEndDate, 
+    userCountry?.id,
+    filterCountryId,
+    filterType,
+    filterStatus,
+    filterSeverity,
+    searchTerm,
+    dateRangePreset,
+    customStartDate,
+    customEndDate,
     t
   ]);
 
@@ -179,18 +181,22 @@ const Alerts = () => {
       };
       fetchMore();
     }
-  }, [currentPage, alerts.length, totalAlertsCount, loadingMore]);
+  }, [currentPage, alerts.length, totalAlertsCount, loadingMore, serverSkip, filterCountryId, userCountry?.id, currentUser?.role]);
 
   const filteredAlerts = alerts;
-
-  useEffect(() => { setCurrentPage(1); }, [searchTerm, filterType, filterStatus, filterSeverity, filterArea, dateRangePreset, customStartDate, customEndDate, filterVisibility, filterUserId]);
-
   const totalPages = Math.ceil(totalAlertsCount / itemsPerPage);
+
+  // Ensure currentPage is valid
+  if (totalPages > 0 && currentPage > totalPages) {
+    setCurrentPage(totalPages);
+  }
+
   const paginatedAlerts = filteredAlerts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const isSyncing = loadingMore && paginatedAlerts.length === 0 && totalAlertsCount > 0;
 
   const TYPE_META = {
     fire: { icon: <MdLocalFireDepartment />, color: '#ef4444', bg: '#fef2f2', label: 'Fire' },
-    deforestation: { icon: <MdOutlineForest />, color: '#f59e0b', bg: '#fffbeb', label: 'Deforestation' },
+    deforestation: { icon: <MdOutlineForest />, color: '#22c55e', bg: '#f0fdf4', label: 'Deforestation' },
     pollution: { icon: <MdWater />, color: '#0ea5e9', bg: '#f0f9ff', label: 'Pollution' },
     // poaching: { icon: <MdPets />, color: '#a855f7', bg: '#faf5ff', label: 'Poaching' },
     mining: { icon: <MdConstruction />, color: '#f97316', bg: '#fff7ed', label: 'Mining' },
@@ -441,7 +447,6 @@ const Alerts = () => {
           </div>
         )}
       </div>
-
       {/* ── RESULTS + GRID ───────────────────────────────────────────────────── */}
       <div className="px-2">
         <p className="text-xs font-bold text-muted-foreground">
@@ -449,17 +454,22 @@ const Alerts = () => {
         </p>
       </div>
 
-      {filteredAlerts.length === 0 ? (
-        <div className="py-24 text-center bg-white border border-border/40 rounded-[2.5rem] shadow-sm">
-          <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <MdNotificationsActive className="text-3xl text-muted-foreground/30" />
+      {isSyncing ? (
+        <div className="flex flex-col items-center justify-center py-20 gap-4 opacity-60">
+          <MdSync className="text-4xl animate-spin text-primary" />
+          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Syncing alerts from server...</p>
+        </div>
+      ) : paginatedAlerts.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-32 gap-6 bg-slate-50/50 rounded-[3rem] border border-dashed border-border/60">
+          <div className="w-20 h-20 bg-white rounded-[2rem] shadow-sm flex items-center justify-center text-3xl text-muted-foreground/30"><MdSearchOff /></div>
+          <div className="text-center">
+            <h3 className="text-xl font-black text-foreground uppercase tracking-tight">{t('alerts.not_found')}</h3>
+            <p className="text-xs text-muted-foreground font-medium mt-2">{t('alerts.try_adjusting_filters')}</p>
           </div>
-          <h3 className="text-lg font-black text-foreground uppercase tracking-tight">{t('alerts.no_alerts_found')}</h3>
-          <p className="text-sm text-muted-foreground mt-2 font-medium">{t('alerts.no_alerts_desc')}</p>
         </div>
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-          {paginatedAlerts.map((alert) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-visible">
+          {paginatedAlerts.map(alert => {
             const meta = getTypeMeta(alert.type);
             const sev = SEVERITY_META[alert.severity] || { dot: '#94a3b8', label: alert.severity };
             return (
