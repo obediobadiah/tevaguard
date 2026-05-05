@@ -18,7 +18,8 @@ import {
   MdRestartAlt,
   MdCheckCircle,
   MdInfo,
-  MdVisibility
+  MdVisibility,
+  MdSync
 } from 'react-icons/md';
 import { reportAPI } from '../../utils/api';
 import Pagination from '../../components/Pagination';
@@ -95,12 +96,12 @@ const Reports = () => {
   };
 
   useEffect(() => { fetchReports(); }, [
-    userCountry?.id, 
-    filterCountryId, 
-    filterType, 
-    filterStatus, 
-    searchTerm, 
-    t, 
+    userCountry?.id,
+    filterCountryId,
+    filterType,
+    filterStatus,
+    searchTerm,
+    t,
     i18n.language
   ]);
 
@@ -141,7 +142,10 @@ const Reports = () => {
 
   const activeFilterCount = [filterType, filterStatus, filterVisibility].filter(v => v !== 'all').length + (dateRangePreset !== 'all' ? 1 : 0);
 
-  if (loading) return (
+  const isInitialLoad = loading && reports.length === 0;
+  const isSyncing = loading && reports.length > 0;
+
+  if (isInitialLoad) return (
     <div className="flex items-center justify-center h-[60vh]">
       <div className="flex flex-col items-center gap-4">
         <div className="relative w-12 h-12">
@@ -307,7 +311,12 @@ const Reports = () => {
         </p>
       </div>
 
-      {filteredReports.length === 0 ? (
+      {isSyncing ? (
+        <div className="flex flex-col items-center justify-center py-20 gap-4 opacity-60">
+          <MdSync className="text-4xl animate-spin text-primary" />
+          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('common.syncing_server')}</p>
+        </div>
+      ) : filteredReports.length === 0 ? (
         <div className="py-24 text-center bg-white border border-border/40 rounded-[3rem] shadow-sm">
           <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-6">
             <MdOutlineAnalytics className="text-3xl text-muted-foreground/30" />

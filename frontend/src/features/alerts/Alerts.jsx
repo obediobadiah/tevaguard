@@ -457,7 +457,7 @@ const Alerts = () => {
       {isSyncing ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4 opacity-60">
           <MdSync className="text-4xl animate-spin text-primary" />
-          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Syncing alerts from server...</p>
+          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('common.syncing_server')}</p>
         </div>
       ) : paginatedAlerts.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-32 gap-6 bg-slate-50/50 rounded-[3rem] border border-dashed border-border/60">
