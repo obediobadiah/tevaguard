@@ -1447,18 +1447,26 @@ const Map = () => {
                         setSelectedArea(null);
                       }
                     }}
-                  >
-                    <Popup className="premium-popup">
-                      <div className="p-1">
-                        <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{t(`alerts_page.types.${alert.type}`, alert.type)} {t('map_page.alert', 'alert')}</div>
-                        <div className="text-xs font-bold text-foreground mb-1">{getTranslated(alert.location_name) || getTranslated(alert.region)}</div>
-                        {alert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">{t('map_page.urgency', 'Urgency')}: {t(`alerts_page.severity.${alert.severity}`, alert.severity)}</div>}
-                        <div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{getTranslated(alert.description)}"</div>
-                      </div>
-                    </Popup>
-                  </CircleMarker>
+                  />
                 );
               })}
+            
+            {/* Single Global Popup for Selected Alert to prevent DOM bloat */}
+            {selectedAlert && (
+              <Popup 
+                position={[selectedAlert.latitude, selectedAlert.longitude]} 
+                className="premium-popup"
+                onClose={() => setSelectedAlert(null)}
+              >
+                <div className="p-1">
+                  <div className="font-black font-display uppercase text-[10px] text-primary mb-1">{t(`alerts_page.types.${selectedAlert.type}`, selectedAlert.type)} {t('map_page.alert', 'alert')}</div>
+                  <div className="text-xs font-bold text-foreground mb-1">{getTranslated(selectedAlert.location_name) || getTranslated(selectedAlert.region)}</div>
+                  {selectedAlert.severity && <div className="text-[10px] font-bold text-warning mb-1 uppercase tracking-widest">{t('map_page.urgency', 'Urgency')}: {t(`alerts_page.severity.${selectedAlert.severity}`, selectedAlert.severity)}</div>}
+                  <div className="text-[10px] text-muted-foreground leading-relaxed italic border-t border-border/30 pt-1 mt-1">"{getTranslated(selectedAlert.description)}"</div>
+                </div>
+              </Popup>
+            )}
+
             <LocateControl />
             <div className="leaflet-top leaflet-right" style={{ zIndex: 999, marginTop: '80px', marginRight: '12px' }}>
               <div className="leaflet-control leaflet-bar shadow-none border-none bg-transparent">
