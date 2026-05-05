@@ -116,7 +116,7 @@
     "created_success": "Success: Record Created",
     "redirecting": "Synchronizing data...",
     "error_saving": "Operational error: Failed to save",
-    "syncing_server": "Syncing alerts...",
+    "syncing_server": "Syncing {{type}}...",
     "filters": "Filters",
     "active_session": "LOCKED",
     "visibility_settings": "Clearance"

@@ -44,6 +44,7 @@ const Reports = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState('grid');
   const [showFilters, setShowFilters] = useState(false);
+  const [isFetchingPage, setIsFetchingPage] = useState(false);
 
   const [dateRangePreset, setDateRangePreset] = useState('all');
   const [customStartDate, setCustomStartDate] = useState('');
@@ -71,11 +72,13 @@ const Reports = () => {
   };
 
   const fetchReports = async () => {
-    setLoading(true);
     try {
+      if (currentPage === 1 && !reports.length) setLoading(true);
+      else setIsFetchingPage(true);
+
       const params = {
-        limit: 1000, // Large batch for browsing
-        skip: 0,
+        limit: itemsPerPage,
+        skip: (currentPage - 1) * itemsPerPage,
         report_type: filterType === 'all' ? null : filterType,
         status: filterStatus === 'all' ? null : filterStatus,
         search: searchTerm || null
@@ -85,17 +88,19 @@ const Reports = () => {
       const response = await reportAPI.listReports(params);
       const reportItems = response.data?.items || response.data || [];
       setReports(reportItems);
-      setTotalReportsCount(response.data?.total_count || reportItems.length);
+      setTotalReportsCount(response.data?.total_count || 0);
       setError(null);
     } catch (err) {
       console.error('Error fetching reports:', err);
       setError(t('reports_page.error_loading'));
     } finally {
       setLoading(false);
+      setIsFetchingPage(false);
     }
   };
 
   useEffect(() => { fetchReports(); }, [
+    currentPage,
     userCountry?.id,
     filterCountryId,
     filterType,
@@ -105,12 +110,21 @@ const Reports = () => {
     i18n.language
   ]);
 
-  const filteredReports = reports;
-
-  useEffect(() => { setCurrentPage(1); }, [searchTerm, filterType, filterStatus, filterVisibility, filterUserId, dateRangePreset, customStartDate, customEndDate]);
-
   const totalPages = Math.ceil(totalReportsCount / itemsPerPage);
-  const paginatedReports = filteredReports.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  // Reset currentPage when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filterType, filterStatus, filterVisibility, filterUserId, dateRangePreset, customStartDate, customEndDate, filterCountryId, userCountry?.id]);
+
+  // Ensure currentPage is valid
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [totalPages, currentPage]);
+
+  const paginatedReports = reports;
 
   const getReportTypeIcon = (type) => {
     switch (type) {
@@ -143,7 +157,7 @@ const Reports = () => {
   const activeFilterCount = [filterType, filterStatus, filterVisibility].filter(v => v !== 'all').length + (dateRangePreset !== 'all' ? 1 : 0);
 
   const isInitialLoad = loading && reports.length === 0;
-  const isSyncing = loading && reports.length > 0;
+  const isSyncing = isFetchingPage && totalReportsCount > 0;
 
   if (isInitialLoad) return (
     <div className="flex items-center justify-center h-[60vh]">
@@ -314,9 +328,9 @@ const Reports = () => {
       {isSyncing ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4 opacity-60">
           <MdSync className="text-4xl animate-spin text-primary" />
-          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('common.syncing_server')}</p>
+          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('common.syncing_server', { type: t('common.reports', 'reports').toLowerCase(), page: currentPage })}</p>
         </div>
-      ) : filteredReports.length === 0 ? (
+      ) : paginatedReports.length === 0 ? (
         <div className="py-24 text-center bg-white border border-border/40 rounded-[3rem] shadow-sm">
           <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-6">
             <MdOutlineAnalytics className="text-3xl text-muted-foreground/30" />

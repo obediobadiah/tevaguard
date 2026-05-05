@@ -93,20 +93,19 @@ const Alerts = () => {
   const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
-  // Server-side pagination: how many items we have loaded so far
-  const [serverSkip, setServerSkip] = useState(0);
-  const SERVER_BATCH = 1000;  // items fetched per server request
+  const [isFetchingPage, setIsFetchingPage] = useState(false);
   const itemsPerPage = 9;     // items shown per UI page
 
-  // Fetch batch of alerts when filters change
+  // Fetch batch of alerts when filters or currentPage change
   useEffect(() => {
     const fetchAlerts = async () => {
       try {
-        setLoading(true);
-        setServerSkip(0);
+        if (currentPage === 1 && !alerts.length) setLoading(true);
+        else setIsFetchingPage(true);
+
         const params = {
-          limit: SERVER_BATCH,
-          skip: 0,
+          limit: itemsPerPage,
+          skip: (currentPage - 1) * itemsPerPage,
           type: filterType === 'all' ? null : filterType,
           status: filterStatus === 'all' ? null : filterStatus,
           severity: filterSeverity === 'all' ? null : filterSeverity,
@@ -122,26 +121,31 @@ const Alerts = () => {
           params.country_id = userCountry.id;
         }
 
-        const [alertsResponse, areasResponse] = await Promise.all([
-          alertAPI.getAlerts(params),
-          protectedAreaAPI.getGeoJSON()
-        ]);
+        // We don't want to re-fetch protected areas on every page change, so conditionally fetch them if empty
+        const requests = [alertAPI.getAlerts(params)];
+        if (protectedAreas.length === 0) {
+          requests.push(protectedAreaAPI.getGeoJSON());
+        }
+
+        const [alertsResponse, areasResponse] = await Promise.all(requests);
 
         const alertItems = alertsResponse.data?.items || alertsResponse.data || [];
-        const sortedAlerts = [...alertItems].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-        setAlerts(sortedAlerts);
-        setTotalAlertsCount(alertsResponse.data?.total_count || sortedAlerts.length);
+        // The API already sorts by timestamp desc, no need to sort client-side unless necessary
+        setAlerts(alertItems);
+        setTotalAlertsCount(alertsResponse.data?.total_count || 0);
         setGlobalTypeCounts(alertsResponse.data?.type_counts || {});
-        if (areasResponse.data?.features) setProtectedAreas(areasResponse.data.features);
-        setLoading(false);
+        if (areasResponse?.data?.features) setProtectedAreas(areasResponse.data.features);
       } catch (err) {
         console.error('Error fetching alerts:', err);
         setError(t('alerts_page.error_loading'));
+      } finally {
         setLoading(false);
+        setIsFetchingPage(false);
       }
     };
     fetchAlerts();
   }, [
+    currentPage,
     userCountry?.id,
     filterCountryId,
     filterType,
@@ -154,45 +158,22 @@ const Alerts = () => {
     t
   ]);
 
-  // Auto-load next server batch when the user pages close to the loaded limit
+  // Reset currentPage when filters change
   useEffect(() => {
-    const uiPageStart = (currentPage - 1) * itemsPerPage;
-    const loaded = alerts.length;
-    const hasMore = loaded < totalAlertsCount;
-    if (hasMore && uiPageStart >= loaded - itemsPerPage * 3 && !loadingMore) {
-      const fetchMore = async () => {
-        try {
-          setLoadingMore(true);
-          const nextSkip = serverSkip + SERVER_BATCH;
-          const params = { limit: SERVER_BATCH, skip: nextSkip };
-          if (filterCountryId) params.country_id = filterCountryId;
-          else if (userCountry?.id && currentUser?.role !== 'admin') params.country_id = userCountry.id;
-          const res = await alertAPI.getAlerts(params);
-          const newItems = res.data?.items || res.data || [];
-          if (newItems.length > 0) {
-            setAlerts(prev => [...prev, ...newItems]);
-            setServerSkip(nextSkip);
-          }
-        } catch (err) {
-          console.error('Error loading more alerts:', err);
-        } finally {
-          setLoadingMore(false);
-        }
-      };
-      fetchMore();
-    }
-  }, [currentPage, alerts.length, totalAlertsCount, loadingMore, serverSkip, filterCountryId, userCountry?.id, currentUser?.role]);
+    setCurrentPage(1);
+  }, [filterType, filterStatus, filterSeverity, searchTerm, dateRangePreset, customStartDate, customEndDate, filterCountryId, userCountry?.id]);
 
-  const filteredAlerts = alerts;
   const totalPages = Math.ceil(totalAlertsCount / itemsPerPage);
 
-  // Ensure currentPage is valid
-  if (totalPages > 0 && currentPage > totalPages) {
-    setCurrentPage(totalPages);
-  }
+  // Ensure currentPage is valid (clamp it down if filters caused total count to drop)
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [totalPages, currentPage]);
 
-  const paginatedAlerts = filteredAlerts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-  const isSyncing = loadingMore && paginatedAlerts.length === 0 && totalAlertsCount > 0;
+  const paginatedAlerts = alerts;
+  const isSyncing = isFetchingPage && totalAlertsCount > 0;
 
   const TYPE_META = {
     fire: { icon: <MdLocalFireDepartment />, color: '#ef4444', bg: '#fef2f2', label: 'Fire' },
@@ -457,7 +438,7 @@ const Alerts = () => {
       {isSyncing ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4 opacity-60">
           <MdSync className="text-4xl animate-spin text-primary" />
-          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('common.syncing_server')}</p>
+          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('common.syncing_server', { type: t('common.alerts', 'alerts').toLowerCase() })}</p>
         </div>
       ) : paginatedAlerts.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-32 gap-6 bg-slate-50/50 rounded-[3rem] border border-dashed border-border/60">

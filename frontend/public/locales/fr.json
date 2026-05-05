@@ -115,7 +115,7 @@
     "created_success": "Création réussie",
     "redirecting": "Redirection en cours...",
     "error_saving": "Erreur opérationnelle : échec de l'enregistrement",
-    "syncing_server": "Synchronisation des alertes...",
+    "syncing_server": "Synchronisation des {{type}}...",
     "filters": "Filtres",
     "active_session": "VERROUILLÉ",
     "visibility_settings": "Autorisation"
