@@ -202,6 +202,8 @@
     "link_copied": "Alert link copied to clipboard!",
     "copy_error": "Failed to copy link",
     "delete_confirm_suffix": "this issue from our global database. This cannot be undone.",
+    "try_adjusting_filters": "Try adjusting the filters.",
+    "not_found": "No alerts found for the selected filters.",
     "declare": {
       "update_title": "Update Alert",
       "create_prefix": "Create",

@@ -201,6 +201,8 @@
     "link_copied": "Lien de l'alerte copié dans le presse-papiers!",
     "copy_error": "Échec de la copie du lien",
     "delete_confirm_suffix": "ce problème de notre base de données mondiale. Ceci ne peut pas être annulé.",
+    "try_adjusting_filters": "Essayer d'ajuster les filtres.",
+    "not_found": "Aucune alerte trouvée pour les filtres sélectionnés.",
     "declare": {
       "update_title": "Mettre à jour l'Alerte",
       "create_prefix": "Créer",
