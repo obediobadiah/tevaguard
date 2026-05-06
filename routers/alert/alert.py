@@ -151,8 +151,28 @@ async def get_alerts(
     type_counts = {str(row[0]).lower() if row[0] else "unknown": row[1] for row in counts_query}
 
     # Apply sorting and pagination
-    query = query.order_by(AlertModel.timestamp.desc())
-    alerts = query.offset(skip).limit(limit).all()
+    if limit > 2000:
+        # ULTRA-FAST MAP FETCHING: Bypass ORM object creation for 10k+ rows
+        raw_alerts = query.with_entities(
+            AlertModel.id, AlertModel.latitude, AlertModel.longitude,
+            AlertModel.type, AlertModel.severity, AlertModel.location_name,
+            AlertModel.region, AlertModel.description, AlertModel.timestamp, 
+            AlertModel.status, AlertModel.created_at
+        ).order_by(AlertModel.timestamp.desc()).offset(skip).limit(limit).all()
+        
+        alerts = [
+            {
+                "id": r[0], "latitude": r[1], "longitude": r[2],
+                "type": r[3], "severity": r[4], "location_name": r[5],
+                "region": r[6], "description": r[7], 
+                "timestamp": r[8].isoformat() if r[8] else None, 
+                "status": r[9],
+                "created_at": r[10].isoformat() if r[10] else None
+            } for r in raw_alerts
+        ]
+    else:
+        query = query.order_by(AlertModel.timestamp.desc())
+        alerts = query.offset(skip).limit(limit).all()
 
     return {
         "items": alerts, 

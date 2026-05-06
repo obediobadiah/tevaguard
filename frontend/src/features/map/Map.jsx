@@ -140,23 +140,25 @@ const FastAlertMarkers = ({ alerts, selectedAlert, setSelectedAlert, mapBounds }
   const map = useMap();
   const layerGroupRef = useRef(null);
 
-  // Initialization & Cleanup
+  // Initialization & Cleanup of the Layer Group
   useEffect(() => {
     if (!layerGroupRef.current) {
       layerGroupRef.current = L.layerGroup().addTo(map);
     }
     return () => {
       if (layerGroupRef.current) {
+        layerGroupRef.current.clearLayers();
         map.removeLayer(layerGroupRef.current);
+        layerGroupRef.current = null;
       }
     };
   }, [map]);
 
-  // Render loop
+  // Render loop to update markers when alerts or bounds change
   useEffect(() => {
     const layerGroup = layerGroupRef.current;
-    if (!layerGroup) return;
-    
+    if (!layerGroup || !map || !Array.isArray(alerts)) return;
+
     layerGroup.clearLayers();
 
     const typeColorHexMap = {
@@ -169,24 +171,33 @@ const FastAlertMarkers = ({ alerts, selectedAlert, setSelectedAlert, mapBounds }
     };
 
     const buffer = 0.05;
-    
+
+    // Optimize: Pre-calculate bounds values to avoid calling methods inside the loop
+    const bounds = mapBounds;
+    const south = bounds ? bounds.getSouth() - buffer : -90;
+    const north = bounds ? bounds.getNorth() + buffer : 90;
+    const west = bounds ? bounds.getWest() - buffer : -180;
+    const east = bounds ? bounds.getEast() + buffer : 180;
+
     for (let i = 0; i < alerts.length; i++) {
       const alert = alerts[i];
-      if (mapBounds) {
-        if (alert.latitude < mapBounds.getSouth() - buffer ||
-            alert.latitude > mapBounds.getNorth() + buffer ||
-            alert.longitude < mapBounds.getWest() - buffer ||
-            alert.longitude > mapBounds.getEast() + buffer) {
-          continue;
-        }
-      }
+      if (!alert) continue;
+
+      const lat = parseFloat(alert.latitude);
+      const lng = parseFloat(alert.longitude);
+
+      // Safety check for valid coordinates
+      if (isNaN(lat) || isNaN(lng)) continue;
+
+      // Spatial filtering
+      if (lat < south || lat > north || lng < west || lng > east) continue;
 
       const typeColors = typeColorHexMap[alert.type] || { high: '#475569', medium: '#94a3b8', low: '#cbd5e1' };
       const color = typeColors[alert.severity] || typeColors.medium;
       const isSelected = selectedAlert?.id === alert.id;
 
-      const marker = L.circleMarker([alert.latitude, alert.longitude], {
-        radius: isSelected ? 7 : 3,
+      const marker = L.circleMarker([lat, lng], {
+        radius: isSelected ? 8 : 4, // Slightly larger for better visibility
         fillColor: color,
         fillOpacity: 0.8,
         color: isSelected ? '#ffffff' : color,
@@ -200,7 +211,7 @@ const FastAlertMarkers = ({ alerts, selectedAlert, setSelectedAlert, mapBounds }
 
       layerGroup.addLayer(marker);
     }
-  }, [alerts, selectedAlert, mapBounds, setSelectedAlert]);
+  }, [alerts, selectedAlert, mapBounds, map, setSelectedAlert]);
 
   return null;
 };
@@ -1472,20 +1483,20 @@ const Map = () => {
 
             {selectedAlert && <SelectedPulse alert={selectedAlert} />}
 
-            <FastAlertMarkers 
-              alerts={filteredAlerts} 
-              selectedAlert={selectedAlert} 
+            <FastAlertMarkers
+              alerts={filteredAlerts}
+              selectedAlert={selectedAlert}
               setSelectedAlert={(alert) => {
                 setSelectedAlert(alert);
                 setSelectedArea(null);
               }}
-              mapBounds={mapBounds} 
+              mapBounds={mapBounds}
             />
-            
+
             {/* Single Global Popup for Selected Alert to prevent DOM bloat */}
             {selectedAlert && (
-              <Popup 
-                position={[selectedAlert.latitude, selectedAlert.longitude]} 
+              <Popup
+                position={[selectedAlert.latitude, selectedAlert.longitude]}
                 className="premium-popup"
                 onClose={() => setSelectedAlert(null)}
               >
