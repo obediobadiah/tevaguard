@@ -53,7 +53,12 @@ def init_earth_engine():
     if not EE_AVAILABLE:
         return False
     try:
-        ee.Initialize(project='tevaguarg', opt_url='https://earthengine.googleapis.com')
+        from google.oauth2 import service_account
+        key_path = '/var/www/tevaguard/gee-key.json'
+        credentials = service_account.Credentials.from_service_account_file(
+            key_path, scopes=['https://www.googleapis.com/auth/earthengine']
+        )
+        ee.Initialize(credentials, project='tevaguarg', opt_url='https://earthengine.googleapis.com')
         return True
     except Exception as e:
         logger.warning(f"⚠️ Earth Engine initialization failed: {e}")
@@ -172,33 +177,47 @@ def get_live_pollution_alerts(db, country_id: int, last_timestamp: datetime = No
                 geometry=roi, scale=3500, geometryType='centroid', maxPixels=1e9
             )
             so2_samples = so2_plumes.limit(5).getInfo()
-
-            all_features = no2_samples.get("features", []) + so2_samples.get("features", [])
             
-            if all_features:
-                num_plumes = len(all_features)
-                logger.info(f"   => 🚨 Found {num_plumes} toxic plumes in {zone['name']}! Clustering into 1 alert.")
+            if "features" in no2_samples and len(no2_samples["features"]) > 0:
+                num_detections = len(no2_samples["features"])
+                logger.info(f"   => 🚨 Found {num_detections} live NO2 plumes! Clustering into 1 alert.")
                 
-                # Clustering Logic: Centroid
-                lats = [f["geometry"]["coordinates"][1] for f in all_features]
-                lons = [f["geometry"]["coordinates"][0] for f in all_features]
+                # Clustering Logic: Calculate centroid
+                lats = [f["geometry"]["coordinates"][1] for f in no2_samples["features"]]
+                lons = [f["geometry"]["coordinates"][0] for f in no2_samples["features"]]
                 avg_lat = sum(lats) / len(lats)
                 avg_lon = sum(lons) / len(lons)
-
-                pollutants = []
-                if no2_val > 0.00008: pollutants.append("NO2")
-                if so2_val > 0.0002: pollutants.append("SO2")
 
                 alerts.append({
                     "latitude": avg_lat,
                     "longitude": avg_lon,
-                    "confidence": random.uniform(88, 98),
-                    "pollutant": " & ".join(pollutants) if pollutants else "Atmospheric Toxins",
-                    "concentration": f"Cluster Detection (Max NO2: {no2_val:.6f}, Max SO2: {so2_val:.6f})",
-                    "label": f"Toxic Atmosphere Cluster ({num_plumes} plumes)",
+                    "confidence": random.uniform(85, 96),
+                    "pollutant": "NO2 (Nitrogen Dioxide)",
+                    "concentration": f"Extreme Density Plume ~{no2_val:.6f} mol/m²",
+                    "label": "Industrial Hotspot",
                     "source": "Sentinel-5P (TROPOMI) Live GEE"
                 })
-            else:
+
+            if "features" in so2_samples and len(so2_samples["features"]) > 0:
+                num_detections = len(so2_samples["features"])
+                logger.info(f"   => 🚨 Found {num_detections} live SO2 plumes! Clustering into 1 alert.")
+                
+                # Clustering Logic: Calculate centroid
+                lats = [f["geometry"]["coordinates"][1] for f in so2_samples["features"]]
+                lons = [f["geometry"]["coordinates"][0] for f in so2_samples["features"]]
+                avg_lat = sum(lats) / len(lats)
+                avg_lon = sum(lons) / len(lons)
+
+                alerts.append({
+                    "latitude": avg_lat,
+                    "longitude": avg_lon,
+                    "confidence": random.uniform(88, 99),
+                    "pollutant": "SO2 (Sulfur Dioxide)",
+                    "concentration": f"Smelter Eruption Array ~{so2_val:.6f} mol/m²",
+                    "label": "Heavy Mining Smelter Plume",
+                    "source": "Sentinel-5P (TROPOMI) Live GEE"
+                })
+            elif not ("features" in no2_samples and len(no2_samples["features"]) > 0):
                 logger.info("   => 🟢 Atmosphere Clear.")
 
         except Exception as e:

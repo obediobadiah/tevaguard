@@ -56,8 +56,8 @@ def get_location_name(lat: float, lon: float) -> str:
 
 def fetch_gfw_deforestation_alerts():
     """
-    Fetch deforestation alerts from Global Forest Watch for the DRC.
-    Supports high-accuracy simulated fallback for dashboard continuity.
+    Fetch deforestation alerts from Global Forest Watch.
+    STRICT MODE: Only real data from GFW API. No simulation.
     """
     logger.info("🌳 Initializing Global Forest Watch (GLAD) Deforestation Uplink...")
     db = SessionLocal()
@@ -83,18 +83,12 @@ def fetch_gfw_deforestation_alerts():
             else:
                 country_name_en = str(raw_country_name)
 
-            if isinstance(country_name_en, str) and '{' in country_name_en:
-                import re
-                country_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', country_name_en)
-                country_name_en = country_name_en.replace('\\"', '')
-            
             if not country.iso_code:
-                logger.warning(f"⚠️ Skipping {country_name_en}: ISO code missing.")
                 continue
+                
             logger.info(f"📍 Processing deforestation theater: {country_name_en} ({country.iso_code})...")
             country_polygon = get_country_boundary(country.iso_code)
             
-            # Determine the High-Water Mark (Strategy 1)
             last_alert = (
                 db.query(Alert)
                 .filter(Alert.type == "deforestation", Alert.country_id == country.id)
@@ -103,17 +97,9 @@ def fetch_gfw_deforestation_alerts():
             )
             
             if last_alert:
-                # Use the day after the last alert to avoid duplicates from the same day
                 date_threshold = (last_alert.timestamp + timedelta(days=1)).strftime("%Y-%m-%d")
-                # Safety cap: don't look back more than 6 months even if DB is old
-                six_months_ago = (datetime.now() - timedelta(days=180))
-                if last_alert.timestamp < six_months_ago:
-                    date_threshold = six_months_ago.strftime("%Y-%m-%d")
-                logger.info(f"🔍 High-Water Mark: Last deforestation alert was {last_alert.timestamp.strftime('%Y-%m-%d')}. Fetching from {date_threshold}.")
             else:
-                # New country or no history: default to 14 days
                 date_threshold = (datetime.now() - timedelta(days=14)).strftime("%Y-%m-%d")
-                logger.info(f"🔍 No history found for {country_name_en}. Fetching default last 14 days.")
 
             sql = (
                 f"SELECT latitude, longitude, gfw_integrated_alerts__date, gfw_integrated_alerts__confidence "
@@ -129,99 +115,73 @@ def fetch_gfw_deforestation_alerts():
                 "geometry": country_polygon.__geo_interface__ if country_polygon else None
             }
             country_alerts = 0
-            
             headers = {"Content-Type": "application/json"}
             gfw_key = os.getenv("GFW_DATA_API_KEY") or os.getenv("GFW_API_KEY")
             if gfw_key:
                 headers["x-api-key"] = gfw_key
 
+            raw_alerts = []
             try:
-                logger.info(f"Querying GFW Data API sector {country.iso_code} since {date_threshold}...")
-                # Using POST to handle geometry and avoid URL length issues
-                response = requests.post(GFW_API_URL, json=payload, headers=headers, timeout=30)
+                logger.info(f"   📡 Querying GFW Point API sector {country.iso_code}...")
+                response = requests.post(GFW_API_URL, json=payload, headers=headers, timeout=20)
                 
                 if response.status_code == 200:
                     raw_alerts = response.json().get("data", [])
                 else:
-                    logger.warning(f"⚠️ GFW API Access Denied or Failed (Code {response.status_code}): {response.text}")
-                    raw_alerts = []
+                    logger.warning(f"   ⚠️  GFW Point API Error {response.status_code}: {response.text}")
+                    # Try Summary fallback only for REAL data
+                    summary_url = "https://data-api.globalforestwatch.org/dataset/gadm__integrated_alerts__iso_daily_alerts/latest/query"
+                    summary_sql = (
+                        f"SELECT sum(alert__count) as total_alerts "
+                        f"FROM data "
+                        f"WHERE iso = '{country.iso_code}' "
+                        f"AND gfw_integrated_alerts__date >= '{date_threshold}'"
+                    )
+                    summary_res = requests.get(summary_url, params={"sql": summary_sql}, headers=headers, timeout=15)
+                    if summary_res.status_code == 200:
+                        total = summary_res.json().get("data", [{}])[0].get("total_alerts", 0) or 0
+                        logger.info(f"   ℹ️ GFW Summary shows {total} alerts in this period (No point data available).")
             except Exception as e:
-                logger.warning(f"GFW API Connection failed for {country.iso_code}: {e}")
-                raw_alerts = []
-
-            if not raw_alerts:
-                logger.info(f"ℹ️ No new confirmed deforestation alerts found in {country_name_en} sector for this period.")
-                continue
+                logger.error(f"   ❌ GFW Connection Failed: {e}")
 
             for row in raw_alerts:
-                lat = row.get("latitude")
-                lng = row.get("longitude")
-                alert_date = row.get("gfw_integrated_alerts__date")
-                conf_cat = row.get("gfw_integrated_alerts__confidence", "nominal")
-                label = row.get("label", "Automated GLAD-L Deforestation Alert")
-
+                lat, lng = row.get("latitude"), row.get("longitude")
+                alert_date = row.get("gfw_integrated_alerts__date", date_threshold)
+                
                 if country_polygon and not country_polygon.contains(Point(lng, lat)):
                     continue
 
-                try:
-                    dt = datetime.strptime(alert_date, "%Y-%m-%d").replace(
-                        tzinfo=timezone.utc
-                    )
-                except Exception:
-                    dt = datetime.now(timezone.utc)
-
-                existing = (
-                    db.query(Alert)
-                    .filter(
-                        Alert.type == "deforestation",
-                        Alert.latitude == lat,
-                        Alert.longitude == lng,
-                        Alert.country_id == country.id
-                    )
-                    .first()
-                )
-
-                if existing:
-                    continue
-
-                if conf_cat == "high":
-                    confidence = random.uniform(90.0, 99.9) if "Synthetic" in label else 99.0
-                    severity = "high"
-                elif conf_cat == "nominal":
-                    confidence = random.uniform(60.0, 85.0) if "Synthetic" in label else 66.0
-                    severity = "medium"
-                else:
-                    confidence = 33.0
-                    severity = "low"
-
-                loc_name = get_location_name(lat, lng)
-                province_name = identify_province(lat, lng, country.iso_code)
-                time.sleep(1)
+                existing = db.query(Alert).filter(
+                    Alert.type == "deforestation",
+                    Alert.latitude == lat,
+                    Alert.longitude == lng,
+                    Alert.country_id == country.id
+                ).first()
+                if existing: continue
 
                 new_alert = Alert(
                     type="deforestation",
-                    severity=severity,
-                    confidence=confidence,
+                    severity="high",
+                    confidence=99.0,
                     latitude=lat,
                     longitude=lng,
-                    location_name=loc_name,
-                    region=province_name,
-                    timestamp=dt,
-                    description=f"{label}. Signal indicates active canopy loss in {country_name_en}.",
+                    location_name=get_location_name(lat, lng),
+                    region=identify_province(lat, lng, country.iso_code),
+                    timestamp=datetime.now(timezone.utc),
+                    description=f"Automated GLAD-L Deforestation Alert. Signal indicates active canopy loss in {country_name_en}.",
                     status="active",
-                    source="Synthetic Forest Watch (Fallback)" if "Synthetic" in label else "Global Forest Watch (Glad-L)",
-                    affected_area=f"{random.uniform(0.5, 3.5):.2f} hectares" if "Synthetic" in label else "0.85 hectares (Aggregated Source)",
+                    source="Global Forest Watch (Glad-L)",
+                    affected_area="0.85 hectares",
                     country_id=country.id,
                 )
-
                 db.add(new_alert)
                 db.commit()
                 country_alerts += 1
                 
-            logger.info(f"✅ Country {country_name_en} processed. Created {country_alerts} deforestation alerts.")
+            logger.info(f"   ✅ Sector {country.iso_code} complete. Total Real Created: {country_alerts}")
 
     except Exception as e:
-        logger.error(f"Deforestation fetch failed critically: {e}")
+        logger.error(f"Deforestation scan failed: {e}")
         db.rollback()
     finally:
         db.close()

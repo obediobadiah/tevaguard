@@ -74,17 +74,22 @@ GEE_EXPORTS_DIR = PROJECT_ROOT / "tevaguard" / "gee_exports"
 def init_earth_engine():
     """Initialize Earth Engine connection with Tevaguard project."""
     try:
+        from google.oauth2 import service_account
+        key_path = '/var/www/tevaguard/gee-key.json'
+        credentials = service_account.Credentials.from_service_account_file(
+            key_path, scopes=['https://www.googleapis.com/auth/earthengine']
+        )
+        
         # Use Tevaguard project ID
-        ee.Initialize(project='tevaguarg', opt_url='https://earthengine.googleapis.com')
-        logger.info("✅ Earth Engine initialized successfully with project: tevaguarg")
+        ee.Initialize(credentials, project='tevaguarg', opt_url='https://earthengine.googleapis.com')
+        logger.info("✅ Earth Engine initialized successfully with project: tevaguarg using service account")
         return True
     except Exception as e:
         # If automatic fails, provide helpful error message
         logger.warning(f"⚠️  Earth Engine initialization failed: {e}")
         logger.info("\n💡 To fix this:")
-        logger.info("   1. Make sure you ran: ee.Authenticate()")
-        logger.info("   2. Credentials saved to: ~/.config/earthengine/")
-        logger.info("   3. If credentials missing, run ee.Authenticate() again")
+        logger.info("   Check if the service account key exists at: /var/www/tevaguard/gee-key.json")
+        logger.info("   and it has the correct permissions (Earth Engine Resource Viewer, Earth Engine Analytics User).")
         logger.info("\n📖 Need help? See: https://developers.google.com/earth-engine/guides/python_install")
         return False
 

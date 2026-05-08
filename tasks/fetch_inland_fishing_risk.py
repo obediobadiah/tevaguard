@@ -4,15 +4,7 @@ TEVAGUARD — Inland Fishing Risk Detection Pipeline
 Processes Sentinel-1 (radar boats) + Sentinel-2 (water + activity) data
 from Google Earth Engine to produce high-confidence inland fishing alerts.
 
-Data Flow:
-1. GEE processes satellite imagery → exports GeoJSON to Drive
-2. This script downloads/reads GeoJSON files
-3. Risk model scores each detection
-4. Alerts stored in database with risk_score
-5. Dashboard visualizes high-risk zones
-
-Alert Type: "inland_fishing_risk"
-Risk Threshold: 0.4+ (out of 1.0) = create alert (lowered for Sentinel-1 only detections)
+STRICT MODE: Only real data from GEE exports is processed. No synthetic fallbacks.
 """
 
 import os
@@ -77,14 +69,10 @@ AQUACULTURE_CANDIDATES_FILE = INLAND_GEE_OUTPUT_DIR / "aquaculture_candidates.ge
 def load_geojson(file_path: Path) -> Optional[Dict]:
     """
     Safely load GeoJSON file.
-    Returns None if file doesn't exist (allows graceful degradation).
+    Returns None if file doesn't exist.
     """
     if not file_path.exists():
         logger.warning(f"File not found: {file_path}")
-        logger.warning(
-            "💡 Have you exported data from Google Earth Engine? "
-            "See google_earth_engine_inland_detection.js"
-        )
         return None
 
     try:
@@ -100,25 +88,6 @@ def load_geojson(file_path: Path) -> Optional[Dict]:
     except Exception as e:
         logger.error(f"Error loading {file_path}: {e}")
         return None
-
-
-# ==============================================================================
-# 2. DRC BOUNDARY VALIDATION (Like GFW script)
-# ==============================================================================
-
-
-def get_drc_polygon():
-    """Fetch DRC national boundary for validation."""
-    try:
-        import requests
-
-        url = "https://raw.githubusercontent.com/johan/world.geo.json/master/countries/COD.geo.json"
-        response = requests.get(url, timeout=10)
-        if response.status_code == 200:
-            return shape(response.json().get("features", [{}])[0].get("geometry"))
-    except Exception as e:
-        logger.warning(f"Could not load DRC boundary: {e}")
-    return None
 
 
 def get_location_name(lat: float, lon: float) -> str:
@@ -145,74 +114,7 @@ def get_location_name(lat: float, lon: float) -> str:
 
 
 # ==============================================================================
-# 3. SYNTHETIC DATA FALLBACK (For Dashboard Testing)
-# ==============================================================================
-
-
-def generate_synthetic_inland_detections(db, country_id: int) -> Dict:
-    """
-    Generate realistic synthetic detections for testing based on database zones.
-    """
-    zones_db = db.query(FishingZone).filter(FishingZone.country_id == country_id).all()
-    
-    if not zones_db:
-        logger.warning(f"No registered fishing zones in DB for country {country_id}. Using empty synthetic set.")
-        return {"type": "FeatureCollection", "features": []}
-
-    logger.info(f"⚠️  Generating SYNTHETIC inland fishing detections from {len(zones_db)} DB zones.")
-
-    import random
-    features = []
-    
-    for zone in zones_db:
-        # Create 15-25 detections per zone to mimic active theater signatures
-        count = random.randint(15, 25)
-        # Force a tight 3km cluster radius to ensure they trigger the S1 density thresholds
-        radius = 3.0 / 111.0 
-        
-        # Zone name cleanup
-        raw_zone_name = zone.name
-        if isinstance(raw_zone_name, dict):
-            zone_name_en = raw_zone_name.get('en', str(raw_zone_name))
-        elif isinstance(raw_zone_name, str) and raw_zone_name.startswith('{'):
-            try:
-                import json
-                zone_name_en = json.loads(raw_zone_name).get('en', raw_zone_name)
-            except:
-                zone_name_en = raw_zone_name
-        else:
-            zone_name_en = str(raw_zone_name)
-
-        if isinstance(zone_name_en, str) and '{' in zone_name_en:
-            import re
-            zone_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', zone_name_en)
-            zone_name_en = zone_name_en.replace('\\"', '')
-        
-        for i in range(count):
-            lat_off = random.uniform(-radius, radius)
-            lon_off = random.uniform(-radius, radius)
-            
-            features.append({
-                "type": "Feature",
-                "geometry": {
-                    "type": "Point",
-                    "coordinates": [zone.longitude + lon_off, zone.latitude + lat_off]
-                },
-                "properties": {
-                    "confidence": random.uniform(0.75, 0.95),
-                    "boat_count": random.randint(1, 8),
-                    "persistence": random.randint(2, 4),
-                    "source": "Sentinel-1 Synthetic",
-                    "zone_name": zone_name_en,
-                    "water_body": zone.water_body or "Inland Waterway"
-                }
-            })
-
-    return {"type": "FeatureCollection", "features": features}
-
-
-# ==============================================================================
-# 4. MAIN PROCESSING FUNCTION
+# 2. MAIN PROCESSING FUNCTION
 # ==============================================================================
 
 
@@ -222,10 +124,9 @@ def fetch_inland_fishing_alerts():
     1. Load GeoJSON exports from Google Earth Engine
     2. Calculate risk scores for each detection
     3. Create alerts in database
-    4. Return summary statistics
     """
 
-    logger.info("🚀 Initializing Inland Fishing Risk Detection Pipeline...")
+    logger.info("🚀 Initializing Inland Fishing Risk Detection Pipeline (STRICT MODE)...")
 
     db = SessionLocal()
     active_countries = db.query(Country).filter(Country.is_active == True).all()
@@ -237,17 +138,16 @@ def fetch_inland_fishing_alerts():
     alerts_created = 0
 
     try:
-        # Load satellite detections once (they might cover multiple countries)
+        # Load satellite detections
         boat_geojson = load_geojson(BOAT_DETECTION_FILE)
         activity_geojson = load_geojson(ACTIVITY_ZONES_FILE)
 
         if not boat_geojson:
-            boat_geojson = {"type": "FeatureCollection", "features": []}
-        if not activity_geojson:
-            activity_geojson = {"type": "FeatureCollection", "features": []}
-
+            logger.warning("⚠️ No real boat detection data found. Scan aborted for data integrity.")
+            return 0
+            
         boat_features = boat_geojson.get("features", [])
-        activity_features = activity_geojson.get("features", [])
+        activity_features = activity_geojson.get("features", []) if activity_geojson else []
 
         # Iterate over each active country theater
         for country in active_countries:
@@ -255,27 +155,15 @@ def fetch_inland_fishing_alerts():
             raw_country_name = country.name
             if isinstance(raw_country_name, dict):
                 country_name_en = raw_country_name.get('en', str(raw_country_name))
-            elif isinstance(raw_country_name, str) and raw_country_name.startswith('{'):
-                try:
-                    import json
-                    country_name_en = json.loads(raw_country_name).get('en', raw_country_name)
-                except:
-                    country_name_en = raw_country_name
             else:
                 country_name_en = str(raw_country_name)
-
-            if isinstance(country_name_en, str) and '{' in country_name_en:
-                import re
-                country_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', country_name_en)
-                country_name_en = country_name_en.replace('\\"', '')
             
             if not country.iso_code:
-                logger.warning(f"⚠️ Skipping {country_name_en}: ISO code missing.")
                 continue
+
             logger.info(f"📍 Processing theater: {country_name_en} ({country.iso_code})...")
             
-            # Determine the High-Water Mark (Strategy 1)
-            # Find the latest alert to use as a baseline
+            # Determine the High-Water Mark
             last_alert = (
                 db.query(Alert)
                 .filter(Alert.type == "inland_fishing_risk", Alert.country_id == country.id)
@@ -289,26 +177,17 @@ def fetch_inland_fishing_alerts():
                 if last_ts.tzinfo is None:
                     last_ts = last_ts.replace(tzinfo=timezone.utc)
             
-            # FILE-LEVEL HIGH-WATER MARK:
-            # If the GEE export file is older than our last alert, it contains no new data.
+            # FILE-LEVEL HIGH-WATER MARK
             if last_ts and BOAT_DETECTION_FILE.exists():
                 file_mtime = datetime.fromtimestamp(BOAT_DETECTION_FILE.stat().st_mtime, tz=timezone.utc)
                 if file_mtime <= last_ts:
-                    logger.info(f"⏭️  High-Water Mark: GEE export file ({file_mtime.strftime('%Y-%m-%d %H:%M')}) is not newer than last alert. Skipping batch.")
+                    logger.info(f"⏭️  High-Water Mark: File ({file_mtime.strftime('%Y-%m-%d %H:%M')}) is not newer than last alert.")
                     continue
             
             country_polygon = get_country_boundary(country.iso_code)
-            
-            # THEATER FALLBACK: Check if we have real data
-            if not boat_features:
-                 logger.warning(f"⚠️ No real satellite telemetry found for {country_name_en}. Skipping alert creation to maintain data integrity.")
-                 continue
-            
-            current_boat_features = boat_features
-            country_polygon = get_country_boundary(country.iso_code)
             country_alerts = 0
 
-            for boat_feature in current_boat_features:
+            for boat_feature in boat_features:
                 try:
                     # Extract coordinates
                     geom = boat_feature.get("geometry", {})
@@ -322,25 +201,19 @@ def fetch_inland_fishing_alerts():
                     else:
                         continue
 
-                    # ==============================================================================
-                    # STEP 3: VALIDATE LOCATION (COUNTRY BOUNDARY)
-                    # ==============================================================================
+                    # Validate Location
                     if country_polygon:
                         if not country_polygon.contains(Point(lon, lat)):
                              continue
 
-                    # ==============================================================================
-                    # STEP 4: CALCULATE RISK SCORE
-                    # ==============================================================================
+                    # Calculate Risk Score
                     risk_score = calculate_inland_fishing_risk(
                         lat,
                         lon,
-                        current_boat_features,
+                        boat_features,
                         activity_features,
                         boat_feature.get("properties", {}),
                     )
-
-                    logger.info(f"📊 {country.iso_code} Risk {risk_score:.1%} at ({lat:.2f}, {lon:.2f})")
 
                     if risk_score < 0.15:
                         continue
@@ -350,9 +223,7 @@ def fetch_inland_fishing_alerts():
                         "confidence", risk_score * 100
                     )
 
-                    # ==============================================================================
-                    # STEP 5: DUPLICATE CHECK
-                    # ==============================================================================
+                    # Duplicate Check
                     existing = (
                         db.query(Alert)
                         .filter(
@@ -370,9 +241,7 @@ def fetch_inland_fishing_alerts():
                     if existing:
                         continue
 
-                    # ==============================================================================
-                    # STEP 6: BUILD ALERT
-                    # ==============================================================================
+                    # Build Alert
                     loc_name = get_location_name(lat, lon)
                     province_name = identify_province(lat, lon, country.iso_code)
 
@@ -381,10 +250,6 @@ def fetch_inland_fishing_alerts():
                         f"Risk Score: {risk_score:.1%} | "
                         f"Distance to Protected Area: {distance_to_protected_area(lat, lon):.1f} km"
                     )
-
-                    # Determine the actual source for classification
-                    raw_source = boat_feature.get("properties", {}).get("source", "Sentinel-1/2 (Google Earth Engine)")
-                    is_synthetic = "Synthetic" in raw_source
 
                     new_alert = Alert(
                         type="inland_fishing_risk",
@@ -397,15 +262,13 @@ def fetch_inland_fishing_alerts():
                         timestamp=datetime.now(timezone.utc),
                         description=description,
                         status="active",
-                        source=raw_source,
+                        source=boat_feature.get("properties", {}).get("source", "Sentinel-1/2 (Google Earth Engine)"),
                         affected_area="Fishing Activity Zone (~10km radius)",
                         country_id=country.id,
                     )
 
                     db.add(new_alert)
                     db.commit()
-                    
-                    # BUSINESS RULE: Only broadcast notifications for CRITICAL alerts (Urgent Action Required)
                         
                     alerts_created += 1
                     country_alerts += 1
@@ -415,34 +278,7 @@ def fetch_inland_fishing_alerts():
                     db.rollback()
                     continue
             
-            logger.info(f"✅ Country {country_name_en} processed. alerts created: {country_alerts}")
-
-        # ==============================================================================
-        # STEP 7: AQUACULTURE MAPPING (OPTIONAL ADVANCED)
-        # ==============================================================================
-
-        aquaculture_geojson = load_geojson(AQUACULTURE_CANDIDATES_FILE)
-        if aquaculture_geojson:
-            logger.info(
-                f"Found {len(aquaculture_geojson.get('features', []))} aquaculture candidates"
-            )
-            logger.info(
-                "💡 Aquaculture zones can be mapped separately for sustainable fishing zones"
-            )
-
-        # ==============================================================================
-        # SUMMARY
-        # ==============================================================================
-
-        logger.info(
-            f"\n{'=' * 70}\n"
-            f"✅ Inland Fishing Risk Detection Complete\n"
-            f"   Alerts Created: {alerts_created}\n"
-            f"   Detection Method: Sentinel-1 (boats) + Sentinel-2 (activity)\n"
-            f"   Risk Model: Multi-factor (density, activity, proximity)\n"
-            f"   Threshold: 0.15+ risk score (Sentinel-1 only, no activity data)\n"
-            f"{'=' * 70}"
-        )
+            logger.info(f"✅ Country {country_name_en} processed. Real alerts created: {country_alerts}")
 
         return alerts_created
 
@@ -454,14 +290,7 @@ def fetch_inland_fishing_alerts():
         db.close()
 
 
-# ==============================================================================
-# 5. CLI ENTRY POINT
-# ==============================================================================
-
 if __name__ == "__main__":
     load_dotenv()
-
-    # Ensure export directory exists
     INLAND_GEE_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
     fetch_inland_fishing_alerts()

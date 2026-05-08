@@ -62,7 +62,12 @@ def init_earth_engine():
     if not EE_AVAILABLE:
         return False
     try:
-        ee.Initialize(project="tevaguarg", opt_url="https://earthengine.googleapis.com")
+        from google.oauth2 import service_account
+        key_path = '/var/www/tevaguard/gee-key.json'
+        credentials = service_account.Credentials.from_service_account_file(
+            key_path, scopes=['https://www.googleapis.com/auth/earthengine']
+        )
+        ee.Initialize(credentials, project="tevaguarg", opt_url="https://earthengine.googleapis.com")
         return True
     except Exception as e:
         logger.warning(f"⚠️ Earth Engine initialization failed: {e}")
