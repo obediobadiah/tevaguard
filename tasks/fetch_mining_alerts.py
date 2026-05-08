@@ -8,9 +8,11 @@ import signal
 from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
 from shapely.geometry import shape, Point
+# pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
 
 try:
+    # pyrefly: ignore [missing-import]
     import ee
 
     EE_AVAILABLE = True
@@ -62,12 +64,13 @@ def init_earth_engine():
     if not EE_AVAILABLE:
         return False
     try:
+        # pyrefly: ignore [missing-import]
         from google.oauth2 import service_account
-        key_path = '/var/www/tevaguard/gee-key.json'
+        key_path = os.getenv("GEE_KEY_PATH")
         credentials = service_account.Credentials.from_service_account_file(
             key_path, scopes=['https://www.googleapis.com/auth/earthengine']
         )
-        ee.Initialize(credentials, project="tevaguarg", opt_url="https://earthengine.googleapis.com")
+        ee.Initialize(credentials, project='tevaguarg', opt_url="https://earthengine.googleapis.com")
         return True
     except Exception as e:
         logger.warning(f"⚠️ Earth Engine initialization failed: {e}")

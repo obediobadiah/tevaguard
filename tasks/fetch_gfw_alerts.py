@@ -5,6 +5,8 @@ import logging
 import time
 from datetime import datetime, timedelta, timezone
 import random
+
+# pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
 
 # Add parent directory to path

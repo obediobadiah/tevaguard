@@ -8,9 +8,11 @@ import signal
 from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
 from shapely.geometry import shape, Point
+# pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
 
 try:
+    # pyrefly: ignore [missing-import]
     import ee
     EE_AVAILABLE = True
 except ImportError:
@@ -53,8 +55,9 @@ def init_earth_engine():
     if not EE_AVAILABLE:
         return False
     try:
+        # pyrefly: ignore [missing-import]
         from google.oauth2 import service_account
-        key_path = '/var/www/tevaguard/gee-key.json'
+        key_path = os.getenv("GEE_KEY_PATH")
         credentials = service_account.Credentials.from_service_account_file(
             key_path, scopes=['https://www.googleapis.com/auth/earthengine']
         )
@@ -125,7 +128,7 @@ def get_live_pollution_alerts(db, country_id: int, last_timestamp: datetime = No
             "name": zone_name_en,
             "lon": zone.longitude,
             "lat": zone.latitude,
-            "radius_km": zone_obj.radius_km if hasattr(zone, 'radius_km') else 25 # Fix: zone_obj not defined, using zone
+            "radius_km": zone.radius_km if hasattr(zone, 'radius_km') else 25 # Fix: zone_obj not defined, using zone
         })
 
     alerts = []

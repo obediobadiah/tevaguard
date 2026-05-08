@@ -34,6 +34,7 @@ from models.geography import Country, FishingZone
 from models.ecosystem.protected_area import ProtectedArea
 
 try:
+    # pyrefly: ignore [missing-import]
     import ee
 except ImportError:
     print("❌ earthengine-api not installed. Install with:")
@@ -74,22 +75,22 @@ GEE_EXPORTS_DIR = PROJECT_ROOT / "tevaguard" / "gee_exports"
 def init_earth_engine():
     """Initialize Earth Engine connection with Tevaguard project."""
     try:
+        # pyrefly: ignore [missing-import]
         from google.oauth2 import service_account
-        key_path = '/var/www/tevaguard/gee-key.json'
+        key_path = os.getenv("GEE_KEY_PATH")
         credentials = service_account.Credentials.from_service_account_file(
             key_path, scopes=['https://www.googleapis.com/auth/earthengine']
         )
-        
-        # Use Tevaguard project ID
         ee.Initialize(credentials, project='tevaguarg', opt_url='https://earthengine.googleapis.com')
-        logger.info("✅ Earth Engine initialized successfully with project: tevaguarg using service account")
+        logger.info(f"✅ Earth Engine initialized successfully with project: 'tevaguarg' using service account")
         return True
     except Exception as e:
         # If automatic fails, provide helpful error message
-        logger.warning(f"⚠️  Earth Engine initialization failed: {e}")
-        logger.info("\n💡 To fix this:")
-        logger.info("   Check if the service account key exists at: /var/www/tevaguard/gee-key.json")
-        logger.info("   and it has the correct permissions (Earth Engine Resource Viewer, Earth Engine Analytics User).")
+        logger.error(f"GEE Initialization failed: {e}")
+        logger.info("Troubleshooting:")
+        logger.info("1. Ensure you have 'earthengine-api' installed: pip install earthengine-api google-auth")
+        logger.info(f"2. Check if the service account key exists at the configured GEE_KEY_PATH (default: gee-key.json)")
+        logger.info("3. Check if your GEE service account has access to the required datasets.")
         logger.info("\n📖 Need help? See: https://developers.google.com/earth-engine/guides/python_install")
         return False
 
