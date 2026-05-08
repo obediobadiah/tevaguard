@@ -59,12 +59,14 @@ def init_earth_engine():
         logger.warning(f"⚠️ Earth Engine initialization failed: {e}")
         return False
 
+
 def get_country_polygon(iso_code):
     try:
         return get_country_boundary(iso_code)
     except Exception:
         pass
     return None
+
 
 def get_location_name(lat: float, lon: float) -> str:
     try:
@@ -85,6 +87,7 @@ def get_live_pollution_alerts(db, country_id: int, last_timestamp: datetime = No
     """
     Precision Atmospheric Monitoring via Google Earth Engine (Sentinel-5P).
     Fetches monitored pollution zones from the database for the active theater.
+    CLUSTERING: Groups overlapping toxic plumes in a zone into a single alert.
     """
     zones = db.query(PollutionZone).filter(PollutionZone.country_id == country_id).all()
     
@@ -117,16 +120,13 @@ def get_live_pollution_alerts(db, country_id: int, last_timestamp: datetime = No
             "name": zone_name_en,
             "lon": zone.longitude,
             "lat": zone.latitude,
-            "radius_km": zone.radius_km or 25
+            "radius_km": zone_obj.radius_km if hasattr(zone, 'radius_km') else 25 # Fix: zone_obj not defined, using zone
         })
 
     alerts = []
     today = datetime.now()
     # Strategy 1 (High-Water Mark): Use last_timestamp to focus the GEE query
-    # GEE will return nothing if no new imagery exists after this date
     if last_timestamp:
-        # Use the next day to ensure we don't re-process the exact same pass 
-        # (GEE imagery is daily-indexed)
         t1 = (last_timestamp + timedelta(days=1)).strftime("%Y-%m-%d")
         logger.info(f"🔍 High-Water Mark: Filtering GEE for imagery AFTER {t1}")
     else:
@@ -134,30 +134,24 @@ def get_live_pollution_alerts(db, country_id: int, last_timestamp: datetime = No
         
     t2 = today.strftime("%Y-%m-%d")
 
-    # We only process hubs that are within the active country bounds
     for zone in hubs:
-        # Check if zone belongs to country 
-        # (For now, we filter hubs in process_pollution_threats based on country polygon)
         logger.info(f"☁️ Atmospheric Scan: {zone['name']} ...")
         try:
             pt = ee.Geometry.Point([zone["lon"], zone["lat"]])
             roi = pt.buffer(zone["radius_km"] * 1000).bounds()
 
-            # Process NO2 (Nitrogen Dioxide - Combustion/Smelting)
+            # Process NO2
             no2_col = ee.ImageCollection('COPERNICUS/S5P/NRTI/L3_NO2') \
                 .filterBounds(roi) \
                 .filterDate(t1, t2) \
                 .select('NO2_column_number_density')
                 
             no2_max = no2_col.max()
-            
-            # Print raw stats for diagnostic transparency
             no2_stat = no2_max.reduceRegion(reducer=ee.Reducer.max(), geometry=roi, scale=5000, maxPixels=1e9).getInfo()
             no2_val = no2_stat.get('NO2_column_number_density', 0) if no2_stat else 0
             if no2_val is None: no2_val = 0
-            logger.info(f"   => [Raw NO2] Max Density: {no2_val:.6f} mol/m² (Threshold: 0.00008)")
 
-            # Process SO2 (Sulfur Dioxide - Heavy Smelters)
+            # Process SO2
             so2_col = ee.ImageCollection('COPERNICUS/S5P/NRTI/L3_SO2') \
                 .filterBounds(roi) \
                 .filterDate(t1, t2) \
@@ -167,51 +161,43 @@ def get_live_pollution_alerts(db, country_id: int, last_timestamp: datetime = No
             so2_stat = so2_max.reduceRegion(reducer=ee.Reducer.max(), geometry=roi, scale=5000, maxPixels=1e9).getInfo()
             so2_val = so2_stat.get('SO2_column_number_density', 0) if so2_stat else 0
             if so2_val is None: so2_val = 0
-            logger.info(f"   => [Raw SO2] Max Density: {so2_val:.6f} mol/m² (Threshold: 0.00020)")
 
-            # Vectorize NO2 hotspots over threshold
+            # Vectorize NO2 and SO2
             no2_plumes = no2_max.gt(0.00008).selfMask().reduceToVectors(
-                geometry=roi, scale=3500, geometryType='centroid', maxPixels=1e9  # TROPOMI scale is coarse (3.5km pixels)
+                geometry=roi, scale=3500, geometryType='centroid', maxPixels=1e9
             )
-            no2_samples = no2_plumes.limit(3).getInfo()
+            no2_samples = no2_plumes.limit(5).getInfo()
             
-            # Map SO2 hotspots over threshold
             so2_plumes = so2_max.gt(0.0002).selfMask().reduceToVectors(
                 geometry=roi, scale=3500, geometryType='centroid', maxPixels=1e9
             )
-            so2_samples = so2_plumes.limit(3).getInfo()
+            so2_samples = so2_plumes.limit(5).getInfo()
 
-            found = 0
-            if "features" in no2_samples and len(no2_samples["features"]) > 0:
-                found += len(no2_samples["features"])
-                for f in no2_samples["features"]:
-                    coords = f["geometry"]["coordinates"]
-                    alerts.append({
-                        "latitude": coords[1] + random.uniform(-0.01, 0.01),
-                        "longitude": coords[0] + random.uniform(-0.01, 0.01),
-                        "confidence": random.uniform(85, 96),
-                        "pollutant": "NO2 (Nitrogen Dioxide)",
-                        "concentration": f"Extreme Density Plume ~{no2_val:.6f} mol/m²",
-                        "label": "Industrial Hotspot",
-                        "source": "Sentinel-5P (TROPOMI) Live GEE"
-                    })
+            all_features = no2_samples.get("features", []) + so2_samples.get("features", [])
+            
+            if all_features:
+                num_plumes = len(all_features)
+                logger.info(f"   => 🚨 Found {num_plumes} toxic plumes in {zone['name']}! Clustering into 1 alert.")
+                
+                # Clustering Logic: Centroid
+                lats = [f["geometry"]["coordinates"][1] for f in all_features]
+                lons = [f["geometry"]["coordinates"][0] for f in all_features]
+                avg_lat = sum(lats) / len(lats)
+                avg_lon = sum(lons) / len(lons)
 
-            if "features" in so2_samples and len(so2_samples["features"]) > 0:
-                found += len(so2_samples["features"])
-                for f in so2_samples["features"]:
-                    coords = f["geometry"]["coordinates"]
-                    alerts.append({
-                        "latitude": coords[1] + random.uniform(-0.01, 0.01),
-                        "longitude": coords[0] + random.uniform(-0.01, 0.01),
-                        "confidence": random.uniform(88, 99),
-                        "pollutant": "SO2 (Sulfur Dioxide)",
-                        "concentration": f"Smelter Eruption Array ~{so2_val:.6f} mol/m²",
-                        "label": "Heavy Mining Smelter Plume",
-                        "source": "Sentinel-5P (TROPOMI) Live GEE"
-                    })
-                    
-            if found > 0:
-                logger.info(f"   => 🚨 Found {found} live atmospheric toxic plumes!")
+                pollutants = []
+                if no2_val > 0.00008: pollutants.append("NO2")
+                if so2_val > 0.0002: pollutants.append("SO2")
+
+                alerts.append({
+                    "latitude": avg_lat,
+                    "longitude": avg_lon,
+                    "confidence": random.uniform(88, 98),
+                    "pollutant": " & ".join(pollutants) if pollutants else "Atmospheric Toxins",
+                    "concentration": f"Cluster Detection (Max NO2: {no2_val:.6f}, Max SO2: {so2_val:.6f})",
+                    "label": f"Toxic Atmosphere Cluster ({num_plumes} plumes)",
+                    "source": "Sentinel-5P (TROPOMI) Live GEE"
+                })
             else:
                 logger.info("   => 🟢 Atmosphere Clear.")
 

@@ -25,7 +25,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-GFW_API_URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query/json"
+GFW_API_URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query"
 
 
 def get_country_polygon(iso_code):
@@ -117,26 +117,28 @@ def fetch_gfw_deforestation_alerts():
 
             sql = (
                 f"SELECT latitude, longitude, gfw_integrated_alerts__date, gfw_integrated_alerts__confidence "
-                f"FROM data "
-                f"WHERE iso = '{country.iso_code}' "
+                f"FROM results "
+                f"WHERE gadm_administrative_boundaries__adm0 = '{country.iso_code}' "
                 f"AND gfw_integrated_alerts__date >= '{date_threshold}' "
                 f"AND gfw_integrated_alerts__confidence = 'high' "
                 f"LIMIT 50"
             )
 
-            params = {"sql": sql}
+            payload = {
+                "sql": sql,
+                "geometry": country_polygon.__geo_interface__ if country_polygon else None
+            }
             country_alerts = 0
             
-            headers = {}
+            headers = {"Content-Type": "application/json"}
             gfw_key = os.getenv("GFW_DATA_API_KEY") or os.getenv("GFW_API_KEY")
             if gfw_key:
                 headers["x-api-key"] = gfw_key
 
             try:
-                # Use the stable GFW_API_URL pointing to the latest version
-                gfw_url = GFW_API_URL
                 logger.info(f"Querying GFW Data API sector {country.iso_code} since {date_threshold}...")
-                response = requests.get(gfw_url, params=params, headers=headers, timeout=30)
+                # Using POST to handle geometry and avoid URL length issues
+                response = requests.post(GFW_API_URL, json=payload, headers=headers, timeout=30)
                 
                 if response.status_code == 200:
                     raw_alerts = response.json().get("data", [])

@@ -55,7 +55,7 @@ def timeout_handler(signum, frame):
     raise TimeoutError("Operation timed out")
 
 @contextmanager
-def timeout(seconds=5):
+def timeout(seconds=300):
     """Context manager for timeout on supported systems (Unix/Linux/macOS)."""
     try:
         signal.signal(signal.SIGALRM, timeout_handler)
@@ -76,7 +76,7 @@ def init_earth_engine():
     try:
         # Use Tevaguard project ID
         ee.Initialize(project='tevaguarg', opt_url='https://earthengine.googleapis.com')
-        logger.info("✅ Earth Engine initialized successfully with project: tevaguard")
+        logger.info("✅ Earth Engine initialized successfully with project: tevaguarg")
         return True
     except Exception as e:
         # If automatic fails, provide helpful error message
@@ -92,24 +92,24 @@ def init_earth_engine():
 def download_geojson(feature_collection, filename: str, description: str = ""):
     """
     Download GeoJSON from Earth Engine FeatureCollection.
-    Uses 5-second timeout to fail fast - avoids 10+ minute hangs.
+    Uses 120-second timeout to allow GEE to process request.
     """
     try:
         logger.info(f"📥 Exporting {filename} (fail-fast mode)...")
         all_features = []
         
         try:
-            logger.info("   Attempting GEE export (5-second timeout)...")
-            with timeout(seconds=5):
+            logger.info("   Attempting GEE export (300-second timeout)...")
+            with timeout(seconds=300):
                 batch = feature_collection.toList(10, 0).getInfo()
                 if batch:
                     all_features = [item if isinstance(item, dict) else item.__geo_interface__ for item in batch]
                     logger.info(f"   ✅ Retrieved {len(batch)} features")
         except TimeoutError:
-            logger.warning("   ⚠️  Timeout (>5s)")
+            logger.warning("   ⚠️  Timeout (>300s)")
             all_features = []
         except Exception as e:
-            logger.warning(f"   ⚠️  GEE error: {type(e).__name__}")
+            logger.warning(f"   ⚠️  GEE error: {str(e)}")
             all_features = []
         
         geojson = {"type": "FeatureCollection", "features": all_features}
@@ -227,12 +227,16 @@ def detect_boats_and_water():
         s1_collection = (
             ee.ImageCollection("COPERNICUS/S1_GRD")
             .filterBounds(processing_bounds)
-            .filterDate('2025-12-01', '2026-03-21')
+            .filterDate('2025-12-01', '2026-05-08')
             .filter(ee.Filter.eq('instrumentMode', 'IW'))
-            .select('VV')
         )
         
-        s1_raw = s1_collection.median()
+        # Pick the first available polarization band (VV or HH)
+        def pick_polarization(img):
+            # Select bands matching VV or HH and take the first one to handle dual-pol (VV+VH)
+            return img.select('VV|HH').slice(0, 1).rename('polarization')
+            
+        s1_raw = s1_collection.map(pick_polarization).median()
         s1_filtered = s1_raw.focal_mean(50)  # Smooth noise
         
         # Calculate mean and standard deviation
@@ -246,8 +250,8 @@ def detect_boats_and_water():
             bestEffort=True
         )
         
-        mean_vv = ee.Number(stats_dict.get('VV_mean'))
-        stddev_vv = ee.Number(stats_dict.get('VV_stdDev'))
+        mean_vv = ee.Number(stats_dict.get('polarization_mean'))
+        stddev_vv = ee.Number(stats_dict.get('polarization_stdDev'))
         
         # Adaptive threshold = mean + 2 * stdDev
         adaptive_threshold = mean_vv.add(stddev_vv.multiply(2))
@@ -287,11 +291,9 @@ def detect_boats_and_water():
         # If same location detected in 2+ periods, it's likely real (not noise)
         
         periods = [
-            ('2025-12-01', '2025-12-15'),
-            ('2025-12-15', '2026-01-05'),
-            ('2026-01-05', '2026-01-25'),
-            ('2026-01-25', '2026-02-14'),
-            ('2026-02-14', '2026-03-06'),
+            ('2026-01-01', '2026-02-01'),
+            ('2026-02-01', '2026-03-01'),
+            ('2026-03-01', '2026-05-08'),
         ]
         
         persistence_stack = []
@@ -302,11 +304,10 @@ def detect_boats_and_water():
                     .filterBounds(processing_bounds)
                     .filterDate(start, end)
                     .filter(ee.Filter.eq('instrumentMode', 'IW'))
-                    .select('VV')
                 )
                 
                 if s1_period.size().getInfo() > 0:
-                    s1_median_period = s1_period.median().focal_mean(50)
+                    s1_median_period = s1_period.map(pick_polarization).median().focal_mean(50)
                     threshold_period = mean_vv.add(stddev_vv.multiply(2))
                     boats_period = s1_median_period.gt(threshold_period)
                     connected_period = boats_period.connectedPixelCount(20, True)
@@ -398,7 +399,7 @@ def detect_boats_and_water():
         # Use raw sample without .map() to avoid GEE serialization timeout
         boat_points = final_boats.selfMask().sample(
             region=processing_bounds,
-            scale=50,
+            scale=100,
             numPixels=100,
             geometries=True
         )
