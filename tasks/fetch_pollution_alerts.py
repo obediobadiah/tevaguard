@@ -291,7 +291,7 @@ def process_pollution_threats():
             raw_alerts = []
             
             try:
-                with timeout(seconds=120):
+                with timeout(seconds=600):
                     # Filter hubs to only those in the country before scanning
                     # In a real system, we'd query for hubs/mines in the country from the DB
                     raw_alerts = get_live_pollution_alerts(db, country.id, last_ts)

@@ -105,16 +105,15 @@ def fetch_gfw_deforestation_alerts():
 
             sql = (
                 f"SELECT latitude, longitude, gfw_integrated_alerts__date, gfw_integrated_alerts__confidence "
-                f"FROM results "
+                f"FROM data "
                 f"WHERE gadm_administrative_boundaries__adm0 = '{country.iso_code}' "
                 f"AND gfw_integrated_alerts__date >= '{date_threshold}' "
-                f"AND gfw_integrated_alerts__confidence = 'high' "
-                f"LIMIT 50"
+                f"AND gfw_integrated_alerts__confidence IN ('high', 'nominal') "
+                f"LIMIT 100"
             )
 
             payload = {
-                "sql": sql,
-                "geometry": country_polygon.__geo_interface__ if country_polygon else None
+                "sql": sql
             }
             country_alerts = 0
             headers = {"Content-Type": "application/json"}
