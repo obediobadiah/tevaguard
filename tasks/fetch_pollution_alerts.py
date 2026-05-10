@@ -154,10 +154,21 @@ def get_live_pollution_alerts(db, country_id: int, last_timestamp: datetime = No
                 .filterDate(t1, t2) \
                 .select('NO2_column_number_density')
                 
-            no2_max = no2_col.max()
-            no2_stat = no2_max.reduceRegion(reducer=ee.Reducer.max(), geometry=roi, scale=5000, maxPixels=1e9).getInfo()
-            no2_val = no2_stat.get('NO2_column_number_density', 0) if no2_stat else 0
-            if no2_val is None: no2_val = 0
+            no2_val = 0
+            no2_samples = {"features": []}
+            
+            # Check if collection is not empty
+            if no2_col.size().getInfo() > 0:
+                no2_max = no2_col.max()
+                no2_stat = no2_max.reduceRegion(reducer=ee.Reducer.max(), geometry=roi, scale=5000, maxPixels=1e9).getInfo()
+                no2_val = no2_stat.get('NO2_column_number_density', 0) if no2_stat else 0
+                if no2_val is None: no2_val = 0
+
+                # Vectorize NO2
+                no2_plumes = no2_max.gt(0.00008).selfMask().reduceToVectors(
+                    geometry=roi, scale=3500, geometryType='centroid', maxPixels=1e9
+                )
+                no2_samples = no2_plumes.limit(5).getInfo()
 
             # Process SO2
             so2_col = ee.ImageCollection('COPERNICUS/S5P/NRTI/L3_SO2') \
@@ -165,21 +176,21 @@ def get_live_pollution_alerts(db, country_id: int, last_timestamp: datetime = No
                 .filterDate(t1, t2) \
                 .select('SO2_column_number_density')
                 
-            so2_max = so2_col.max()
-            so2_stat = so2_max.reduceRegion(reducer=ee.Reducer.max(), geometry=roi, scale=5000, maxPixels=1e9).getInfo()
-            so2_val = so2_stat.get('SO2_column_number_density', 0) if so2_stat else 0
-            if so2_val is None: so2_val = 0
+            so2_val = 0
+            so2_samples = {"features": []}
 
-            # Vectorize NO2 and SO2
-            no2_plumes = no2_max.gt(0.00008).selfMask().reduceToVectors(
-                geometry=roi, scale=3500, geometryType='centroid', maxPixels=1e9
-            )
-            no2_samples = no2_plumes.limit(5).getInfo()
-            
-            so2_plumes = so2_max.gt(0.0002).selfMask().reduceToVectors(
-                geometry=roi, scale=3500, geometryType='centroid', maxPixels=1e9
-            )
-            so2_samples = so2_plumes.limit(5).getInfo()
+            # Check if collection is not empty
+            if so2_col.size().getInfo() > 0:
+                so2_max = so2_col.max()
+                so2_stat = so2_max.reduceRegion(reducer=ee.Reducer.max(), geometry=roi, scale=5000, maxPixels=1e9).getInfo()
+                so2_val = so2_stat.get('SO2_column_number_density', 0) if so2_stat else 0
+                if so2_val is None: so2_val = 0
+
+                # Vectorize SO2
+                so2_plumes = so2_max.gt(0.0002).selfMask().reduceToVectors(
+                    geometry=roi, scale=3500, geometryType='centroid', maxPixels=1e9
+                )
+                so2_samples = so2_plumes.limit(5).getInfo()
             
             if "features" in no2_samples and len(no2_samples["features"]) > 0:
                 num_detections = len(no2_samples["features"])

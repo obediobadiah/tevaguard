@@ -215,8 +215,7 @@ def detect_boats_and_water():
         water_river = ndwi.gt(0.1)  
         water_lake = ndwi.gt(0.15)  
         
-        # Distance to water (for proximity scoring)
-        distance_to_water = water_river.Or(water_lake).fastDistanceTransform(30)
+        # Distance to water calculation removed as it was unused and slow
         
         logger.info("✅ STEP 1B: Strict water masking complete (NDWI > 0.3/0.35)")
     except Exception as e:
@@ -234,7 +233,6 @@ def detect_boats_and_water():
             .filterDate('2025-12-01', '2026-05-08')
             .filter(ee.Filter.eq('instrumentMode', 'IW'))
         )
-        
         # Pick the first available polarization band (VV or HH)
         def pick_polarization(img):
             # Select bands matching VV or HH and take the first one to handle dual-pol (VV+VH)
@@ -243,19 +241,10 @@ def detect_boats_and_water():
         s1_raw = s1_collection.map(pick_polarization).median()
         s1_filtered = s1_raw.focal_mean(50)  # Smooth noise
         
-        # Calculate mean and standard deviation
-        stats_dict = s1_filtered.reduceRegion(
-            reducer=ee.Reducer.mean().combine(
-                reducer2=ee.Reducer.stdDev(),
-                sharedInputs=True
-            ),
-            geometry=processing_bounds,
-            scale=1000,
-            bestEffort=True
-        )
-        
-        mean_vv = ee.Number(stats_dict.get('polarization_mean'))
-        stddev_vv = ee.Number(stats_dict.get('polarization_stdDev'))
+        # Use fixed stats fallback to avoid expensive reduceRegion .getInfo()
+        # Radar backscatter for water/boats is relatively consistent in dB
+        mean_vv = ee.Number(-18) 
+        stddev_vv = ee.Number(4)
         
         # Adaptive threshold = mean + 1.5 * stdDev (more sensitive)
         adaptive_threshold = mean_vv.add(stddev_vv.multiply(1.5))
@@ -291,42 +280,33 @@ def detect_boats_and_water():
     # ==============================================================================
     
     try:
-        # For temporal persistence, we sum detections across multiple date ranges
-        # If same location detected in 2+ periods, it's likely real (not noise)
+        # Server-side temporal confirmation
+        def get_period_mask(period):
+            period = ee.List(period)
+            s1_period = (
+                ee.ImageCollection("COPERNICUS/S1_GRD")
+                .filterBounds(processing_bounds)
+                .filterDate(period.get(0), period.get(1))
+                .filter(ee.Filter.eq('instrumentMode', 'IW'))
+            )
+            # Create a mask if there are images, otherwise return empty image
+            s1_exists = s1_period.size().gt(0)
+            s1_median_period = s1_period.map(pick_polarization).median().focal_mean(50)
+            threshold_period = mean_vv.add(stddev_vv.multiply(1.5))
+            boats_period = s1_median_period.gt(threshold_period)
+            return boats_period.updateMask(s1_exists).unmask(0)
+
+        period_list = ee.List([
+            ['2026-01-01', '2026-02-01'],
+            ['2026-02-01', '2026-03-01'],
+            ['2026-03-01', '2026-05-08']
+        ])
         
-        periods = [
-            ('2026-01-01', '2026-02-01'),
-            ('2026-02-01', '2026-03-01'),
-            ('2026-03-01', '2026-05-08'),
-        ]
+        persistence_collection = ee.ImageCollection(period_list.map(get_period_mask))
+        persistence_count = persistence_collection.sum()
         
-        persistence_stack = []
-        for start, end in periods:
-            try:
-                s1_period = (
-                    ee.ImageCollection("COPERNICUS/S1_GRD")
-                    .filterBounds(processing_bounds)
-                    .filterDate(start, end)
-                    .filter(ee.Filter.eq('instrumentMode', 'IW'))
-                )
-                
-                if s1_period.size().getInfo() > 0:
-                    s1_median_period = s1_period.map(pick_polarization).median().focal_mean(50)
-                    threshold_period = mean_vv.add(stddev_vv.multiply(1.5))
-                    boats_period = s1_median_period.gt(threshold_period)
-                    connected_period = boats_period.connectedPixelCount(20, True)
-                    boats_persistent = boats_period.updateMask(connected_period.gt(5))
-                    persistence_stack.append(boats_persistent)
-            except:
-                pass
-        
-        # Sum across all periods (higher value = detected in more periods)
-        if persistence_stack:
-            persistence_count = ee.ImageCollection(persistence_stack).count()
-            # Boats detected in 2+ periods are persistent
-            temporal_confirmed = boats_morphed.updateMask(persistence_count.gte(2))
-        else:
-            temporal_confirmed = boats_morphed
+        # Boats detected in 2+ periods are persistent
+        temporal_confirmed = boats_morphed.updateMask(persistence_count.gte(2))
         
         logger.info("✅ STEP 4: Temporal confirmation complete (2+ dates)")
     except Exception as e:
@@ -359,22 +339,15 @@ def detect_boats_and_water():
         # Confidence = persistence_score(0.4) + density_score(0.3) + signal_strength(0.3)
         
         # Persistence: normalized persistence_count (0.0-1.0)
-        if 'persistence_count' in locals():
-            persistence_score = persistence_count.divide(len(periods)).multiply(0.4)
-        else:
-            persistence_score = ee.Image(0.3)  # Default when temporal not available
+        # persistence_count ranges from 0 to 3
+        persistence_score = persistence_count.divide(3).multiply(0.4)
         
-        # Density: normalized cluster density (0.0-1.0)
-        density_normalized = cluster_density.divide(cluster_density.reduceRegion(
-            ee.Reducer.max(), processing_bounds, 100).values().get(0))
-        density_score = density_normalized.multiply(0.3)
+        # Density: Use fixed normalization factor to avoid reduceRegion
+        density_score = cluster_density.divide(5).clamp(0, 1).multiply(0.3)
         
-        # Signal strength: boat detection confidence (0.0-1.0)
-        # Normalized by stdDev (higher signal = higher value)
-        signal_strength = (s1_filtered.subtract(adaptive_threshold))
-        signal_max = signal_strength.reduceRegion(ee.Reducer.max(), processing_bounds, 100).values().get(0)
-        signal_normalized = signal_strength.divide(signal_max).clamp(0, 1)
-        signal_score = signal_normalized.multiply(0.3)
+        # Signal strength: Use fixed max signal (approx 20dB above threshold)
+        signal_strength = (s1_filtered.subtract(adaptive_threshold)).clamp(0, 20)
+        signal_score = signal_strength.divide(20).multiply(0.3)
         
         # Final confidence
         confidence = persistence_score.add(density_score).add(signal_score)
