@@ -1,4 +1,0 @@
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100   372  100   243  100   129    281    149 --:--:-- --:--:-- --:--:--   430100   372  100   243  100   129    281    149 --:--:-- --:--:-- --:--:--   430
-{"status":"failed","message":[{"loc":["body","domains",0],"msg":"string does not match regex \"^(\\*\\.)?([\\w-]+\\.)+[\\w-]+$|^(localhost)$\"","type":"value_error.str.regex","ctx":{"pattern":"^(\\*\\.)?([\\w-]+\\.)+[\\w-]+$|^(localhost)$"}}]}
