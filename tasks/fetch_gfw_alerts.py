@@ -77,22 +77,46 @@ def get_country_polygon(iso_code):
     return None
 
 
-def get_location_name(lat: float, lon: float) -> str:
-    """Reverse geocode coordinates using OpenStreetMap Nominatim for highly detailed routing."""
+# In-memory cache for geocoding to avoid redundant API calls for clusters
+_GEO_CACHE = {}
+
+def get_location_name(lat: float, lon: float, iso_code: str = None) -> str:
+    """
+    Hybrid Geocoding:
+    1. Checks local cache (clusters within ~110m)
+    2. Uses Nominatim for precision (throttled)
+    3. Falls back to Province for speed/errors
+    """
+    # 1. Spatial Cache (round to 3 decimal places ~110m accuracy)
+    cache_key = (round(lat, 3), round(lon, 3))
+    if cache_key in _GEO_CACHE:
+        return _GEO_CACHE[cache_key]
+
+    # 2. Local Province Fallback (Get this first for context)
+    province = None
+    if iso_code:
+        province = identify_province(lat, lon, iso_code)
+
+    # 3. Precise Nominatim Geocoding
     try:
+        # Respect OSM 1-second rate limit
+        time.sleep(1) 
         headers = {"User-Agent": "TevaGuard_Environmental_Monitor/1.0"}
         url = f"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lon}&zoom=18&addressdetails=1"
-
-        response = requests.get(url, headers=headers, timeout=10)
+        
+        response = requests.get(url, headers=headers, timeout=5)
         if response.status_code == 200:
-            data = response.json()
-            display_name = data.get("display_name")
+            display_name = response.json().get("display_name")
             if display_name:
-                return f"{display_name}"
+                _GEO_CACHE[cache_key] = display_name
+                return display_name
     except Exception as e:
-        logger.warning(f"Reverse geocoding failed for ({lat}, {lon}): {str(e)}")
+        logger.warning(f"Nominatim failed: {e}")
 
-    return f"Remote Uncharted Coordinates (Lat: {lat:.4f}, Lon: {lon:.4f})"
+    # 4. Final Fallback
+    loc = f"{province}" if province else f"Remote Area ({lat:.4f}, {lon:.4f})"
+    _GEO_CACHE[cache_key] = loc
+    return loc
 
 
 def fetch_gfw_deforestation_alerts():
@@ -142,17 +166,19 @@ def fetch_gfw_deforestation_alerts():
             gfw_query_url = f"{GFW_DATA_API_BASE}/gfw_integrated_alerts/{alerts_version}/query/json"
 
             if last_alert:
-                date_threshold = (last_alert.timestamp + timedelta(days=1)).strftime("%Y-%m-%d")
+                # Look back 2 days before the last alert to account for GFW processing lag
+                date_threshold = (last_alert.timestamp - timedelta(days=2)).strftime("%Y-%m-%d")
             else:
-                date_threshold = (datetime.now() - timedelta(days=14)).strftime("%Y-%m-%d")
+                date_threshold = (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d")
 
+            logger.info(f"Query Window: Alerts since {date_threshold}")
+            
             sql = (
                 f"SELECT latitude, longitude, gfw_integrated_alerts__date, gfw_integrated_alerts__confidence "
                 f"FROM data "
-                f"WHERE gadm_administrative_boundaries__adm0 = '{country.iso_code}' "
-                f"AND gfw_integrated_alerts__date >= '{date_threshold}' "
+                f"WHERE gfw_integrated_alerts__date >= '{date_threshold}' "
                 f"AND (gfw_integrated_alerts__confidence = 'high' OR gfw_integrated_alerts__confidence = 'nominal') "
-                f"LIMIT 100"
+                f"LIMIT 1000"
             )
 
             # Convert shapely polygon to GeoJSON-like dict for the API
@@ -210,14 +236,15 @@ def fetch_gfw_deforestation_alerts():
                 ).first()
                 if existing: continue
 
+                province_name = identify_province(lat, lng, country.iso_code)
                 new_alert = Alert(
                     type="deforestation",
                     severity="high",
                     confidence=99.0,
                     latitude=lat,
                     longitude=lng,
-                    location_name=get_location_name(lat, lng),
-                    region=identify_province(lat, lng, country.iso_code),
+                    location_name=get_location_name(lat, lng, country.iso_code),
+                    region=province_name,
                     timestamp=datetime.now(timezone.utc),
                     description=f"Automated GLAD-L Deforestation Alert. Signal indicates active canopy loss in {country_name_en}.",
                     status="active",
