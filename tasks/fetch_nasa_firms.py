@@ -7,7 +7,9 @@ import io
 import time
 import requests
 from datetime import datetime, timezone
+# pyrefly: ignore [missing-import]
 from sqlalchemy.exc import IntegrityError
+# pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
 from shapely.geometry import shape, Point
 
@@ -168,9 +170,7 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                 except ValueError:
                     continue
 
-                if confidence <= min_confidence:
-                    continue
-
+                # Standardized 3-tier Platform Severity (Skipping 'low' < 65%)
                 if confidence >= 95:
                     severity = "critical"
                 elif confidence >= 80:
@@ -178,7 +178,8 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                 elif confidence >= 65:
                     severity = "medium"
                 else:
-                    severity = "low"
+                    # Skip 'low' confidence alerts to maintain platform reliability
+                    continue
 
                 acq_date = row.get("acq_date")
                 acq_time = row.get("acq_time") or "" 
@@ -232,8 +233,8 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                     confidence=confidence,
                     latitude=lat,
                     longitude=lon,
-                    location_name=loc_name,
-                    region=province_name,
+                    location_name={"en": loc_name, "fr": loc_name},
+                    region={"en": province_name, "fr": province_name} if province_name else None,
                     timestamp=detected_at,
                     description=f"Fire detected by NASA FIRMS (Sat: {row.get('satellite', 'Unknown')}, FRP: {row.get('frp', 'N/A')} MW)",
                     status="active",

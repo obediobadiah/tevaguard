@@ -18,6 +18,7 @@ from models.user.user import User # Required by Alert relationship
 from models.report.report import Report # Required for User relationship
 from models.geography import Country
 from services.geospatial import identify_province, get_country_boundary
+from services.translation import translation_service
 from utils.smtp_dispatcher import broadcast_alert_notification
 from shapely.geometry import shape, Point
 
@@ -77,52 +78,34 @@ def get_country_polygon(iso_code):
     return None
 
 
-# In-memory cache for geocoding to avoid redundant API calls for clusters
-_GEO_CACHE = {}
-
 def get_location_name(lat: float, lon: float, iso_code: str = None) -> str:
-    """
-    Hybrid Geocoding:
-    1. Checks local cache (clusters within ~110m)
-    2. Uses Nominatim for precision (throttled)
-    3. Falls back to Province for speed/errors
-    """
-    # 1. Spatial Cache (round to 3 decimal places ~110m accuracy)
-    cache_key = (round(lat, 3), round(lon, 3))
-    if cache_key in _GEO_CACHE:
-        return _GEO_CACHE[cache_key]
-
-    # 2. Local Province Fallback (Get this first for context)
-    province = None
-    if iso_code:
-        province = identify_province(lat, lon, iso_code)
-
-    # 3. Precise Nominatim Geocoding
+    """Reverse geocode coordinates using OpenStreetMap Nominatim for highly detailed routing."""
     try:
-        # Respect OSM 1-second rate limit
-        time.sleep(1) 
+        # Nominatim strictly requires a custom User-Agent to avoid blocking
         headers = {"User-Agent": "TevaGuard_Environmental_Monitor/1.0"}
+        # Zoom 18 provides full street-level granularity (Avenue, Quarter, City, Province)
         url = f"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lon}&zoom=18&addressdetails=1"
-        
-        response = requests.get(url, headers=headers, timeout=5)
-        if response.status_code == 200:
-            display_name = response.json().get("display_name")
-            if display_name:
-                _GEO_CACHE[cache_key] = display_name
-                return display_name
-    except Exception as e:
-        logger.warning(f"Nominatim failed: {e}")
 
-    # 4. Final Fallback
-    loc = f"{province}" if province else f"Remote Area ({lat:.4f}, {lon:.4f})"
-    _GEO_CACHE[cache_key] = loc
-    return loc
+        response = requests.get(url, headers=headers, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+
+            # Nomintim's display_name inherently builds a comma-separated string from
+            # Street -> Suburb/Quarter -> City -> Province -> Country
+            # So we can just use the full string!
+            display_name = data.get("display_name")
+            if display_name:
+                return f"{display_name}"
+
+    except Exception as e:
+        logger.warning(f"Reverse geocoding failed for ({lat}, {lon}): {str(e)}")
+
+    return f"Remote Uncharted Coordinates (Lat: {lat:.4f}, Lon: {lon:.4f})"
 
 
 def fetch_gfw_deforestation_alerts():
     """
     Fetch deforestation alerts from Global Forest Watch.
-    STRICT MODE: Only real data from GFW API. No simulation.
     """
     logger.info("🌳 Initializing Global Forest Watch (GLAD) Deforestation Uplink...")
     db = SessionLocal()
@@ -152,7 +135,7 @@ def fetch_gfw_deforestation_alerts():
                 continue
                 
             logger.info(f"📍 Processing deforestation theater: {country_name_en} ({country.iso_code})...")
-            country_polygon = get_country_boundary(country.iso_code)
+            country_polygon = get_country_polygon(country.iso_code)
             
             last_alert = (
                 db.query(Alert)
@@ -161,12 +144,11 @@ def fetch_gfw_deforestation_alerts():
                 .first()
             )
             
-            # Discover latest versions dynamically to avoid stale IDs
+            # Discover latest versions dynamically
             alerts_version = get_gfw_dataset_version("gfw_integrated_alerts")
-            gfw_query_url = f"{GFW_DATA_API_BASE}/gfw_integrated_alerts/{alerts_version}/query/json"
+            gfw_query_url = f"https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/{alerts_version}/query/json"
 
             if last_alert:
-                # Look back 2 days before the last alert to account for GFW processing lag
                 date_threshold = (last_alert.timestamp - timedelta(days=2)).strftime("%Y-%m-%d")
             else:
                 date_threshold = (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d")
@@ -181,17 +163,12 @@ def fetch_gfw_deforestation_alerts():
                 f"LIMIT 1000"
             )
 
-            # Convert shapely polygon to GeoJSON-like dict for the API
             geometry_dict = None
             if country_polygon:
                 from shapely.geometry import mapping
                 geometry_dict = mapping(country_polygon)
 
-            payload = {
-                "sql": sql,
-                "geometry": geometry_dict
-            }
-            country_alerts = 0
+            payload = {"sql": sql, "geometry": geometry_dict}
             headers = get_gfw_headers()
 
             raw_alerts = []
@@ -204,26 +181,29 @@ def fetch_gfw_deforestation_alerts():
                     logger.info(f"   📡 GFW Point API returned {len(raw_alerts)} alerts.")
                 else:
                     logger.warning(f"   ⚠️  GFW Point API Error {response.status_code}: {response.text}")
-                    # Discover latest summary version dynamically
                     summary_version = get_gfw_dataset_version("gadm__integrated_alerts__iso_daily_alerts")
-                    summary_url = f"{GFW_DATA_API_BASE}/gadm__integrated_alerts__iso_daily_alerts/{summary_version}/query/json"
+                    summary_url = f"https://data-api.globalforestwatch.org/dataset/gadm__integrated_alerts__iso_daily_alerts/{summary_version}/query/json"
                     summary_sql = (
                         f"SELECT sum(alert__count) as total_alerts "
                         f"FROM data "
                         f"WHERE iso = '{country.iso_code}' "
                         f"AND gfw_integrated_alerts__date >= '{date_threshold}'"
                     )
-                    summary_payload = {"sql": summary_sql}
-                    summary_res = requests.post(summary_url, json=summary_payload, headers=headers, timeout=15)
+                    summary_res = requests.post(summary_url, json={"sql": summary_sql}, headers=headers, timeout=15)
                     if summary_res.status_code == 200:
                         total = summary_res.json().get("data", [{}])[0].get("total_alerts", 0) or 0
                         logger.info(f"   ℹ️ GFW Summary shows {total} alerts in this period (No point data available).")
             except Exception as e:
                 logger.error(f"   ❌ GFW Connection Failed: {e}")
 
-            for row in raw_alerts:
+            # Pre-translate static fields once per country to avoid 1000s of redundant API calls
+            desc_en = f"Automated GLAD-L Deforestation Alert. Signal indicates active canopy loss in {country_name_en}."
+            desc_fr = translation_service.translate_text(desc_en, "fr")
+            source_multilang = {"en": "Global Forest Watch (Glad-L)", "fr": "Global Forest Watch (Glad-L)"}
+
+            country_alerts = 0
+            for i, row in enumerate(raw_alerts):
                 lat, lng = row.get("latitude"), row.get("longitude")
-                alert_date = row.get("gfw_integrated_alerts__date", date_threshold)
                 
                 if country_polygon and not country_polygon.contains(Point(lng, lat)):
                     continue
@@ -236,26 +216,36 @@ def fetch_gfw_deforestation_alerts():
                 ).first()
                 if existing: continue
 
+                # Get the precise location name (exactly like fire script)
+                loc_name = get_location_name(lat, lng)
                 province_name = identify_province(lat, lng, country.iso_code)
+                time.sleep(1)
+
+                # Map GFW confidence to TevaGuard platform standards
+                gfw_conf = row.get("gfw_integrated_alerts__confidence", "nominal")
+                severity = "high" if gfw_conf == "high" else "medium"
+                numeric_conf = 90.0 if gfw_conf == "high" else 75.0
+
                 new_alert = Alert(
                     type="deforestation",
-                    severity="high",
-                    confidence=99.0,
+                    severity=severity,
+                    confidence=numeric_conf,
                     latitude=lat,
                     longitude=lng,
-                    location_name=get_location_name(lat, lng, country.iso_code),
-                    region=province_name,
+                    location_name={"en": loc_name, "fr": loc_name}, # Bypass auto-translation quirks
+                    region={"en": province_name, "fr": province_name} if province_name else None,
                     timestamp=datetime.now(timezone.utc),
-                    description=f"Automated GLAD-L Deforestation Alert. Signal indicates active canopy loss in {country_name_en}.",
+                    description=desc_en,
                     status="active",
                     source="Global Forest Watch (Glad-L)",
                     affected_area="0.85 hectares",
                     country_id=country.id,
                 )
                 db.add(new_alert)
-                db.commit()
+                db.commit() # Save immediately for real-time feedback
                 country_alerts += 1
                 
+
             logger.info(f"   ✅ Sector {country.iso_code} complete. Total Real Created: {country_alerts}")
 
     except Exception as e:

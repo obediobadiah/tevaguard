@@ -220,6 +220,10 @@ def fetch_inland_fishing_alerts():
                         continue
 
                     severity = classify_risk_severity(risk_score)
+                    if not severity:
+                        # Skip low severity threats to maintain platform standards
+                        continue
+
                     confidence = boat_feature.get("properties", {}).get(
                         "confidence", risk_score * 100
                     )
@@ -258,8 +262,8 @@ def fetch_inland_fishing_alerts():
                         confidence=float(confidence),
                         latitude=lat,
                         longitude=lon,
-                        location_name=loc_name,
-                        region=province_name,
+                        location_name={"en": loc_name, "fr": loc_name},
+                        region={"en": province_name, "fr": province_name} if province_name else None,
                         timestamp=datetime.now(timezone.utc),
                         description=description,
                         status="active",

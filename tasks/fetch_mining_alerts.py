@@ -305,12 +305,16 @@ def process_mining_threats():
                     continue
 
                 confidence = row["confidence"]
+                # Standardized 3-tier Platform Severity (Skipping < 65%)
                 if confidence >= 95:
                     severity = "critical"
-                elif confidence >= 90:
+                elif confidence >= 80:
                     severity = "high"
-                else:
+                elif confidence >= 65:
                     severity = "medium"
+                else:
+                    # Skip low-confidence mining detections
+                    continue
 
                 loc_name = get_location_name(lat, lng)
                 province_name = identify_province(lat, lng, country.iso_code)
@@ -326,8 +330,8 @@ def process_mining_threats():
                     confidence=confidence,
                     latitude=lat,
                     longitude=lng,
-                    location_name=translation_service.create_multilang_field(loc_name),
-                    region=translation_service.create_multilang_field(province_name) if province_name else None,
+                    location_name={"en": loc_name, "fr": loc_name},
+                    region={"en": province_name, "fr": province_name} if province_name else None,
                     timestamp=dt,
                     description=translation_service.create_multilang_field(description),
                     status="active",

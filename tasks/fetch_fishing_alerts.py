@@ -235,7 +235,7 @@ def assess_severity(event: dict) -> str:
         return "high"
     elif score >= 1:
         return "medium"
-    return "low"
+    return None # Skip low severity
 
 
 def save_alerts(events: list, country_id: int, iso_code: str, country_polygon=None) -> int:
@@ -287,6 +287,9 @@ def save_alerts(events: list, country_id: int, iso_code: str, country_polygon=No
             )
 
             severity = assess_severity(event)
+            if not severity:
+                # Skip low-confidence fishing events
+                continue
             confidence = 95 if flag.upper() in IUU_FLAGS else 85
 
             description = (
@@ -317,8 +320,8 @@ def save_alerts(events: list, country_id: int, iso_code: str, country_polygon=No
                 confidence=confidence,
                 latitude=lat,
                 longitude=lon,
-                location_name=full_loc_name,
-                region=province_name,
+                location_name={"en": full_loc_name, "fr": full_loc_name},
+                region={"en": province_name, "fr": province_name} if province_name else None,
                 timestamp=ts,
                 description=description,
                 status="active",

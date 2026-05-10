@@ -78,8 +78,9 @@ class TranslationService:
                 "fr": fr_val.replace("[Translated to fr] ", "").replace("[Translated to fr]", "").strip()
             }
             
-            # Auto-fill missing translations or identical fallbacks
-            if res["en"] and (not res["fr"] or (res["en"] == res["fr"] and len(res["en"]) > 3)):
+            # Auto-fill missing translations ONLY if one is actually missing.
+            # If both are present (even if identical), we trust the caller and skip the API.
+            if res["en"] and not res["fr"]:
                 try:
                     # Input is identical, so we don't know the actual source language
                     # Use auto-detection to reconstruct both EN and FR properly

@@ -336,7 +336,16 @@ def process_pollution_threats():
                     continue
 
                 confidence = row["confidence"]
-                severity = "critical" if confidence >= 95 else "high"
+                # Standardized 3-tier Platform Severity (Skipping < 65%)
+                if confidence >= 95:
+                    severity = "critical"
+                elif confidence >= 80:
+                    severity = "high"
+                elif confidence >= 65:
+                    severity = "medium"
+                else:
+                    # Skip low-confidence pollution detections
+                    continue
 
                 loc_name = get_location_name(lat, lng)
                 province_name = identify_province(lat, lng, country.iso_code)
@@ -350,8 +359,8 @@ def process_pollution_threats():
                     confidence=confidence,
                     latitude=lat,
                     longitude=lng,
-                    location_name=loc_name,
-                    region=province_name,
+                    location_name={"en": loc_name, "fr": loc_name},
+                    region={"en": province_name, "fr": province_name} if province_name else None,
                     timestamp=dt,
                     description=description,
                     status="active",
