@@ -1,0 +1,61 @@
+Note: Unnecessary use of -X or --request, GET is already inferred.
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0* Host data-api.globalforestwatch.org:443 was resolved.
+* IPv6: (none)
+* IPv4: 3.164.195.107, 3.164.195.80, 3.164.195.67, 3.164.195.70
+*   Trying 3.164.195.107:443...
+* Connected to data-api.globalforestwatch.org (3.164.195.107) port 443
+* ALPN: curl offers h2,http/1.1
+* (304) (OUT), TLS handshake, Client hello (1):
+} [335 bytes data]
+*  CAfile: /etc/ssl/cert.pem
+*  CApath: none
+* (304) (IN), TLS handshake, Server hello (2):
+{ [122 bytes data]
+* (304) (IN), TLS handshake, Unknown (8):
+{ [19 bytes data]
+* (304) (IN), TLS handshake, Certificate (11):
+{ [3813 bytes data]
+* (304) (IN), TLS handshake, CERT verify (15):
+{ [264 bytes data]
+* (304) (IN), TLS handshake, Finished (20):
+{ [36 bytes data]
+* (304) (OUT), TLS handshake, Finished (20):
+} [36 bytes data]
+* SSL connection using TLSv1.3 / AEAD-AES128-GCM-SHA256 / [blank] / UNDEF
+* ALPN: server accepted h2
+* Server certificate:
+*  subject: CN=*.globalforestwatch.org
+*  start date: Apr 26 00:00:00 2026 GMT
+*  expire date: Nov  9 23:59:59 2026 GMT
+*  subjectAltName: host "data-api.globalforestwatch.org" matched cert's "*.globalforestwatch.org"
+*  issuer: C=US; O=Amazon; CN=Amazon RSA 2048 M04
+*  SSL certificate verify ok.
+* using HTTP/2
+* [HTTP/2] [1] OPENED stream for https://data-api.globalforestwatch.org/dataset/gadm__integrated_alerts__iso_daily_alerts/latest/query?sql=SELECT%20sum(alert__count)%20as%20total_alerts%20FROM%20data%20WHERE%20iso%20=%20'DZA'%20AND%20gfw_integrated_alerts__date%20>=%20'2026-05-01'
+* [HTTP/2] [1] [:method: GET]
+* [HTTP/2] [1] [:scheme: https]
+* [HTTP/2] [1] [:authority: data-api.globalforestwatch.org]
+* [HTTP/2] [1] [:path: /dataset/gadm__integrated_alerts__iso_daily_alerts/latest/query?sql=SELECT%20sum(alert__count)%20as%20total_alerts%20FROM%20data%20WHERE%20iso%20=%20'DZA'%20AND%20gfw_integrated_alerts__date%20>=%20'2026-05-01']
+* [HTTP/2] [1] [user-agent: curl/8.7.1]
+* [HTTP/2] [1] [accept: */*]
+* [HTTP/2] [1] [x-api-key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5Y2VkZDhkN2YyNmJlZmFmMTVjZDk2NiIsInJvbGUiOiJVU0VSIiwicHJvdmlkZXIiOiJsb2NhbCIsImVtYWlsIjoib2JlZGlvYmFkaWFoMDVAZ21haWwuY29tIiwiZXh0cmFVc2VyRGF0YSI6eyJhcHBzIjpbImdmdyJdfSwiY3JlYXRlZEF0IjoxNzc1MTY1MzI4NzEyLCJpYXQiOjE3NzUxNjUzMjh9.NkP0l5G_bDRWyclQoW6R2CnP8qMoUTgaS3jVcZ6HQEI]
+> GET /dataset/gadm__integrated_alerts__iso_daily_alerts/latest/query?sql=SELECT%20sum(alert__count)%20as%20total_alerts%20FROM%20data%20WHERE%20iso%20=%20'DZA'%20AND%20gfw_integrated_alerts__date%20>=%20'2026-05-01' HTTP/2
+> Host: data-api.globalforestwatch.org
+> User-Agent: curl/8.7.1
+> Accept: */*
+> x-api-key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5Y2VkZDhkN2YyNmJlZmFmMTVjZDk2NiIsInJvbGUiOiJVU0VSIiwicHJvdmlkZXIiOiJsb2NhbCIsImVtYWlsIjoib2JlZGlvYmFkaWFoMDVAZ21haWwuY29tIiwiZXh0cmFVc2VyRGF0YSI6eyJhcHBzIjpbImdmdyJdfSwiY3JlYXRlZEF0IjoxNzc1MTY1MzI4NzEyLCJpYXQiOjE3NzUxNjUzMjh9.NkP0l5G_bDRWyclQoW6R2CnP8qMoUTgaS3jVcZ6HQEI
+> 
+* Request completely sent off
+< HTTP/2 400 
+< content-length: 0
+< date: Sat, 09 May 2026 21:44:11 GMT
+< x-cache: Error from cloudfront
+< via: 1.1 08a7b5060972b4fa5c875cb300b9429e.cloudfront.net (CloudFront)
+< x-amz-cf-pop: NBO50-P2
+< x-amz-cf-id: imG7JHSzL_LPQnsnf7gdg_unIdrDHM-7Cfssi8fPIbXzYYWvyNlivQ==
+< 
+{ [0 bytes data]
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+* Connection #0 to host data-api.globalforestwatch.org left intact

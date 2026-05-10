@@ -1,0 +1,114 @@
+Note: Unnecessary use of -X or --request, POST is already inferred.
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0* Host data-api.globalforestwatch.org:443 was resolved.
+* IPv6: (none)
+* IPv4: 3.164.195.80, 3.164.195.70, 3.164.195.67, 3.164.195.107
+*   Trying 3.164.195.80:443...
+* Connected to data-api.globalforestwatch.org (3.164.195.80) port 443
+* ALPN: curl offers h2,http/1.1
+* (304) (OUT), TLS handshake, Client hello (1):
+} [335 bytes data]
+*  CAfile: /etc/ssl/cert.pem
+*  CApath: none
+* (304) (IN), TLS handshake, Server hello (2):
+{ [122 bytes data]
+* (304) (IN), TLS handshake, Unknown (8):
+{ [19 bytes data]
+* (304) (IN), TLS handshake, Certificate (11):
+{ [3813 bytes data]
+* (304) (IN), TLS handshake, CERT verify (15):
+{ [264 bytes data]
+* (304) (IN), TLS handshake, Finished (20):
+{ [36 bytes data]
+* (304) (OUT), TLS handshake, Finished (20):
+} [36 bytes data]
+* SSL connection using TLSv1.3 / AEAD-AES128-GCM-SHA256 / [blank] / UNDEF
+* ALPN: server accepted h2
+* Server certificate:
+*  subject: CN=*.globalforestwatch.org
+*  start date: Apr 26 00:00:00 2026 GMT
+*  expire date: Nov  9 23:59:59 2026 GMT
+*  subjectAltName: host "data-api.globalforestwatch.org" matched cert's "*.globalforestwatch.org"
+*  issuer: C=US; O=Amazon; CN=Amazon RSA 2048 M04
+*  SSL certificate verify ok.
+* using HTTP/2
+* [HTTP/2] [1] OPENED stream for https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/v20260509/query
+* [HTTP/2] [1] [:method: POST]
+* [HTTP/2] [1] [:scheme: https]
+* [HTTP/2] [1] [:authority: data-api.globalforestwatch.org]
+* [HTTP/2] [1] [:path: /dataset/gfw_integrated_alerts/v20260509/query]
+* [HTTP/2] [1] [user-agent: curl/8.7.1]
+* [HTTP/2] [1] [accept: */*]
+* [HTTP/2] [1] [content-type: application/json]
+* [HTTP/2] [1] [authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5Y2VkZDhkN2YyNmJlZmFmMTVjZDk2NiIsInJvbGUiOiJVU0VSIiwicHJvdmlkZXIiOiJsb2NhbCIsImVtYWlsIjoib2JlZGlvYmFkaWFoMDVAZ21haWwuY29tIiwiZXh0cmFVc2VyRGF0YSI6eyJhcHBzIjpbImdmdyJdfSwiY3JlYXRlZEF0IjoxNzc1MTY1MzI4NzEyLCJpYXQiOjE3NzUxNjUzMjh9.NkP0l5G_bDRWyclQoW6R2CnP8qMoUTgaS3jVcZ6HQEI]
+* [HTTP/2] [1] [content-length: 40]
+> POST /dataset/gfw_integrated_alerts/v20260509/query HTTP/2
+> Host: data-api.globalforestwatch.org
+> User-Agent: curl/8.7.1
+> Accept: */*
+> Content-Type: application/json
+> Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5Y2VkZDhkN2YyNmJlZmFmMTVjZDk2NiIsInJvbGUiOiJVU0VSIiwicHJvdmlkZXIiOiJsb2NhbCIsImVtYWlsIjoib2JlZGlvYmFkaWFoMDVAZ21haWwuY29tIiwiZXh0cmFVc2VyRGF0YSI6eyJhcHBzIjpbImdmdyJdfSwiY3JlYXRlZEF0IjoxNzc1MTY1MzI4NzEyLCJpYXQiOjE3NzUxNjUzMjh9.NkP0l5G_bDRWyclQoW6R2CnP8qMoUTgaS3jVcZ6HQEI
+> Content-Length: 40
+> 
+} [40 bytes data]
+* upload completely sent off: 40 bytes
+< HTTP/2 308 
+< content-type: application/json
+< content-length: 0
+< date: Sat, 09 May 2026 22:56:28 GMT
+< x-amzn-remapped-date: Sat, 09 May 2026 22:56:28 GMT
+< x-amzn-requestid: 4fea4b77-1244-4c7d-8755-50a7c7db58b9
+< x-amzn-remapped-content-length: 0
+< x-amzn-remapped-connection: keep-alive
+< x-amz-apigw-id: dHpAgF-IIAMEmrA=
+< x-amzn-remapped-server: uvicorn
+* Need to rewind upload for next request
+< location: /dataset/gfw_integrated_alerts/v20260509/query/json
+< x-cache: Miss from cloudfront
+< via: 1.1 6653e08e2e85ea08d2369cd0ba49563a.cloudfront.net (CloudFront)
+< x-amz-cf-pop: NBO50-P2
+< x-amz-cf-id: mas_I99vSmqxXIViCcUoT9GWOf6mCNKXp7hCNXHBJffCCfTevbbWyA==
+< 
+* Ignoring the response-body
+100    40    0     0  100    40      0     45 --:--:-- --:--:-- --:--:--    45100    40    0     0  100    40      0     45 --:--:-- --:--:-- --:--:--    45
+* Connection #0 to host data-api.globalforestwatch.org left intact
+* Issue another request to this URL: 'https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/v20260509/query/json'
+* Found bundle for host: 0x918c30240 [can multiplex]
+* Re-using existing connection with host data-api.globalforestwatch.org
+* [HTTP/2] [3] OPENED stream for https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/v20260509/query/json
+* [HTTP/2] [3] [:method: POST]
+* [HTTP/2] [3] [:scheme: https]
+* [HTTP/2] [3] [:authority: data-api.globalforestwatch.org]
+* [HTTP/2] [3] [:path: /dataset/gfw_integrated_alerts/v20260509/query/json]
+* [HTTP/2] [3] [user-agent: curl/8.7.1]
+* [HTTP/2] [3] [accept: */*]
+* [HTTP/2] [3] [content-type: application/json]
+* [HTTP/2] [3] [authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5Y2VkZDhkN2YyNmJlZmFmMTVjZDk2NiIsInJvbGUiOiJVU0VSIiwicHJvdmlkZXIiOiJsb2NhbCIsImVtYWlsIjoib2JlZGlvYmFkaWFoMDVAZ21haWwuY29tIiwiZXh0cmFVc2VyRGF0YSI6eyJhcHBzIjpbImdmdyJdfSwiY3JlYXRlZEF0IjoxNzc1MTY1MzI4NzEyLCJpYXQiOjE3NzUxNjUzMjh9.NkP0l5G_bDRWyclQoW6R2CnP8qMoUTgaS3jVcZ6HQEI]
+* [HTTP/2] [3] [content-length: 40]
+> POST /dataset/gfw_integrated_alerts/v20260509/query/json HTTP/2
+> Host: data-api.globalforestwatch.org
+> User-Agent: curl/8.7.1
+> Accept: */*
+> Content-Type: application/json
+> Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5Y2VkZDhkN2YyNmJlZmFmMTVjZDk2NiIsInJvbGUiOiJVU0VSIiwicHJvdmlkZXIiOiJsb2NhbCIsImVtYWlsIjoib2JlZGlvYmFkaWFoMDVAZ21haWwuY29tIiwiZXh0cmFVc2VyRGF0YSI6eyJhcHBzIjpbImdmdyJdfSwiY3JlYXRlZEF0IjoxNzc1MTY1MzI4NzEyLCJpYXQiOjE3NzUxNjUzMjh9.NkP0l5G_bDRWyclQoW6R2CnP8qMoUTgaS3jVcZ6HQEI
+> Content-Length: 40
+> 
+} [40 bytes data]
+* upload completely sent off: 40 bytes
+< HTTP/2 403 
+< content-type: application/json
+< content-length: 174
+< date: Sat, 09 May 2026 22:56:29 GMT
+< x-amz-apigw-id: dHpAnEIwIAMEsLQ=
+< x-amzn-requestid: b4b9dfea-de06-44e2-b387-c2442005c655
+< x-amzn-errortype: ForbiddenException
+< x-cache: Error from cloudfront
+< via: 1.1 6653e08e2e85ea08d2369cd0ba49563a.cloudfront.net (CloudFront)
+< x-amz-cf-pop: NBO50-P2
+< x-amz-cf-id: -cijtNVmL72_Dh00arZYjXL3D09dq1Bl1glha0KxxGM9r4FId0-N_w==
+< 
+{ [174 bytes data]
+100   214  100   174  100    40    108     25  0:00:01  0:00:01 --:--:--   133100   214  100   174  100    40    108     25  0:00:01  0:00:01 --:--:--     0
+* Connection #0 to host data-api.globalforestwatch.org left intact
+{"status":"failed","message":"Request is missing valid API key. Please see documentation at https://data-api.globalforestwatch.org/#tag/Authentication on how to create one."}

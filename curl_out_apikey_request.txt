@@ -1,0 +1,4 @@
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100   122    0     0  100   122      0    110  0:00:01  0:00:01 --:--:--   110100   467  100   345  100   122    169     59  0:00:02  0:00:02 --:--:--   229100   467  100   345  100   122    169     59  0:00:02  0:00:02 --:--:--   229
+{"data":{"created_on":"2026-05-09T23:30:37.656702","updated_on":"2026-05-09T23:30:37.656709","alias":"tevaguard-main-key","user_id":"69cedd8d7f26befaf15cd966","api_key":"0d520693-165f-4657-b8ff-f6f78f108320","organization":"TEVAGUARD","email":"obediobadiah05@gmail.com","domains":[],"expires_on":"2027-05-05T22:52:35.098073"},"status":"success"}

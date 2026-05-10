@@ -24,6 +24,7 @@ import time
 import requests
 from datetime import datetime, timedelta, timezone
 from shapely.geometry import Point, Polygon
+# pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
 
 # Load env first
@@ -93,6 +94,7 @@ def fetch_gfw_loitering_events(country_id: int, country_polygon=None) -> list:
         "Content-Type": "application/json",
     }
 
+    # pyrefly: ignore [missing-import]
     from sqlalchemy import desc
     db = SessionLocal()
     last_alert = (
