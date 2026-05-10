@@ -17,6 +17,7 @@ Usage:
     python tasks/gee_local_export.py
 """
 
+from datetime import timedelta
 import os
 import sys
 import json
@@ -192,17 +193,24 @@ def detect_boats_and_water():
     logger.info(f"🛰️  Processing boat detection across {len(fishing_geoms)} fishing zones and {len(water_systems)} water systems.")
     
     # Combined bounds for overall processing
-    processing_bounds = continent_bounds
+    # Use union of fishing zones + water systems instead of a massive continent-wide bounding box
+    active_rois = list(fishing_geoms.values()) + list(water_systems.values())
+    if active_rois:
+        processing_bounds = ee.FeatureCollection(active_rois).geometry().bounds()
+    else:
+        processing_bounds = continent_bounds
     
     # ==============================================================================
-    # STEP 1B: Strict Water Masking (NDWI > 0.3 for rivers, > 0.35 for lakes)
-    # ==============================================================================
-    
     try:
+        # Use sliding window (last 90 days)
+        now = datetime.now()
+        today_str = now.strftime('%Y-%m-%d')
+        three_months_ago_str = (now - timedelta(days=90)).strftime('%Y-%m-%d')
+        
         s2_collection = (
             ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
             .filterBounds(processing_bounds)
-            .filterDate('2025-12-01', '2026-03-21')
+            .filterDate(three_months_ago_str, today_str)
             .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 20))
         )
         
@@ -230,7 +238,7 @@ def detect_boats_and_water():
         s1_collection = (
             ee.ImageCollection("COPERNICUS/S1_GRD")
             .filterBounds(processing_bounds)
-            .filterDate('2025-12-01', '2026-05-08')
+            .filterDate(three_months_ago_str, today_str)
             .filter(ee.Filter.eq('instrumentMode', 'IW'))
         )
         # Pick the first available polarization band (VV or HH)
@@ -296,19 +304,25 @@ def detect_boats_and_water():
             boats_period = s1_median_period.gt(threshold_period)
             return boats_period.updateMask(s1_exists).unmask(0)
 
+        # Dynamic periods for temporal confirmation (3 consecutive 30-day blocks)
+        p1_start = (now - timedelta(days=90)).strftime('%Y-%m-%d')
+        p1_end = (now - timedelta(days=60)).strftime('%Y-%m-%d')
+        p2_end = (now - timedelta(days=30)).strftime('%Y-%m-%d')
+        
         period_list = ee.List([
-            ['2026-01-01', '2026-02-01'],
-            ['2026-02-01', '2026-03-01'],
-            ['2026-03-01', '2026-05-08']
+            [p1_start, p1_end],
+            [p1_end, p2_end],
+            [p2_end, today_str]
         ])
         
         persistence_collection = ee.ImageCollection(period_list.map(get_period_mask))
         persistence_count = persistence_collection.sum()
         
-        # Boats detected in 2+ periods are persistent
-        temporal_confirmed = boats_morphed.updateMask(persistence_count.gte(2))
+        # Boats detected in 1+ periods are considered candidates
+        # (Persistence is used in scoring, but not as a mandatory mask for mobile boats)
+        temporal_confirmed = boats_morphed.updateMask(persistence_count.gte(1))
         
-        logger.info("✅ STEP 4: Temporal confirmation complete (2+ dates)")
+        logger.info("✅ STEP 4: Temporal confirmation complete (1+ periods)")
     except Exception as e:
         logger.warning(f"⚠️  Temporal confirmation partial: {e}")
         temporal_confirmed = boats_morphed
@@ -352,8 +366,8 @@ def detect_boats_and_water():
         # Final confidence
         confidence = persistence_score.add(density_score).add(signal_score)
         
-        # High-confidence detections (> 0.5)
-        high_confidence_boats = temporal_confirmed.updateMask(confidence.gt(0.5))
+        # Detections with moderate confidence (> 0.3)
+        high_confidence_boats = temporal_confirmed.updateMask(confidence.gt(0.3))
         
         logger.info("✅ STEP 6: Confidence scoring complete")
     except Exception as e:
@@ -372,11 +386,10 @@ def detect_boats_and_water():
         # Final detections: boats on water with high confidence
         final_boats = high_confidence_boats.updateMask(water_combined)
         
-        # Sample points (reduced to 100 for faster export)
-        # Use raw sample without .map() to avoid GEE serialization timeout
+        # Sample points (refined scale to match Sentinel-1 resolution)
         boat_points = final_boats.selfMask().sample(
             region=processing_bounds,
-            scale=100,
+            scale=20, # 20m scale captures individual boats better than 100m
             numPixels=100,
             geometries=True
         )
