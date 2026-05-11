@@ -92,26 +92,29 @@ def load_geojson(file_path: Path) -> Optional[Dict]:
 
 
 def get_location_name(lat: float, lon: float) -> str:
-    """
-    Reverse geocode to get location name.
-    Falls back to coordinates if unavailable.
-    """
+    """Reverse geocode coordinates using OpenStreetMap Nominatim for highly detailed routing."""
     try:
         import requests
-
+        # Nominatim strictly requires a custom User-Agent to avoid blocking
         headers = {"User-Agent": "TevaGuard_Environmental_Monitor/1.0"}
+        # Zoom 18 provides full street-level granularity (Avenue, Quarter, City, Province)
         url = f"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lon}&zoom=18&addressdetails=1"
 
         response = requests.get(url, headers=headers, timeout=10)
         if response.status_code == 200:
             data = response.json()
+
+            # Nomintim's display_name inherently builds a comma-separated string from
+            # Street -> Suburb/Quarter -> City -> Province -> Country
+            # So we can just use the full string!
             display_name = data.get("display_name")
             if display_name:
                 return f"{display_name}"
-    except Exception as e:
-        logger.warning(f"Geocoding failed for ({lat}, {lon}): {e}")
 
-    return f"Inland Water Zone (Lat: {lat:.4f}, Lon: {lon:.4f})"
+    except Exception as e:
+        logger.warning(f"Reverse geocoding failed for ({lat}, {lon}): {str(e)}")
+
+    return f"Remote Inland Coordinates (Lat: {lat:.4f}, Lon: {lon:.4f})"
 
 
 # ==============================================================================
@@ -261,6 +264,7 @@ def fetch_inland_fishing_alerts():
                     # Build Alert
                     loc_name = get_location_name(lat, lon)
                     province_name = identify_province(lat, lon, country.iso_code)
+                    time.sleep(1) # Respect OSM Nominatim rate limit
 
                     description = (
                         f"Inland fishing risk detected in {country_name_en}. "
