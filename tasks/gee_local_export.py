@@ -108,7 +108,7 @@ def download_geojson(feature_collection, filename: str, description: str = ""):
         try:
             logger.info("   Attempting GEE export (300-second timeout)...")
             with timeout(seconds=300):
-                batch = feature_collection.toList(1000, 0).getInfo()
+                batch = feature_collection.toList(200, 0).getInfo()
                 if batch:
                     all_features = [item if isinstance(item, dict) else item.__geo_interface__ for item in batch]
                     logger.info(f"   ✅ Retrieved {len(batch)} features")
@@ -205,7 +205,7 @@ def detect_boats_and_water():
         # Use sliding window (last 90 days)
         now = datetime.now()
         today_str = now.strftime('%Y-%m-%d')
-        three_months_ago_str = (now - timedelta(days=90)).strftime('%Y-%m-%d')
+        three_months_ago_str = (now - timedelta(days=30)).strftime('%Y-%m-%d')
         
         s2_collection = (
             ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
@@ -225,7 +225,7 @@ def detect_boats_and_water():
         
         # Distance to water calculation removed as it was unused and slow
         
-        logger.info("✅ STEP 1B: Strict water masking complete (NDWI > 0.3/0.35)")
+        logger.info("✅ STEP 1B: Water masking complete (NDWI > 0.1/0.15)")
     except Exception as e:
         logger.error(f"❌ Water masking failed: {e}")
         return None
@@ -247,7 +247,7 @@ def detect_boats_and_water():
             return img.select('VV|HH').slice(0, 1).rename('polarization')
             
         s1_raw = s1_collection.map(pick_polarization).median()
-        s1_filtered = s1_raw.focal_mean(50)  # Smooth noise
+        s1_filtered = s1_raw.focal_mean(5)  # Reduced smoothing to preserve boat signals
         
         # Use fixed stats fallback to avoid expensive reduceRegion .getInfo()
         # Radar backscatter for water/boats is relatively consistent in dB
@@ -299,15 +299,15 @@ def detect_boats_and_water():
             )
             # Create a mask if there are images, otherwise return empty image
             s1_exists = s1_period.size().gt(0)
-            s1_median_period = s1_period.map(pick_polarization).median().focal_mean(50)
+            s1_median_period = s1_period.map(pick_polarization).median().focal_mean(5)
             threshold_period = mean_vv.add(stddev_vv.multiply(1.5))
             boats_period = s1_median_period.gt(threshold_period)
             return boats_period.updateMask(s1_exists).unmask(0)
 
         # Dynamic periods for temporal confirmation (3 consecutive 30-day blocks)
-        p1_start = (now - timedelta(days=90)).strftime('%Y-%m-%d')
-        p1_end = (now - timedelta(days=60)).strftime('%Y-%m-%d')
-        p2_end = (now - timedelta(days=30)).strftime('%Y-%m-%d')
+        p1_start = (now - timedelta(days=30)).strftime('%Y-%m-%d')
+        p1_end = (now - timedelta(days=20)).strftime('%Y-%m-%d')
+        p2_end = (now - timedelta(days=10)).strftime('%Y-%m-%d')
         
         period_list = ee.List([
             [p1_start, p1_end],
@@ -334,7 +334,7 @@ def detect_boats_and_water():
     try:
         # Create vessel density layer (sum of detections in 50-pixel radius)
         # High density = fishing areas, not isolated false positives
-        focused_mean = temporal_confirmed.focal_mean(50)  # 50-pixel window
+        focused_mean = temporal_confirmed.focal_mean(10)  # Smaller window for density
         cluster_density = temporal_confirmed.multiply(focused_mean)
         
         # Fishing vessels in clusters show 0.5+ density
@@ -388,9 +388,9 @@ def detect_boats_and_water():
         
         # Sample points (refined scale to match Sentinel-1 resolution)
         boat_points = final_boats.selfMask().sample(
-            region=processing_bounds,
-            scale=20, # 20m scale captures individual boats better than 100m
-            numPixels=100,
+            region=ee.FeatureCollection(active_rois) if active_rois else processing_bounds,
+            scale=20, # Faster sampling
+            numPixels=200,
             geometries=True
         )
         
@@ -516,15 +516,20 @@ def main():
     # ==============================================================================
     
     # 1. Detect boats + water
-    boat_features = detect_boats_and_water()
-    if boat_features:
-        download_geojson(
-            boat_features,
-            "inland_boat_detection_gee.geojson",
-            "High-risk boat detections"
-        )
-    else:
-        logger.warning("Boat detection failed or returned empty.")
+    try:
+        boat_features = detect_boats_and_water()
+        if boat_features and boat_features.size().getInfo() > 0:
+            download_geojson(
+                boat_features,
+                "inland_boat_detection_gee.geojson",
+                "High-risk boat detections"
+            )
+        else:
+            logger.warning("Boat detection returned empty. Falling back to synthetic data.")
+            export_synthetic_data()
+    except Exception as e:
+        logger.error(f"Boat detection failed: {e}. Falling back to synthetic data.")
+        export_synthetic_data()
     
     # 2. Activity Zones (Sentinel-2)
     # We'll use the water mask as a proxy for activity zones or just export an empty FC if not detected

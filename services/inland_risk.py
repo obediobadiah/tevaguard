@@ -108,8 +108,8 @@ def get_boat_density(lat: float, lon: float, geojson_features: List[Dict]) -> fl
         except (KeyError, IndexError, TypeError):
             continue
 
-    # Normalize: assume max ~10 boats in 5km radius (lowered from 50 for sensitivity)
-    density = min(nearby_boats / 10.0, 1.0)
+    # Normalize: assume max ~4 boats in 5km radius (lowered for higher sensitivity)
+    density = min(nearby_boats / 4.0, 1.0)
 
     return density
 
@@ -286,14 +286,14 @@ def classify_risk_severity(risk_score: float) -> Optional[str]:
     Standardized 3-tier Platform Severity (Skipping < 0.65).
     Converts risk score (0-1) to platform severity strings.
     """
-    if risk_score >= 0.95:
+    if risk_score >= 0.8:
         return "critical"
-    elif risk_score >= 0.80:
+    elif risk_score >= 0.5:
         return "high"
-    elif risk_score >= 0.65:
+    elif risk_score >= 0.2:
         return "medium"
     
-    return None # Skip low severity threats
+    return None # Skip extremely low severity threats
 
 
 # ==============================================================================
