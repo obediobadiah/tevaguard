@@ -152,12 +152,24 @@ def fetch_inland_fishing_alerts():
 
         # Iterate over each active country theater
         for country in active_countries:
-            # Country name cleanup
-            raw_country_name = country.name
-            if isinstance(raw_country_name, dict):
-                country_name_en = raw_country_name.get('en', str(raw_country_name))
+            # Robust name extraction
+            raw_name = country.name
+            if isinstance(raw_name, dict):
+                country_name_en = raw_name.get('en', str(raw_name))
+            elif isinstance(raw_name, str) and raw_name.startswith('{'):
+                try:
+                    import json
+                    country_name_en = json.loads(raw_name).get('en', raw_name)
+                except:
+                    country_name_en = raw_name
             else:
-                country_name_en = str(raw_country_name)
+                country_name_en = str(raw_name)
+
+            # Final regex scrub for nested stringified JSON
+            if isinstance(country_name_en, str) and '{' in country_name_en:
+                import re
+                country_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', country_name_en)
+                country_name_en = country_name_en.replace('\\"', '')
             
             if not country.iso_code:
                 continue

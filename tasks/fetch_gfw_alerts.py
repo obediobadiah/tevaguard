@@ -131,6 +131,12 @@ def fetch_gfw_deforestation_alerts():
             else:
                 country_name_en = str(raw_country_name)
 
+            # Final regex scrub for nested stringified JSON
+            if isinstance(country_name_en, str) and '{' in country_name_en:
+                import re
+                country_name_en = re.sub(r'\{[\'"]en[\'"]:\s*[\'"]([^\'"]+)[\'"],\s*[\'"]fr[\'"]:\s*[\'"]([^\'"]+)[\'"]\}', r'\1', country_name_en)
+                country_name_en = country_name_en.replace('\\"', '')
+
             if not country.iso_code:
                 continue
                 
