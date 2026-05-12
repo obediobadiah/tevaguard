@@ -170,15 +170,15 @@ def fetch_and_process_fires(map_key: str, min_confidence: int = 50):
                 except ValueError:
                     continue
 
-                # Standardized 3-tier Platform Severity (Skipping 'low' < 65%)
-                if confidence >= 95:
-                    severity = "critical"
-                elif confidence >= 80:
+                # Standardized 3-tier Platform Severity (Matches Frontend Legend)
+                if confidence >= 80:
                     severity = "high"
                 elif confidence >= 65:
                     severity = "medium"
+                elif confidence >= 50:
+                    severity = "low"
                 else:
-                    # Skip 'low' confidence alerts to maintain platform reliability
+                    # Skip extremely low confidence (< 50%) to avoid noise
                     continue
 
                 acq_date = row.get("acq_date")

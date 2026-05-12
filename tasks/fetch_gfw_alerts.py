@@ -229,6 +229,7 @@ def fetch_gfw_deforestation_alerts():
 
                 # Map GFW confidence to TevaGuard platform standards
                 gfw_conf = row.get("gfw_integrated_alerts__confidence", "nominal")
+                # Using 3-tier scale to match frontend: High -> high, Nominal -> medium
                 severity = "high" if gfw_conf == "high" else "medium"
                 numeric_conf = 90.0 if gfw_conf == "high" else 75.0
 

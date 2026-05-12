@@ -305,15 +305,15 @@ def process_mining_threats():
                     continue
 
                 confidence = row["confidence"]
-                # Standardized 3-tier Platform Severity (Skipping < 65%)
-                if confidence >= 95:
-                    severity = "critical"
-                elif confidence >= 80:
+                # Standardized 3-tier Platform Severity (Matches Frontend Legend)
+                if confidence >= 80:
                     severity = "high"
                 elif confidence >= 65:
                     severity = "medium"
+                elif confidence >= 50:
+                    severity = "low"
                 else:
-                    # Skip low-confidence mining detections
+                    # Skip extremely low confidence mining detections
                     continue
 
                 loc_name = get_location_name(lat, lng)

@@ -229,13 +229,14 @@ def assess_severity(event: dict) -> str:
     if flag.upper() in IUU_FLAGS:
         score += 2  # Known flag-of-convenience
 
-    if score >= 5:
-        return "critical"
-    elif score >= 3:
+    if score >= 3:
         return "high"
-    elif score >= 1:
+    elif score >= 2:
         return "medium"
-    return None # Skip low severity
+    elif score >= 1:
+        return "low"
+    
+    return None # Skip negligible fishing events
 
 
 def save_alerts(events: list, country_id: int, iso_code: str, country_polygon=None) -> int:

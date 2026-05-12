@@ -231,7 +231,8 @@ def fetch_inland_fishing_alerts():
                         boat_feature.get("properties", {}),
                     )
 
-                    if risk_score < 0.15:
+                    # Standardized 0.50 floor for 'low' severity and above
+                    if risk_score < 0.50:
                         continue
 
                     severity = classify_risk_severity(risk_score)

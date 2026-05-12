@@ -283,15 +283,17 @@ def calculate_inland_fishing_risk(
 
 def classify_risk_severity(risk_score: float) -> Optional[str]:
     """
-    Standardized 3-tier Platform Severity (Skipping < 0.65).
-    Converts risk score (0-1) to platform severity strings.
+    Standardized 3-tier Platform Severity (Matches Frontend Legend).
+    - high: >= 80%
+    - medium: 65-79%
+    - low: 50-64%
     """
-    if risk_score >= 0.8:
-        return "critical"
-    elif risk_score >= 0.5:
+    if risk_score >= 0.80:
         return "high"
-    elif risk_score >= 0.2:
+    elif risk_score >= 0.65:
         return "medium"
+    elif risk_score >= 0.50:
+        return "low"
     
     return None # Skip extremely low severity threats
 
