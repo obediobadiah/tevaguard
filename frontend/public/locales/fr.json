@@ -408,6 +408,7 @@
     "map_loading_explorer": "EXPLORATEUR",
     "map_loading_loading": "Chargement De la Carte...",
     "map_loading_reload": "Recharger la Carte",
+    "loading_alerts_data": "Chargement des Alertes Actives...",
     "styles": {
       "streets": "OpenStreet",
       "google_streets": "Google Maps",

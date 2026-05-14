@@ -406,6 +406,7 @@
     "map_loading_explorer": "EXPLORER",
     "map_loading_loading": "Loading Map...",
     "map_loading_reload": "Reload Map",
+    "loading_alerts_data": "Loading Active Alerts...",
     "styles": {
       "streets": "OpenStreet",
       "google_streets": "Google Maps",

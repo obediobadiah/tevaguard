@@ -136,7 +136,7 @@ function MapEvents({ setMapBounds }) {
   return null;
 }
 
-const FastAlertMarkers = ({ alerts, selectedAlert, setSelectedAlert, mapBounds }) => {
+const FastAlertMarkers = ({ alerts, selectedAlert, setSelectedAlert, mapBounds, setIsRendering }) => {
   const map = useMap();
   const layerGroupRef = useRef(null);
 
@@ -160,6 +160,7 @@ const FastAlertMarkers = ({ alerts, selectedAlert, setSelectedAlert, mapBounds }
     if (!layerGroup || !map || !Array.isArray(alerts)) return;
 
     layerGroup.clearLayers();
+    if (setIsRendering) setIsRendering(true);
 
     const typeColorHexMap = {
       fire: { high: '#dc2626', medium: '#f87171', low: '#fca5a5' },
@@ -179,6 +180,9 @@ const FastAlertMarkers = ({ alerts, selectedAlert, setSelectedAlert, mapBounds }
     const west = bounds ? bounds.getWest() - buffer : -180;
     const east = bounds ? bounds.getEast() + buffer : 180;
 
+    if (setIsRendering) setIsRendering(true);
+
+    // Synchronous loop to render all markers at once as requested
     for (let i = 0; i < alerts.length; i++) {
       const alert = alerts[i];
       if (!alert) continue;
@@ -197,7 +201,7 @@ const FastAlertMarkers = ({ alerts, selectedAlert, setSelectedAlert, mapBounds }
       const isSelected = selectedAlert?.id === alert.id;
 
       const marker = L.circleMarker([lat, lng], {
-        radius: isSelected ? 8 : 4, // Slightly larger for better visibility
+        radius: isSelected ? 6 : 3,
         fillColor: color,
         fillOpacity: 0.8,
         color: isSelected ? '#ffffff' : color,
@@ -211,7 +215,13 @@ const FastAlertMarkers = ({ alerts, selectedAlert, setSelectedAlert, mapBounds }
 
       layerGroup.addLayer(marker);
     }
-  }, [alerts, selectedAlert, mapBounds, map, setSelectedAlert]);
+
+    if (setIsRendering) setIsRendering(false);
+
+    return () => {
+      if (setIsRendering) setIsRendering(false);
+    };
+  }, [alerts, selectedAlert, mapBounds, map, setSelectedAlert, setIsRendering]);
 
   return null;
 };
@@ -357,7 +367,9 @@ const Map = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [protectedAreasGeoJSON, setProtectedAreasGeoJSON] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isRendering, setIsRendering] = useState(false);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('layers');
   const [showSidebar, setShowSidebar] = useState(true);
@@ -596,6 +608,13 @@ const Map = () => {
   // Default fallback center (Africa central)
   const fallbackCenter = [1.6508, 11.5571];
   const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowSplash(false);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -904,11 +923,9 @@ const Map = () => {
     setAlertIntelligenceTypes(prev => prev.map(t => t.id === id ? { ...t, active: !t.active } : t));
   };
 
-  if (loading) {
+  if (showSplash) {
     return (
       <div className="h-full w-full flex flex-col justify-center items-center rounded-[2.5rem] p-12 relative overflow-hidden">
-        {/* <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-primary/10 rounded-full blur-[100px] animate-pulse"></div> */}
-        {/* <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-secondary/10 rounded-full blur-[120px] animate-pulse-soft"></div> */}
         <div className="relative z-10 flex flex-col justify-center items-center">
           <div className="w-32 h-32 relative mb-10">
             <div className="absolute inset-0 border-4 border-primary/20 rounded-[2.5rem] animate-ping opacity-20"></div>
@@ -951,20 +968,18 @@ const Map = () => {
 
   return (
     <div className="h-auto md:h-[calc(100vh-2rem)] flex flex-col md:flex-row md:overflow-hidden rounded-[2.5rem] glass-card border-white/20 relative animate-visible">
-      {isRefreshing && (
-        <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[10000] glass px-4 py-2 rounded-2xl border-white/50 flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
-          <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-[10px] font-black uppercase tracking-widest text-primary">Updating Feed...</span>
-        </div>
-      )}
       {/* Sidebar - Block layout on mobile (auto height), side-by-side on desktop */}
       <div className={`glass border-b md:border-b-0 md:border-r border-white/20 overflow-hidden transition-all duration-500 flex flex-col z-[40] shadow-2xl relative ${showSidebar ? 'w-full md:w-96 h-auto md:h-full opacity-100' : 'h-0 md:h-full md:w-0 opacity-0'}`}>
         {showSidebar && (
           <div className="flex flex-col h-full w-full">
             <div className="p-6 lg:p-8 bg-white/5 border-b border-white/10 flex justify-between items-center">
               <div>
-                <h2 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight">{t('map_page.explorer', 'Ecosystem Explorer')}</h2>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-1 text-primary/60">{t('map_page.title_connection', 'Map Connection')}</p>
+                <div className="flex items-center gap-3">
+                  <h2 className="text-xl lg:text-2xl font-black font-display text-foreground m-0 uppercase tracking-tight">{t('map_page.explorer', 'Ecosystem Explorer')}</h2>
+                </div>
+                <div className="flex items-center mt-1">
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground text-primary/60">{t('map_page.title_connection', 'Map Connection')}</p>
+                </div>
               </div>
               <button className="w-10 h-10 rounded-2xl glass flex items-center justify-center text-muted-foreground hover:text-primary transition-all active:scale-90" onClick={() => setShowSidebar(false)}>
                 <MdClose className="text-2xl md:hidden" />
@@ -1343,6 +1358,12 @@ const Map = () => {
         </div>
 
         <div className="flex-1 relative h-full w-full" ref={mapContainerRef}>
+          {(isRefreshing || loading || isRendering) && (
+            <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[1000] glass px-4 py-2 rounded-2xl border-white/50 flex items-center gap-3 animate-in fade-in slide-in-from-top-4 shadow-2xl">
+              <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+              <span className="text-[10px] font-black uppercase tracking-widest text-primary">{(loading || isRendering) ? t('map_page.loading_alerts_data', 'Loading Alerts Data...') : t('map_page.updating_feed', 'Updating Feed...')}</span>
+            </div>
+          )}
           <MapContainer
             center={activeCountry ? [activeCountry.latitude, activeCountry.longitude] : fallbackCenter}
             zoom={activeCountry ? 6 : 4}
@@ -1491,6 +1512,7 @@ const Map = () => {
                 setSelectedArea(null);
               }}
               mapBounds={mapBounds}
+              setIsRendering={setIsRendering}
             />
 
             {/* Single Global Popup for Selected Alert to prevent DOM bloat */}
