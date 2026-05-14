@@ -92,7 +92,7 @@ def send_smtp_email(to_email: str, subject: str, html_content: str):
         return
 
     msg = MIMEMultipart()
-    msg['From'] = f"TEVAGUARD Platform <info@tevaguard.org>"
+    msg['From'] = f"TEVAGUARD Platform <{config['user']}>"
     msg['To'] = to_email
     msg['Subject'] = subject
 

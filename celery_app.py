@@ -35,7 +35,7 @@ app.conf.beat_schedule = {
     # Master intelligence pipeline — continuous operation (check every 5 mins)
     "intelligence-pipeline-continuous": {
         "task": "tasks.celery_tasks.task_run_pipeline",
-        "schedule": crontab(minute="*/5"),
+        "schedule": crontab(hour="0,12", minute=0),
     },
     # Daily Alert Summary — 4 PM (16:00 UTC)
     "daily-alert-summary-4pm": {
