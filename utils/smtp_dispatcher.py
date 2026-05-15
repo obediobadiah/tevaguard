@@ -30,7 +30,9 @@ TEMPLATE_TRANSLATIONS = {
             "POLLUTION": "Pollution",
             "DEFORESTATION": "Deforestation",
             "FISHING": "Fishing",
-            "FIRE": "Fire"
+            "FIRE": "Fire",
+            "INLAND_FISHING_RISK": "Inland Fishing",
+            "COASTAL_FISHING": "Coastal Fishing"
         }
     },
     "fr": {
@@ -49,7 +51,9 @@ TEMPLATE_TRANSLATIONS = {
             "POLLUTION": "Pollution",
             "DEFORESTATION": "Déforestation",
             "FISHING": "Pêche",
-            "FIRE": "Incendie"
+            "FIRE": "Incendie",
+            "INLAND_FISHING_RISK": "Pêche Intérieure",
+            "COASTAL_FISHING": "Pêche Côtière"
         }
     }
 }
@@ -192,7 +196,7 @@ def broadcast_alert_notification(db, alert_source: Any):
         trans = TEMPLATE_TRANSLATIONS[lang]
         
         # Translate the alert type
-        translated_type = trans["types"].get(a_type, a_type.capitalize())
+        translated_type = trans["types"].get(a_type, a_type.replace('_', ' ').capitalize())
 
         params = {
             "to_name": user.full_name,
@@ -287,14 +291,14 @@ def dispatch_daily_summary(db, user, alerts_by_country):
         for alert_type, count in types.items():
             # Translate the alert type
             a_type_upper = alert_type.upper()
-            translated_type = trans["types"].get(a_type_upper, alert_type.capitalize())
+            translated_type = trans["types"].get(a_type_upper, alert_type.replace('_', ' ').capitalize())
             
             # Handle pluralization
             if lang == "en":
-                if not translated_type.endswith('s') and a_type_upper != 'MINING':
+                if not translated_type.endswith('s') and a_type_upper not in ['MINING', 'FISHING', 'INLAND_FISHING_RISK', 'COASTAL_FISHING']:
                     translated_type += 's'
             
-            summary_html += f'<div class="alert-item"><span class="alert-type">{translated_type} Alerts</span><span class="alert-count">{count}</span></div>'
+            summary_html += f'<div class="alert-item"><span class="alert-type">{translated_type} Alerts : </span><span class="alert-count">{count}</span></div>'
         summary_html += '</div>'
 
     params = {
@@ -313,5 +317,5 @@ def dispatch_daily_summary(db, user, alerts_by_country):
     }
 
     html_content = render_local_template("daily_summary.html", params)
-    subject = f"📊 Daily Alert Summary: {total_alerts} New Detections"
+    subject = f"Daily Alert Summary: {total_alerts} New Detections"
     send_smtp_email(user.email, subject, html_content)
