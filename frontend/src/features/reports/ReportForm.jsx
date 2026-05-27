@@ -50,6 +50,8 @@ const ReportForm = () => {
     const [alerts, setAlerts] = useState([]);
     const [filteredAlerts, setFilteredAlerts] = useState([]);
     const [alertSearchTerm, setAlertSearchTerm] = useState('');
+    const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+    const [selectedReportAlerts, setSelectedReportAlerts] = useState([]);
 
     const [formData, setFormData] = useState({
         title: '',
@@ -89,24 +91,31 @@ const ReportForm = () => {
         }
     };
 
+    // Debounce the alert search input
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearchTerm(alertSearchTerm);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [alertSearchTerm]);
+
+    // Fetch initial templates & areas, and report details if editing
     useEffect(() => {
         const fetchMetadata = async () => {
             setFetching(true);
             try {
-                const [templatesRes, areasRes, alertsRes] = await Promise.all([
+                const [templatesRes, areasRes] = await Promise.all([
                     reportAPI.getReportTemplates(),
-                    protectedAreaAPI.getProtectedAreas(),
-                    alertAPI.getAlerts({ limit: 1000 })
+                    protectedAreaAPI.getProtectedAreas()
                 ]);
 
                 setTemplates(templatesRes.data || []);
                 setAreas(areasRes.data || []);
-                const alertItems = alertsRes.data?.items || alertsRes.data || [];
-                setAlerts(alertItems);
 
                 if (isEdit) {
                     const reportRes = await reportAPI.getReport(id);
                     const r = reportRes.data;
+                    setSelectedReportAlerts(r.alerts || []);
                     setFormData({
                         ...r,
                         title: getTranslated(r.title),
@@ -127,38 +136,72 @@ const ReportForm = () => {
         fetchMetadata();
     }, [id, isEdit, t]);
 
+    // Handle initial alert query parameter for new reports
     useEffect(() => {
-        const search = new URLSearchParams(window.location.search);
-        const aid = search.get('alert_id');
-        const atype = search.get('alert_type');
-
-        if (aid && !isEdit && alerts.length > 0) {
-            const idInt = parseInt(aid);
-            if (!formData.alert_ids.includes(idInt)) {
-                setFormData(prev => ({
-                    ...prev,
-                    alert_ids: [...prev.alert_ids, idInt],
-                    alert_types: atype ? (prev.alert_types.includes(atype) ? prev.alert_types : [...prev.alert_types, atype]) : prev.alert_types
-                }));
+        const fetchInitialAlert = async () => {
+            const search = new URLSearchParams(window.location.search);
+            const aid = search.get('alert_id');
+            const atype = search.get('alert_type');
+            if (aid && !isEdit) {
+                const idInt = parseInt(aid);
+                try {
+                    const alertRes = await alertAPI.getAlert(idInt);
+                    if (alertRes.data) {
+                        setSelectedReportAlerts([alertRes.data]);
+                        setFormData(prev => ({
+                            ...prev,
+                            alert_ids: [idInt],
+                            alert_types: atype && !prev.alert_types.includes(atype) ? [...prev.alert_types, atype] : prev.alert_types
+                        }));
+                    }
+                } catch (err) {
+                    console.error('Error fetching query-param alert:', err);
+                }
             }
-        }
-    }, [alerts]);
+        };
+        fetchInitialAlert();
+    }, [isEdit]);
 
+    // Dynamically query alerts from the backend based on filters & search
+    useEffect(() => {
+        const fetchAlerts = async () => {
+            try {
+                const params = {
+                    limit: 1000,
+                    search: debouncedSearchTerm || null,
+                };
+                if (formData.alert_types.length > 0) {
+                    params.type = formData.alert_types.join(',');
+                }
+                if (userCountry?.id && currentUser?.role !== 'admin') {
+                    params.country_id = userCountry.id;
+                }
+
+                const response = await alertAPI.getAlerts(params);
+                const fetchedAlerts = response.data?.items || response.data || [];
+
+                // Merge fetched alerts with already selected alerts so currently selected ones are never lost
+                const mergedAlertsMap = new Map();
+                selectedReportAlerts.forEach(a => mergedAlertsMap.set(a.id, a));
+                fetchedAlerts.forEach(a => mergedAlertsMap.set(a.id, a));
+
+                setAlerts(Array.from(mergedAlertsMap.values()));
+            } catch (err) {
+                console.error('Error fetching alerts:', err);
+            }
+        };
+
+        fetchAlerts();
+    }, [debouncedSearchTerm, selectedReportAlerts, formData.alert_types, userCountry?.id, currentUser?.role]);
+
+    // Perform client-side alert type category filtering on fetched results
     useEffect(() => {
         let filtered = alerts;
         if (formData.alert_types.length > 0) {
             filtered = filtered.filter(a => formData.alert_types.includes(a.type));
         }
-        if (alertSearchTerm.trim()) {
-            const term = alertSearchTerm.toLowerCase();
-            filtered = filtered.filter(a =>
-                a.id.toString().includes(term) ||
-                getTranslated(a.location_name).toLowerCase().includes(term) ||
-                getTranslated(a.region).toLowerCase().includes(term)
-            );
-        }
         setFilteredAlerts(filtered);
-    }, [formData.alert_types, alerts, alertSearchTerm, i18n.language]);
+    }, [formData.alert_types, alerts]);
 
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -352,6 +395,7 @@ const ReportForm = () => {
                                     { id: 'pollution', icon: <MdWater />, label: t('alerts.pollution') },
                                     { id: 'mining', icon: <MdConstruction />, label: t('alerts.mining') },
                                     { id: 'inland_fishing_risk', icon: <MdAnchor />, label: t('alerts.inland_fishing') },
+                                    { id: 'fishing', icon: <MdAnchor />, label: t('alerts.coastal_fishing') },
                                 ].map(cat => (
                                     <button
                                         key={cat.id}

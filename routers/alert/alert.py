@@ -18,6 +18,58 @@ from models.alert.alert import Alert as AlertModel
 from models.user.user import User as UserModel
 from services.auth import get_current_active_user
 from utils.smtp_dispatcher import broadcast_alert_notification
+import logging
+
+logger = logging.getLogger(__name__)
+
+async def get_redis_client():
+    try:
+        from fastapi_cache import FastAPICache
+        backend = FastAPICache.get_backend()
+        if backend and hasattr(backend, "redis"):
+            return backend.redis
+    except Exception:
+        pass
+    return None
+
+def make_alerts_cache_key(current_user, country_id, skip, limit, **filters):
+    import hashlib
+    import json
+    org_id = str(current_user.organization).lower() if current_user.organization else "none"
+    role = current_user.role
+    effective_country = country_id if country_id is not None else (current_user.country_id if role != "admin" else "all")
+    
+    filter_data = {k: v for k, v in filters.items() if v is not None}
+    filter_data.update({"skip": skip, "limit": limit})
+    filter_hash = hashlib.md5(json.dumps(filter_data, sort_keys=True).encode()).hexdigest()
+    
+    return f"alerts:country:{effective_country}:org:{org_id}:role:{role}:filters:{filter_hash}"
+
+async def invalidate_alerts_cache(country_id: int):
+    redis = await get_redis_client()
+    if not redis:
+        return
+    try:
+        if country_id is not None:
+            pattern = f"alerts:country:{country_id}:*"
+            cursor = 0
+            while True:
+                cursor, keys = await redis.scan(cursor, match=pattern, count=100)
+                if keys:
+                    await redis.delete(*keys)
+                if cursor == 0:
+                    break
+        
+        pattern_all = "alerts:country:all:*"
+        cursor_all = 0
+        while True:
+            cursor_all, keys_all = await redis.scan(cursor_all, match=pattern_all, count=100)
+            if keys_all:
+                await redis.delete(*keys_all)
+            if cursor_all == 0:
+                break
+    except Exception as e:
+        logger.warning(f"Cache invalidation failed: {e}")
 
 router = APIRouter(
     prefix="/api/alerts",
@@ -46,139 +98,175 @@ async def get_alerts(
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_active_user),
 ):
-    # Build the query with filters
-    query = db.query(AlertModel)
+    # Asynchronous DB query execution helper
+    async def db_fetch():
+        query = db.query(AlertModel)
 
-    # ── COUNTRY SCOPING ─────────────────────────────────────────────────
-    # We now enforce current_user.country_id as the default theater for everyone.
-    # Admins can bypass by explicitly passing country_id=0 or another ID.
-    effective_country = country_id
-    
-    if current_user.role != "admin":
-        # Non-admins are strictly limited to their own country
-        effective_country = current_user.country_id
-    
-    if effective_country is not None and effective_country != 0:
-        query = query.filter(AlertModel.country_id == effective_country)
-    elif current_user.role != "admin" and effective_country is None:
-        # Mandatory Scoping: No country = No data access
-        query = query.filter(AlertModel.country_id == -1)
-    # ────────────────────────────────────────────────────────────────────
-
-    # Spatial Bounding Box Filter
-    if all(v is not None for v in [min_lat, max_lat, min_lon, max_lon]):
-        query = query.filter(
-            AlertModel.latitude >= min_lat,
-            AlertModel.latitude <= max_lat,
-            AlertModel.longitude >= min_lon,
-            AlertModel.longitude <= max_lon
-        )
-
-    if current_user.role != "admin":
-        # Build org-visibility clause only when the current user has an org set
-        org_clause = (
-            and_(
-                AlertModel.visibility == "organization",
-                AlertModel.owner_id.in_(
-                    db.query(UserModel.id).filter(
-                        UserModel.organization.isnot(None),
-                        UserModel.organization != "",
-                        func.lower(UserModel.organization)
-                        == func.lower(current_user.organization),
-                    )
-                ),
-            )
-            if current_user.organization
-            else False
-        )
-
-        query = query.filter(
-            or_(
-                AlertModel.visibility == "public",
-                org_clause,
-                AlertModel.owner_id == current_user.id,
-            )
-        )
-
-    if type:
-        query = query.filter(AlertModel.type == type)
-
-    if severity:
-        query = query.filter(AlertModel.severity == severity)
-
-    if status:
-        query = query.filter(AlertModel.status == status)
-
-    if search:
-        search_term = f"%{search}%"
-        # For JSONB fields, ilike on cast to text might be needed, or standard jsonb extraction
-        query = query.filter(
-            (AlertModel.description.cast(fastapi.Text).ilike(search_term))
-            | (AlertModel.location_name.cast(fastapi.Text).ilike(search_term))
-            | (AlertModel.region.cast(fastapi.Text).ilike(search_term))
-        )
-
-    if start_date:
-        try:
-            start_datetime = datetime.fromisoformat(start_date.replace("Z", "+00:00"))
-            query = query.filter(AlertModel.timestamp >= start_datetime)
-        except ValueError:
-            raise HTTPException(
-                status_code=fastapi.status.HTTP_400_BAD_REQUEST,
-                detail="Invalid start_date format. Use ISO format.",
-            )
-
-    if end_date:
-        try:
-            end_datetime = datetime.fromisoformat(end_date.replace("Z", "+00:00"))
-            query = query.filter(AlertModel.timestamp <= end_datetime)
-        except ValueError:
-            raise HTTPException(
-                status_code=fastapi.status.HTTP_400_BAD_REQUEST,
-                detail="Invalid end_date format. Use ISO format.",
-            )
-
-    # Global total for badge counters (respects all filters except pagination)
-    total_count = query.count()
-
-    # Type-specific counts for the sidebar (respects current filters)
-    # We do this BEFORE order_by to avoid "order by column not in group by" errors
-    counts_query = query.with_entities(
-        AlertModel.type, 
-        func.count(AlertModel.id)
-    ).group_by(AlertModel.type).all()
-    
-    type_counts = {str(row[0]).lower() if row[0] else "unknown": row[1] for row in counts_query}
-
-    # Apply sorting and pagination
-    if limit > 2000:
-        # ULTRA-FAST MAP FETCHING: Bypass ORM object creation for 10k+ rows
-        raw_alerts = query.with_entities(
-            AlertModel.id, AlertModel.latitude, AlertModel.longitude,
-            AlertModel.type, AlertModel.severity, AlertModel.location_name,
-            AlertModel.region, AlertModel.description, AlertModel.timestamp, 
-            AlertModel.status, AlertModel.created_at
-        ).order_by(AlertModel.timestamp.desc()).offset(skip).limit(limit).all()
+        # ── COUNTRY SCOPING ─────────────────────────────────────────────────
+        effective_country = country_id
+        if current_user.role != "admin":
+            effective_country = current_user.country_id
         
-        alerts = [
-            {
-                "id": r[0], "latitude": r[1], "longitude": r[2],
-                "type": r[3], "severity": r[4], "location_name": r[5],
-                "region": r[6], "description": r[7], 
-                "timestamp": r[8].isoformat() if r[8] else None, 
-                "status": r[9],
-                "created_at": r[10].isoformat() if r[10] else None
-            } for r in raw_alerts
-        ]
-    else:
-        query = query.order_by(AlertModel.timestamp.desc())
-        alerts = query.offset(skip).limit(limit).all()
+        if effective_country is not None and effective_country != 0:
+            query = query.filter(AlertModel.country_id == effective_country)
+        elif current_user.role != "admin" and effective_country is None:
+            query = query.filter(AlertModel.country_id == -1)
+        # ────────────────────────────────────────────────────────────────────
 
-    return {
-        "items": alerts, 
-        "total_count": total_count,
-        "type_counts": type_counts
-    }
+        # Spatial Bounding Box Filter
+        if all(v is not None for v in [min_lat, max_lat, min_lon, max_lon]):
+            query = query.filter(
+                AlertModel.latitude >= min_lat,
+                AlertModel.latitude <= max_lat,
+                AlertModel.longitude >= min_lon,
+                AlertModel.longitude <= max_lon
+            )
+
+        if current_user.role != "admin":
+            org_clause = (
+                and_(
+                    AlertModel.visibility == "organization",
+                    AlertModel.owner_id.in_(
+                        db.query(UserModel.id).filter(
+                            UserModel.organization.isnot(None),
+                            UserModel.organization != "",
+                            func.lower(UserModel.organization)
+                            == func.lower(current_user.organization),
+                        )
+                    ),
+                )
+                if current_user.organization
+                else False
+            )
+
+            query = query.filter(
+                or_(
+                    AlertModel.visibility == "public",
+                    org_clause,
+                    AlertModel.owner_id == current_user.id,
+                )
+            )
+
+        if type:
+            if "," in type:
+                types_list = [t.strip().lower() for t in type.split(",")]
+                query = query.filter(AlertModel.type.in_(types_list))
+            else:
+                query = query.filter(AlertModel.type == type)
+
+        if severity:
+            query = query.filter(AlertModel.severity == severity)
+
+        if status:
+            query = query.filter(AlertModel.status == status)
+
+        if search:
+            search_term = f"%{search}%"
+            query = query.filter(
+                (AlertModel.description.cast(fastapi.Text).ilike(search_term))
+                | (AlertModel.location_name.cast(fastapi.Text).ilike(search_term))
+                | (AlertModel.region.cast(fastapi.Text).ilike(search_term))
+            )
+
+        if start_date:
+            try:
+                start_datetime = datetime.fromisoformat(start_date.replace("Z", "+00:00"))
+                query = query.filter(AlertModel.timestamp >= start_datetime)
+            except ValueError:
+                raise HTTPException(
+                    status_code=fastapi.status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid start_date format. Use ISO format.",
+                )
+
+        if end_date:
+            try:
+                end_datetime = datetime.fromisoformat(end_date.replace("Z", "+00:00"))
+                query = query.filter(AlertModel.timestamp <= end_datetime)
+            except ValueError:
+                raise HTTPException(
+                    status_code=fastapi.status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid end_date format. Use ISO format.",
+                )
+
+        # Global total for badge counters
+        total_count = query.count()
+
+        # Type-specific counts for the sidebar
+        counts_query = query.with_entities(
+            AlertModel.type, 
+            func.count(AlertModel.id)
+        ).group_by(AlertModel.type).all()
+        
+        type_counts = {str(row[0]).lower() if row[0] else "unknown": row[1] for row in counts_query}
+
+        # Apply sorting and pagination
+        if limit > 2000:
+            # ULTRA-FAST MAP FETCHING: Bypass ORM object creation for 10k+ rows
+            raw_alerts = query.with_entities(
+                AlertModel.id, AlertModel.latitude, AlertModel.longitude,
+                AlertModel.type, AlertModel.severity, AlertModel.location_name,
+                AlertModel.region, AlertModel.description, AlertModel.timestamp, 
+                AlertModel.status, AlertModel.created_at
+            ).order_by(AlertModel.timestamp.desc()).offset(skip).limit(limit).all()
+            
+            alerts = [
+                {
+                    "id": r[0], "latitude": r[1], "longitude": r[2],
+                    "type": r[3], "severity": r[4], "location_name": r[5],
+                    "region": r[6], "description": r[7], 
+                    "timestamp": r[8].isoformat() if r[8] else None, 
+                    "status": r[9],
+                    "created_at": r[10].isoformat() if r[10] else None
+                } for r in raw_alerts
+            ]
+        else:
+            query = query.order_by(AlertModel.timestamp.desc())
+            raw_alerts = query.offset(skip).limit(limit).all()
+            alerts = [a.to_dict() for a in raw_alerts]
+
+        return {
+            "items": alerts, 
+            "total_count": total_count,
+            "type_counts": type_counts
+        }
+
+    redis = await get_redis_client()
+    if not redis:
+        return await db_fetch()
+        
+    cache_key = make_alerts_cache_key(
+        current_user, country_id, skip, limit,
+        type=type, severity=severity, status=status, search=search,
+        start_date=start_date, end_date=end_date,
+        min_lat=min_lat, max_lat=max_lat, min_lon=min_lon, max_lon=max_lon
+    )
+    
+    # 1. Try to read from cache optimistically
+    try:
+        cached = await redis.get(cache_key)
+        if cached:
+            return json.loads(cached)
+    except Exception as e:
+        logger.warning(f"Cache get failed: {e}")
+        
+    # 2. Prevent Thundering Herd / Cache Stampede via Redis Locks
+    lock_key = f"lock:{cache_key}"
+    try:
+        async with redis.lock(lock_key, timeout=10):
+            # Double-check inside the lock
+            cached = await redis.get(cache_key)
+            if cached:
+                return json.loads(cached)
+                
+            # DB execution
+            result = await db_fetch()
+            
+            # Set in Redis with 5-minute (300 seconds) expiration
+            await redis.set(cache_key, json.dumps(result), ex=300)
+            return result
+    except Exception as e:
+        logger.warning(f"Caching/Locking failed, falling back to direct DB fetch: {e}")
+        return await db_fetch()
 
 
 # Get a specific alert by ID
@@ -314,6 +402,7 @@ async def create_alert(
     db.add(db_alert)
     db.commit()
     db.refresh(db_alert)
+    await invalidate_alerts_cache(db_alert.country_id)
 
 
     return db_alert
@@ -357,6 +446,7 @@ async def update_alert(
 
     db.commit()
     db.refresh(db_alert)
+    await invalidate_alerts_cache(db_alert.country_id)
 
     return db_alert
 
@@ -398,6 +488,7 @@ async def update_alert_status(
 
     db.commit()
     db.refresh(db_alert)
+    await invalidate_alerts_cache(db_alert.country_id)
 
     return db_alert
 
@@ -417,7 +508,9 @@ async def delete_alert(
     if current_user.role != "admin" and db_alert.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized to delete this alert")
 
+    country_id = db_alert.country_id
     db.delete(db_alert)
     db.commit()
+    await invalidate_alerts_cache(country_id)
 
     return None
