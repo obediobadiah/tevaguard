@@ -402,99 +402,10 @@ def detect_boats_and_water():
         return None
 
 
-def export_synthetic_data():
-    """
-    Generate and export synthetic inland fishing detections.
-    Useful when GEE not available or for testing.
-    """
-    logger.info("⚠️  Exporting synthetic data (GEE unavailable)...")
-    
-    import random
-    
-    db = SessionLocal()
-    try:
-        f_zones = db.query(FishingZone).all()
-        fishing_zones = [{"lat": f.latitude, "lon": f.longitude, "name": f.name} for f in f_zones]
-        
-        if not fishing_zones:
-            fishing_zones = [
-                {"lat": -4.25, "lon": 21.5, "name": "Congo River (Kasai Confluence)"},
-            ]
-    finally:
-        db.close()
-    
-    features = []
-    for zone in fishing_zones:
-        for _ in range(random.randint(2, 5)):
-            lat = zone["lat"] + random.uniform(-0.15, 0.15)
-            lon = zone["lon"] + random.uniform(-0.15, 0.15)
-            
-            features.append({
-                "type": "Feature",
-                "geometry": {
-                    "type": "Point",
-                    "coordinates": [lon, lat]
-                },
-                "properties": {
-                    "confidence": random.uniform(0.75, 0.95),
-                    "boat_count": random.randint(1, 8),
-                    "source": "Synthetic (GEE unavailable)"
-                }
-            })
-    
-    geojson = {
-        "type": "FeatureCollection",
-        "features": features
-    }
-    
-    output_path = GEE_EXPORTS_DIR / "inland_boat_detection_gee.geojson"
-    with open(output_path, 'w') as f:
-        json.dump(geojson, f, indent=2)
-    
-    logger.info(f"✅ Exported synthetic data: {output_path.name}")
 
 
-def export_synthetic_data_features():
-    """
-    Generate synthetic inland fishing detection features (returns list, doesn't save).
-    Used as fallback when GEE export fails.
-    """
-    import random
-    
-    db = SessionLocal()
-    try:
-        f_zones = db.query(FishingZone).all()
-        fishing_zones = [{"lat": f.latitude, "lon": f.longitude, "name": f.name} for f in f_zones]
-        
-        if not fishing_zones:
-            fishing_zones = [
-                {"lat": -4.25, "lon": 21.5, "name": "Congo River (Kasai Confluence)"},
-            ]
-    finally:
-        db.close()
-    
-    features = []
-    for zone in fishing_zones:
-        for _ in range(random.randint(2, 5)):
-            lat = zone["lat"] + random.uniform(-0.15, 0.15)
-            lon = zone["lon"] + random.uniform(-0.15, 0.15)
-            
-            features.append({
-                "type": "Feature",
-                "geometry": {
-                    "type": "Point",
-                    "coordinates": [lon, lat]
-                },
-                "properties": {
-                    "detection_type": "boat",
-                    "confidence": random.uniform(0.6, 0.95),
-                    "persistence": random.randint(2, 5),
-                    "timestamp": datetime.now().isoformat(),
-                    "system": "internal_fishing_detection_v2_synthetic"
-                }
-            })
-    
-    return features
+
+
 
 
 def main():
@@ -525,11 +436,13 @@ def main():
                 "High-risk boat detections"
             )
         else:
-            logger.warning("Boat detection returned empty. Falling back to synthetic data.")
-            export_synthetic_data()
+            logger.warning("Boat detection returned empty. No synthetic data will be generated in Strict Mode.")
+            with open(GEE_EXPORTS_DIR / "inland_boat_detection_gee.geojson", 'w') as f:
+                json.dump({"type": "FeatureCollection", "features": []}, f)
     except Exception as e:
-        logger.error(f"Boat detection failed: {e}. Falling back to synthetic data.")
-        export_synthetic_data()
+        logger.error(f"Boat detection failed: {e}. No synthetic data will be generated in Strict Mode.")
+        with open(GEE_EXPORTS_DIR / "inland_boat_detection_gee.geojson", 'w') as f:
+            json.dump({"type": "FeatureCollection", "features": []}, f)
     
     # 2. Activity Zones (Sentinel-2)
     # We'll use the water mask as a proxy for activity zones or just export an empty FC if not detected
