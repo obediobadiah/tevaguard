@@ -349,7 +349,7 @@
     "unlock_data": "Verrouillage Système",
     "open_explorer": "Renseignement",
     "sector_uplink": "Réseau Actif",
-    "telemetry_feed": "Flux de Signaux en Direct",
+    "telemetry_feed": "En Direct",
     "priority": "Priorité",
     "alert_detected": "Alerte {{type}} détectée",
     "data_source": "Source de Données",

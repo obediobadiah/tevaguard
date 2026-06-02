@@ -81,17 +81,17 @@ const StatsSection = () => {
       trend: "+12%",
       description: t('landing.stats1_desc')
     },
-    {
-      id: 2,
-      icon: <MdPeopleOutline />,
-      value: 50,
-      label: t('landing.stats2_label'),
-      subtitle: t('landing.stats2_subtitle'),
-      suffix: "+",
-      color: "secondary",
-      trend: "+25%",
-      description: t('landing.stats2_desc')
-    },
+    // {
+    //   id: 2,
+    //   icon: <MdPeopleOutline />,
+    //   value: 50,
+    //   label: t('landing.stats2_label'),
+    //   subtitle: t('landing.stats2_subtitle'),
+    //   suffix: "+",
+    //   color: "secondary",
+    //   trend: "+25%",
+    //   description: t('landing.stats2_desc')
+    // },
     {
       id: 3,
       icon: <MdNature />,
@@ -132,10 +132,10 @@ const StatsSection = () => {
       <div className="max-w-7xl mx-auto px-6 lg:px-8 relative z-10">
         {/* Header */}
         <div className="text-center mb-20 lg:mb-32 animate-on-scroll">
-          <div className="inline-flex items-center gap-3 px-6 py-3 bg-primary/10 border border-primary/20 rounded-full mb-8 backdrop-blur-sm">
+          {/* <div className="inline-flex items-center gap-3 px-6 py-3 bg-primary/10 border border-primary/20 rounded-full mb-8 backdrop-blur-sm">
             <MdSpeed className="text-primary text-xl" />
             <span className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">{t('landing.stats_badge')}</span>
-          </div>
+          </div> */}
 
           <h2 className="text-4xl md:text-6xl lg:text-8xl font-black mb-6 text-white font-display tracking-tight leading-none">
             {t('landing.stats_title_line1')} <span className="text-transparent bg-clip-text bg-primary">{t('landing.stats_title_line2')}</span>
@@ -147,7 +147,7 @@ const StatsSection = () => {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
           {stats.map((stat, index) => (
             <div
               key={stat.id}
