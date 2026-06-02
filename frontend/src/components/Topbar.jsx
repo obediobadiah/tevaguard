@@ -155,7 +155,7 @@ const Topbar = ({ onLogout }) => {
         </div>
 
         {/* Live indicator */}
-        <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-primary/5 text-primary text-[9px] lg:text-[10px] font-black uppercase tracking-widest border border-primary/10">
+        <div className="hidden sm:flex items-center gap-2 px-3 py-2 text-primary text-[9px] lg:text-[10px] font-black uppercase tracking-widest">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>

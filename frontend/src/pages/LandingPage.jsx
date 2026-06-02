@@ -210,13 +210,13 @@ const LandingPage = () => {
         <div className="container mx-auto px-[8%] relative z-10">
           <div className="grid gap-20 items-center">
             <div className={`transform transition-all duration-1000 ${isVisible ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'}`}>
-              <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-white text-[10px] uppercase tracking-[0.3em] font-black mb-10 animate-float shadow-2xl">
+              {/* <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-white text-[10px] uppercase tracking-[0.3em] font-black mb-10 animate-float shadow-2xl">
                 <span className="relative flex h-2.5 w-2.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
                 </span>
                 {t('landing.hero_badge')}
-              </div>
+              </div> */}
               <h1 className="text-6xl md:text-[5rem] font-black mb-6 text-white leading-[0.9] font-display drop-shadow-2xl tracking-[-0.05em]">
                 {t('landing.hero_title_line1')} <br /> <span className="text-primary">{t('landing.hero_title_line2')}</span>
               </h1>
@@ -232,8 +232,10 @@ const LandingPage = () => {
                   <MdChevronRight className="text-2xl group-hover:translate-x-1 transition-transform" />
                 </button>
                 <a
-                  href="#video-tour"
+                  href="https://youtu.be/emkfy1db9nA"
                   className="px-10 py-5 rounded-full border border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all backdrop-blur-md font-black text-[10px] uppercase tracking-[0.3em] flex items-center gap-3 active:scale-95"
+                  target="_blank"
+                  rel="noreferrer"
                 >
                   <MdPlayArrow className="text-2xl" />
                   {t('landing.watch_demo')}
@@ -270,7 +272,7 @@ const LandingPage = () => {
               >
                 {/* <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700"></div> */}
                 <div className="relative z-10 flex flex-col h-full">
-                  <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-[1.25rem] lg:rounded-[1.5rem] bg-white border border-primary/20 shadow-md flex items-center justify-center text-3xl lg:text-4xl mb-6 lg:mb-8 group-hover:scale-110 group-hover:bg-primary/10 group-hover:border-primary/40 transition-all duration-500">
+                  <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-[1.25rem] flex items-center justify-center text-3xl lg:text-4xl mb-6 lg:mb-8 transition-all duration-500">
                     {feature.icon}
                   </div>
                   <h3 className="text-xl lg:text-2xl font-black mb-4 text-foreground font-display tracking-tight leading-tight group-hover:text-primary transition-colors duration-300">{feature.title}</h3>
@@ -302,10 +304,10 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto relative z-10">
           {/* Header */}
           <div className="text-center mb-20">
-            <div className="inline-flex items-center gap-3 px-6 py-3 bg-primary/10 border border-primary/20 rounded-full mb-8 backdrop-blur-sm">
+            {/* <div className="inline-flex items-center gap-3 px-6 py-3 bg-primary/10 border border-primary/20 rounded-full mb-8 backdrop-blur-sm">
               <MdOutlineVolunteerActivism className="text-primary text-xl" />
               <span className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">{t('landing.about_badge')}</span>
-            </div>
+            </div> */}
 
             <h2 className="text-4xl md:text-6xl lg:text-8xl font-black mb-6 text-white font-display tracking-tight leading-none">
               {t('landing.about_title_line1')} <span className="text-transparent bg-clip-text bg-primary">{t('landing.about_title_line2')}</span>
@@ -385,10 +387,10 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto relative z-10">
           {/* Header */}
           <div className="text-center mb-20 lg:mb-32">
-            <div className="inline-flex items-center gap-3 px-6 py-3 bg-primary/10 border border-primary/20 rounded-full mb-8 backdrop-blur-sm">
+            {/* <div className="inline-flex items-center gap-3 px-6 py-3 bg-primary/10 border border-primary/20 rounded-full mb-8 backdrop-blur-sm">
               <MdStorage className="text-primary text-xl" />
               <span className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">{t('landing.data_badge')}</span>
-            </div>
+            </div> */}
 
             <h2 className="text-4xl md:text-6xl lg:text-8xl font-black mb-6 text-foreground font-display tracking-tight leading-none">
               {t('landing.data_title_line1')} <span className="text-transparent bg-clip-text bg-primary">{t('landing.data_title_line2')}</span>
@@ -467,7 +469,7 @@ const LandingPage = () => {
                     <p className="text-sm text-muted-foreground leading-relaxed mb-6 flex-grow">{source.description}</p>
 
                     {/* Stats */}
-                    <div className="space-y-3">
+                    {/* <div className="space-y-3">
                       <div className="flex items-center justify-center gap-2">
                         <div className="w-2 h-2 bg-success rounded-full"></div>
                         <span className="text-xs font-bold text-success">{source.reliability}</span>
@@ -476,7 +478,7 @@ const LandingPage = () => {
                       <div className="text-xs font-medium text-muted-foreground">
                         {t('landing.data_updates', 'Updates')}: <span className="text-foreground">{source.updateFreq}</span>
                       </div>
-                    </div>
+                    </div> */}
                   </div>
                 </div>
               </div>
@@ -484,12 +486,12 @@ const LandingPage = () => {
           </div>
 
           {/* Bottom Trust Indicator */}
-          <div className="text-center mt-16">
+          {/* <div className="text-center mt-16">
             <div className="inline-flex items-center gap-4 px-8 py-4 bg-gradient-to-r from-primary/10 to-secondary/10 border border-white/20 rounded-full backdrop-blur-sm">
               <MdVerified className="text-primary text-xl" />
               <span className="text-sm font-medium text-foreground">{t('landing.data_trust', 'All data sources verified and certified')}</span>
             </div>
-          </div>
+          </div> */}
         </div>
       </section>
 

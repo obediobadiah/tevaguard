@@ -54,7 +54,7 @@ const EcosystemMap = () => {
           </div>
 
           {/* Radar UI */}
-          <div className="absolute top-6 left-6 flex flex-col gap-2">
+          {/* <div className="absolute top-6 left-6 flex flex-col gap-2">
             <div className="bg-primary/70 p-3 rounded-2xl border border-white/10 shadow-2xl">
               <div className="flex items-center gap-3 mb-2">
                 <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
@@ -63,10 +63,10 @@ const EcosystemMap = () => {
               <div className="text-[18px] font-black text-white font-display tracking-tight leading-none mb-1">01.6734° S</div>
               <div className="text-[18px] font-black text-white font-display tracking-tight leading-none">29.2386° E</div>
             </div>
-          </div>
+          </div> */}
 
           {/* Control bar */}
-          <div className="absolute bottom-6 left-6 right-6 flex justify-between items-center">
+          {/* <div className="absolute bottom-6 left-6 right-6 flex justify-between items-center">
             <div className="flex gap-2">
               {['Visual', 'Thermal', 'Normalized'].map(mode => (
                 <button key={mode} className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${mode === 'Visual' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'glass text-primary/70 hover:text-primary'}`}>
@@ -84,7 +84,7 @@ const EcosystemMap = () => {
                 <span className="text-[9px] font-black uppercase tracking-widest font-primary">2 Threats</span>
               </div>
             </div>
-          </div>
+          </div> */}
         </>
       )}
     </div>
